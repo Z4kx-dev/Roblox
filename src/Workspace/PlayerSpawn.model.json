@@ -1,0 +1,19 @@
+{
+  "name": "PlayerSpawn",
+  "className": "SpawnLocation",
+  "properties": {
+    "Anchored": true,
+    "Size": [
+      8,
+      1,
+      8
+    ],
+    "Position": [
+      0,
+      1,
+      0
+    ],
+    "Neutral": true,
+    "AllowTeamChangeOnTouch": false
+  }
+}
