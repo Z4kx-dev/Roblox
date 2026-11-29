@@ -814,22 +814,48 @@ RunService.PreSimulation:Connect(function(deltaTime)
     end
 
     -- Combat stance is layered locally after the Animator on every client.
-    -- This avoids relying on server replication of Motor6D.C0 and makes the
-    -- equipped pose visible to everyone, including the player holding the tool.
+-- PreSimulation is the correct phase: Roblox evaluates Animator tracks before
+-- this event, so each frame starts from the freshly evaluated animation pose.
+-- Cache the four R15 joints instead of scanning every descendant every frame.
+
+local combatMotorCache = setmetatable({}, { __mode = "k" })
+
+local COMBAT_OFFSETS = {
+    RightShoulder = CFrame.Angles(math.rad(75), math.rad(-15), 0),
+    LeftShoulder = CFrame.Angles(math.rad(65), math.rad(20), 0),
+    RightElbow = CFrame.Angles(math.rad(85), 0, 0),
+    LeftElbow = CFrame.Angles(math.rad(95), 0, 0),
+}
+
+local function getCombatMotors(targetCharacter)
+    local cached = combatMotorCache[targetCharacter]
+    if cached then
+        return cached
+    end
+
+    local motors = {}
+    for motorName in pairs(COMBAT_OFFSETS) do
+        local motor = targetCharacter:FindFirstChild(motorName, true)
+        if motor and motor:IsA("Motor6D") then
+            motors[motorName] = motor
+        end
+    end
+
+    combatMotorCache[targetCharacter] = motors
+    return motors
+end
+
     for _, targetPlayer in ipairs(Players:GetPlayers()) do
         local targetCharacter = targetPlayer.Character
         if targetCharacter and targetCharacter:GetAttribute("CombatPoseActive") == true then
-            for _, motor in ipairs(targetCharacter:GetDescendants()) do
-                if motor:IsA("Motor6D") then
-                    if motor.Name == "RightShoulder" then
-                        motor.Transform = motor.Transform * CFrame.Angles(0, 0, math.rad(90))
-                    elseif motor.Name == "LeftShoulder" then
-                        motor.Transform = motor.Transform * CFrame.Angles(0, 0, math.rad(-90))
-                    elseif motor.Name == "RightElbow" then
-                        motor.Transform = motor.Transform * CFrame.Angles(0, 0, math.rad(-12))
-                    elseif motor.Name == "LeftElbow" then
-                        motor.Transform = motor.Transform * CFrame.Angles(0, 0, math.rad(12))
-                    end
+            local motors = getCombatMotors(targetCharacter)
+            for motorName, offset in pairs(COMBAT_OFFSETS) do
+                local motor = motors[motorName]
+                if motor and motor.Parent then
+                    -- Animator has supplied this frame's base Transform.
+                    -- Compose the guard pose once, without carrying it into
+                    -- the next frame or accumulating additional rotations.
+                    motor.Transform = motor.Transform * offset
                 end
             end
         end
