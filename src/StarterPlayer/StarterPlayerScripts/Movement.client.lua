@@ -17,14 +17,14 @@ local player = Players.LocalPlayer
 -- MOVEMENT
 local WALK_SPEED = 16
 local SPRINT_SPEED = 25
-local DASH_SPEED = 88
-local DASH_DURATION = 0.42
+local DASH_SPEED = 145
+local DASH_DURATION = 0.28
 local DASH_COOLDOWN = 0.68
 local DOUBLE_TAP_WINDOW = 0.28
 
 -- ANIMATION TUNING
-local DASH_BLEND_IN = 0.055
-local DASH_BLEND_OUT = 0.095
+local DASH_BLEND_IN = 0.025
+local DASH_BLEND_OUT = 0.075
 local LANDING_TIME = 0.16
 
 local character
@@ -130,6 +130,8 @@ local function performDashDirection(localDirection)
     dashLocalDirection = localDirection
     dashWorldDirection = worldDirection
 
+    -- A dash is a short burst with a strong launch and natural falloff.
+    -- It is not a temporary WalkSpeed increase and does not depend on sprinting.
     local verticalVelocity = rootPart.AssemblyLinearVelocity.Y
     rootPart.AssemblyLinearVelocity = worldDirection * DASH_SPEED + Vector3.new(0, verticalVelocity, 0)
 end
@@ -378,49 +380,59 @@ end
 
 local function dashPose(direction, phase)
     local pose = makePose()
-    local forward = direction.Z < 0
-    local backward = direction.Z > 0
-    local left = direction.X < 0
-    local side = direction.X ~= 0
+    local forward = direction.Z < -0.35
+    local backward = direction.Z > 0.35
+    local left = direction.X < -0.35
+    local right = direction.X > 0.35
 
-    -- A small compression at the beginning and a long directional extension.
-    local anticipation = 1 - smoothstep(phase / 0.16)
-    local extension = math.sin(math.pi * math.clamp(phase, 0, 1)) ^ 0.55
-    local pitch = forward and 0.82 or (backward and -0.58 or 0.16)
-    local roll = side and (left and 0.72 or -0.72) or 0
+    -- Three readable animation beats: compact anticipation, explosive extension,
+    -- then a controlled recovery. All joints are posed independently for R6/R15.
+    local anticipation = 1 - smoothstep(phase / 0.18)
+    local extension = math.sin(math.pi * math.clamp(phase, 0, 1)) ^ 0.62
+    local recovery = smoothstep((phase - 0.68) / 0.32)
+    local pitch = forward and 1.12 or (backward and -0.78 or 0.20)
+    local roll = left and 0.92 or (right and -0.92 or 0)
 
-    addCommonBody(pose, pitch * (0.72 + extension * 0.28) - anticipation * 0.18,
-        roll * (0.70 + extension * 0.30), -pitch * 0.28, 0)
+    addCommonBody(
+        pose,
+        pitch * (0.78 + extension * 0.22) - anticipation * 0.30 + recovery * 0.18,
+        roll * (0.75 + extension * 0.25),
+        -pitch * 0.42,
+        0
+    )
 
     if forward then
-        addJoint(pose, {"LeftShoulder", "Left Shoulder"}, -1.35, 0.10, -0.28)
-        addJoint(pose, {"RightShoulder", "Right Shoulder"}, -1.35, -0.10, 0.28)
-        addJoint(pose, {"LeftHip", "Left Hip"}, 0.95 + anticipation * 0.25, 0, 0)
-        addJoint(pose, {"RightHip", "Right Hip"}, -0.55, 0, 0)
+        -- Arms sweep back, one knee drives forward, the other leg trails.
+        addJoint(pose, {"LeftShoulder", "Left Shoulder"}, -1.72 + recovery * 0.72, 0.08, -0.24)
+        addJoint(pose, {"RightShoulder", "Right Shoulder"}, -1.28 + recovery * 0.62, -0.08, 0.30)
+        addJoint(pose, {"LeftHip", "Left Hip"}, 1.18 - recovery * 0.78, 0, 0)
+        addJoint(pose, {"RightHip", "Right Hip"}, -0.82 + recovery * 0.60, 0, 0)
     elseif backward then
-        addJoint(pose, {"LeftShoulder", "Left Shoulder"}, -0.72, 0, -0.68)
-        addJoint(pose, {"RightShoulder", "Right Shoulder"}, -0.72, 0, 0.68)
-        addJoint(pose, {"LeftHip", "Left Hip"}, -0.72, 0, 0)
-        addJoint(pose, {"RightHip", "Right Hip"}, -0.72, 0, 0)
+        addJoint(pose, {"LeftShoulder", "Left Shoulder"}, -0.92, 0, -0.82)
+        addJoint(pose, {"RightShoulder", "Right Shoulder"}, -0.92, 0, 0.82)
+        addJoint(pose, {"LeftHip", "Left Hip"}, -0.88, 0, 0)
+        addJoint(pose, {"RightHip", "Right Hip"}, -0.42, 0, 0)
     elseif left then
-        addJoint(pose, {"LeftShoulder", "Left Shoulder"}, -0.42, 0, -1.05)
-        addJoint(pose, {"RightShoulder", "Right Shoulder"}, -0.95, 0, 0.38)
-        addJoint(pose, {"LeftHip", "Left Hip"}, 0.68, 0, -0.22)
-        addJoint(pose, {"RightHip", "Right Hip"}, -0.50, 0, 0.18)
+        addJoint(pose, {"LeftShoulder", "Left Shoulder"}, -0.55, 0, -1.28)
+        addJoint(pose, {"RightShoulder", "Right Shoulder"}, -1.22, 0, 0.48)
+        addJoint(pose, {"LeftHip", "Left Hip"}, 0.82, 0, -0.30)
+        addJoint(pose, {"RightHip", "Right Hip"}, -0.66, 0, 0.24)
     else
-        addJoint(pose, {"LeftShoulder", "Left Shoulder"}, -0.95, 0, -0.38)
-        addJoint(pose, {"RightShoulder", "Right Shoulder"}, -0.42, 0, 1.05)
-        addJoint(pose, {"LeftHip", "Left Hip"}, -0.50, 0, -0.18)
-        addJoint(pose, {"RightHip", "Right Hip"}, 0.68, 0, 0.22)
+        addJoint(pose, {"LeftShoulder", "Left Shoulder"}, -1.22, 0, -0.48)
+        addJoint(pose, {"RightShoulder", "Right Shoulder"}, -0.55, 0, 1.28)
+        addJoint(pose, {"LeftHip", "Left Hip"}, -0.66, 0, -0.24)
+        addJoint(pose, {"RightHip", "Right Hip"}, 0.82, 0, 0.30)
     end
 
-    -- R15-only joints add visible articulation; absent R6 joints are ignored.
-    addJoint(pose, {"LeftElbow"}, -0.72, 0, 0)
-    addJoint(pose, {"RightElbow"}, -0.72, 0, 0)
-    addJoint(pose, {"LeftKnee"}, -0.58 * extension, 0, 0)
-    addJoint(pose, {"RightKnee"}, -0.72 * extension, 0, 0)
-    addJoint(pose, {"LeftAnkle"}, 0.22 * extension, 0, 0)
-    addJoint(pose, {"RightAnkle"}, 0.22 * extension, 0, 0)
+    -- Stronger limb articulation makes the burst legible even at high speed.
+    addJoint(pose, {"LeftElbow"}, -0.92 + recovery * 0.42, 0, 0)
+    addJoint(pose, {"RightElbow"}, -0.92 + recovery * 0.42, 0, 0)
+    addJoint(pose, {"LeftWrist"}, -0.18 * extension, 0, 0)
+    addJoint(pose, {"RightWrist"}, -0.18 * extension, 0, 0)
+    addJoint(pose, {"LeftKnee"}, -0.92 * extension + recovery * 0.35, 0, 0)
+    addJoint(pose, {"RightKnee"}, -0.78 * extension + recovery * 0.30, 0, 0)
+    addJoint(pose, {"LeftAnkle"}, 0.32 * extension, 0, 0)
+    addJoint(pose, {"RightAnkle"}, 0.28 * extension, 0, 0)
 
     return pose
 end
@@ -498,8 +510,16 @@ RunService.PreSimulation:Connect(function(deltaTime)
     local isDashing = now < dashUntil
 
     if isDashing then
+        local elapsed = now - dashStarted
+        local phase = math.clamp(elapsed / DASH_DURATION, 0, 1)
         local currentY = rootPart.AssemblyLinearVelocity.Y
-        rootPart.AssemblyLinearVelocity = dashWorldDirection * DASH_SPEED + Vector3.new(0, currentY, 0)
+
+        -- The impulse rapidly loses force as the dash progresses.
+        -- This creates a distinct burst instead of holding a constant run speed.
+        local falloff = (1 - phase) ^ 1.45
+        local burstSpeed = DASH_SPEED * falloff
+        rootPart.AssemblyLinearVelocity =
+            dashWorldDirection * burstSpeed + Vector3.new(0, currentY, 0)
     end
 
     if shiftLockEnabled then
