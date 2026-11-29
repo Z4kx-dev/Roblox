@@ -1,10 +1,11 @@
 --[[
     Movement System
-    Controls:
-      Double-tap W/A/S/D: directional dash
-      Space / Up: jump
-      Left Ctrl / Right Ctrl: toggle sprint
-    Supports R6 and R15. Procedural additive animations require no uploaded assets.
+    Double-tap W/A/S/D: directional dash
+    Space / Up: jump
+    Left Ctrl / Right Ctrl: toggle sprint
+
+    Procedural animation layer for R6 and R15.
+    The poses are blended over the Roblox character Animator and require no uploaded assets.
 ]]
 
 local Players = game:GetService("Players")
@@ -13,24 +14,32 @@ local RunService = game:GetService("RunService")
 
 local player = Players.LocalPlayer
 
--- CONFIGURATION
+-- MOVEMENT
 local WALK_SPEED = 16
 local SPRINT_SPEED = 25
 local DASH_SPEED = 72
-local DASH_DURATION = 0.24
-local DASH_COOLDOWN = 0.65
+local DASH_DURATION = 0.32
+local DASH_COOLDOWN = 0.68
 local DOUBLE_TAP_WINDOW = 0.28
+
+-- ANIMATION TUNING
+local DASH_BLEND_IN = 0.055
+local DASH_BLEND_OUT = 0.095
+local LANDING_TIME = 0.16
 
 local character
 local humanoid
 local rootPart
-local animator
+local motorMap = {}
 local sprinting = false
 local lastTap = {}
 local lastDash = 0
+local dashStarted = 0
 local dashUntil = 0
 local dashLocalDirection = Vector3.zero
-local motorMap = {}
+local wasAirborne = false
+local landedAt = 0
+local runClock = 0
 
 local DASH_KEYS = {
     [Enum.KeyCode.W] = Vector3.new(0, 0, -1),
@@ -39,7 +48,7 @@ local DASH_KEYS = {
     [Enum.KeyCode.D] = Vector3.new(1, 0, 0),
 }
 
-local function getMotor(...)
+local function findMotor(...)
     for _, name in ipairs({...}) do
         local motor = motorMap[name]
         if motor then
@@ -49,26 +58,26 @@ local function getMotor(...)
     return nil
 end
 
-local function rotateMotor(motor, x, y, z)
-    if motor then
-        motor.Transform = motor.Transform * CFrame.Angles(x, y, z)
-    end
-end
-
 local function setupCharacter(newCharacter)
     character = newCharacter
     humanoid = character:WaitForChild("Humanoid")
     rootPart = character:WaitForChild("HumanoidRootPart")
-    animator = humanoid:WaitForChild("Animator")
+    humanoid:WaitForChild("Animator")
 
     motorMap = {}
-    for _, descendant in ipairs(character:GetDescendants()) do
-        if descendant:IsA("Motor6D") then
-            motorMap[descendant.Name] = descendant
+    for _, item in ipairs(character:GetDescendants()) do
+        if item:IsA("Motor6D") then
+            motorMap[item.Name] = item
         end
     end
 
     sprinting = false
+    lastTap = {}
+    lastDash = 0
+    dashUntil = 0
+    wasAirborne = false
+    landedAt = 0
+    runClock = 0
     humanoid.WalkSpeed = WALK_SPEED
     humanoid.UseJumpPower = true
 end
@@ -79,41 +88,45 @@ local function getDashWorldDirection(localDirection)
     end
 
     local cf = rootPart.CFrame
-    local direction =
-        cf.LookVector * -localDirection.Z +
-        cf.RightVector * localDirection.X
-
+    local direction = cf.LookVector * -localDirection.Z + cf.RightVector * localDirection.X
     direction = Vector3.new(direction.X, 0, direction.Z)
-    if direction.Magnitude > 0 then
-        return direction.Unit
-    end
-    return Vector3.zero
+
+    return direction.Magnitude > 0 and direction.Unit or Vector3.zero
 end
 
 local function performDash(key)
-    if not humanoid or not rootPart then return end
-    if os.clock() - lastDash < DASH_COOLDOWN then return end
+    if not humanoid or not rootPart or humanoid.Health <= 0 then
+        return
+    end
+    if os.clock() - lastDash < DASH_COOLDOWN then
+        return
+    end
 
     local localDirection = DASH_KEYS[key]
-    if not localDirection then return end
+    if not localDirection then
+        return
+    end
 
     local worldDirection = getDashWorldDirection(localDirection)
-    if worldDirection.Magnitude == 0 then return end
+    if worldDirection.Magnitude == 0 then
+        return
+    end
 
     lastDash = os.clock()
-    dashUntil = lastDash + DASH_DURATION
+    dashStarted = lastDash
+    dashUntil = dashStarted + DASH_DURATION
     dashLocalDirection = localDirection
 
-    local currentY = rootPart.AssemblyLinearVelocity.Y
-    rootPart.AssemblyLinearVelocity =
-        worldDirection * DASH_SPEED + Vector3.new(0, currentY, 0)
+    local verticalVelocity = rootPart.AssemblyLinearVelocity.Y
+    rootPart.AssemblyLinearVelocity = worldDirection * DASH_SPEED + Vector3.new(0, verticalVelocity, 0)
 end
 
-local function onCharacterInput(input, processed)
-    if processed then return end
+local function onInputBegan(input, processed)
+    if processed then
+        return
+    end
 
-    if input.KeyCode == Enum.KeyCode.LeftControl
-        or input.KeyCode == Enum.KeyCode.RightControl then
+    if input.KeyCode == Enum.KeyCode.LeftControl or input.KeyCode == Enum.KeyCode.RightControl then
         sprinting = not sprinting
         if humanoid then
             humanoid.WalkSpeed = sprinting and SPRINT_SPEED or WALK_SPEED
@@ -121,8 +134,7 @@ local function onCharacterInput(input, processed)
         return
     end
 
-    if input.KeyCode == Enum.KeyCode.Space
-        or input.KeyCode == Enum.KeyCode.Up then
+    if input.KeyCode == Enum.KeyCode.Space or input.KeyCode == Enum.KeyCode.Up then
         if humanoid then
             humanoid.Jump = true
         end
@@ -132,7 +144,6 @@ local function onCharacterInput(input, processed)
     if DASH_KEYS[input.KeyCode] then
         local now = os.clock()
         local previous = lastTap[input.KeyCode] or 0
-
         if now - previous <= DOUBLE_TAP_WINDOW then
             lastTap[input.KeyCode] = 0
             performDash(input.KeyCode)
@@ -142,11 +153,155 @@ local function onCharacterInput(input, processed)
     end
 end
 
-UserInputService.InputBegan:Connect(onCharacterInput)
+UserInputService.InputBegan:Connect(onInputBegan)
 
--- Apply additive procedural poses after the default Animator evaluates.
-RunService.PreSimulation:Connect(function()
-    if not character or not humanoid or humanoid.Health <= 0 then
+local function smoothstep(value)
+    local x = math.clamp(value, 0, 1)
+    return x * x * (3 - 2 * x)
+end
+
+local function makePose()
+    return {}
+end
+
+local function addJoint(pose, names, x, y, z, px, py, pz)
+    local motor = findMotor(table.unpack(names))
+    if motor then
+        pose[motor] = CFrame.new(px or 0, py or 0, pz or 0) * CFrame.Angles(x or 0, y or 0, z or 0)
+    end
+end
+
+local function applyPose(pose, weight)
+    if weight <= 0 then
+        return
+    end
+
+    for motor, offset in pairs(pose) do
+        -- Animator evaluates before PreSimulation. This adds a clean overlay
+        -- to its current pose without accumulating offsets between frames.
+        motor.Transform = motor.Transform * CFrame.identity:Lerp(offset, weight)
+    end
+end
+
+local function addCommonBody(pose, torsoX, torsoZ, headX, rootY)
+    addJoint(pose, {"Root", "RootJoint"}, torsoX * 0.30, rootY or 0, torsoZ * 0.30)
+    addJoint(pose, {"Waist"}, torsoX, 0, torsoZ, 0, 0, 0)
+    addJoint(pose, {"Neck"}, headX or -torsoX * 0.35, 0, -torsoZ * 0.25)
+end
+
+local function dashPose(direction, phase)
+    local pose = makePose()
+    local forward = direction.Z < 0
+    local backward = direction.Z > 0
+    local left = direction.X < 0
+    local side = direction.X ~= 0
+
+    -- A small compression at the beginning and a long directional extension.
+    local anticipation = 1 - smoothstep(phase / 0.16)
+    local extension = math.sin(math.pi * math.clamp(phase, 0, 1)) ^ 0.55
+    local pitch = forward and 0.82 or (backward and -0.58 or 0.16)
+    local roll = side and (left and 0.72 or -0.72) or 0
+
+    addCommonBody(pose, pitch * (0.72 + extension * 0.28) - anticipation * 0.18,
+        roll * (0.70 + extension * 0.30), -pitch * 0.28, 0)
+
+    if forward then
+        addJoint(pose, {"LeftShoulder", "Left Shoulder"}, -1.35, 0.10, -0.28)
+        addJoint(pose, {"RightShoulder", "Right Shoulder"}, -1.35, -0.10, 0.28)
+        addJoint(pose, {"LeftHip", "Left Hip"}, 0.95 + anticipation * 0.25, 0, 0)
+        addJoint(pose, {"RightHip", "Right Hip"}, -0.55, 0, 0)
+    elseif backward then
+        addJoint(pose, {"LeftShoulder", "Left Shoulder"}, -0.72, 0, -0.68)
+        addJoint(pose, {"RightShoulder", "Right Shoulder"}, -0.72, 0, 0.68)
+        addJoint(pose, {"LeftHip", "Left Hip"}, -0.72, 0, 0)
+        addJoint(pose, {"RightHip", "Right Hip"}, -0.72, 0, 0)
+    elseif left then
+        addJoint(pose, {"LeftShoulder", "Left Shoulder"}, -0.42, 0, -1.05)
+        addJoint(pose, {"RightShoulder", "Right Shoulder"}, -0.95, 0, 0.38)
+        addJoint(pose, {"LeftHip", "Left Hip"}, 0.68, 0, -0.22)
+        addJoint(pose, {"RightHip", "Right Hip"}, -0.50, 0, 0.18)
+    else
+        addJoint(pose, {"LeftShoulder", "Left Shoulder"}, -0.95, 0, -0.38)
+        addJoint(pose, {"RightShoulder", "Right Shoulder"}, -0.42, 0, 1.05)
+        addJoint(pose, {"LeftHip", "Left Hip"}, -0.50, 0, -0.18)
+        addJoint(pose, {"RightHip", "Right Hip"}, 0.68, 0, 0.22)
+    end
+
+    -- R15-only joints add visible articulation; absent R6 joints are ignored.
+    addJoint(pose, {"LeftElbow"}, -0.72, 0, 0)
+    addJoint(pose, {"RightElbow"}, -0.72, 0, 0)
+    addJoint(pose, {"LeftKnee"}, -0.58 * extension, 0, 0)
+    addJoint(pose, {"RightKnee"}, -0.72 * extension, 0, 0)
+    addJoint(pose, {"LeftAnkle"}, 0.22 * extension, 0, 0)
+    addJoint(pose, {"RightAnkle"}, 0.22 * extension, 0, 0)
+
+    return pose
+end
+
+local function jumpPose(verticalSpeed, elapsed)
+    local pose = makePose()
+    local rising = verticalSpeed > 2
+    local apexFactor = 1 - math.clamp(math.abs(verticalSpeed) / 45, 0, 1)
+    local pitch = rising and -0.24 or 0.28
+    local tuck = rising and 0.72 or 0.42
+
+    -- First few frames tuck the legs; the falling pose opens slightly.
+    local launch = 1 - smoothstep(elapsed / 0.13)
+    addCommonBody(pose, pitch - launch * 0.22, 0, -pitch * 0.4, 0)
+    addJoint(pose, {"LeftShoulder", "Left Shoulder"}, -1.35 - apexFactor * 0.18, 0, -0.20)
+    addJoint(pose, {"RightShoulder", "Right Shoulder"}, -1.35 - apexFactor * 0.18, 0, 0.20)
+    addJoint(pose, {"LeftHip", "Left Hip"}, tuck, 0, 0)
+    addJoint(pose, {"RightHip", "Right Hip"}, tuck, 0, 0)
+    addJoint(pose, {"LeftKnee"}, -0.95, 0, 0)
+    addJoint(pose, {"RightKnee"}, -0.95, 0, 0)
+    addJoint(pose, {"LeftAnkle"}, 0.30, 0, 0)
+    addJoint(pose, {"RightAnkle"}, 0.30, 0, 0)
+    return pose
+end
+
+local function locomotionPose(speed, now)
+    local pose = makePose()
+    local sprint = sprinting
+    local frequency = sprint and 12.5 or 8.5
+    local amplitude = sprint and 0.95 or 0.48
+    runClock += 0 -- clock is driven by os.clock to stay stable across frame rates
+    local phase = now * frequency
+    local stride = math.sin(phase) * amplitude
+    local opposite = -stride
+    local bob = math.abs(math.cos(phase * 2)) * (sprint and 0.085 or 0.035)
+    local lean = sprint and 0.20 or 0.08
+
+    addCommonBody(pose, lean + bob, 0, -lean * 0.35, 0)
+    addJoint(pose, {"LeftShoulder", "Left Shoulder"}, stride * 0.78, 0, -0.06)
+    addJoint(pose, {"RightShoulder", "Right Shoulder"}, opposite * 0.78, 0, 0.06)
+    addJoint(pose, {"LeftHip", "Left Hip"}, opposite, 0, 0)
+    addJoint(pose, {"RightHip", "Right Hip"}, stride, 0, 0)
+    addJoint(pose, {"LeftElbow"}, -0.18 - math.max(0, stride) * 0.35, 0, 0)
+    addJoint(pose, {"RightElbow"}, -0.18 - math.max(0, opposite) * 0.35, 0, 0)
+    addJoint(pose, {"LeftKnee"}, math.max(0, stride) * 0.72, 0, 0)
+    addJoint(pose, {"RightKnee"}, math.max(0, opposite) * 0.72, 0, 0)
+    addJoint(pose, {"LeftAnkle"}, -math.max(0, -stride) * 0.25, 0, 0)
+    addJoint(pose, {"RightAnkle"}, -math.max(0, -opposite) * 0.25, 0, 0)
+    return pose
+end
+
+local function landingPose(elapsed)
+    local pose = makePose()
+    local compression = 1 - smoothstep(elapsed / LANDING_TIME)
+    addCommonBody(pose, 0.42 * compression, 0, -0.12 * compression, 0)
+    addJoint(pose, {"LeftShoulder", "Left Shoulder"}, -0.42 * compression, 0, -0.12)
+    addJoint(pose, {"RightShoulder", "Right Shoulder"}, -0.42 * compression, 0, 0.12)
+    addJoint(pose, {"LeftHip", "Left Hip"}, -0.55 * compression, 0, 0)
+    addJoint(pose, {"RightHip", "Right Hip"}, -0.55 * compression, 0, 0)
+    addJoint(pose, {"LeftKnee"}, 0.85 * compression, 0, 0)
+    addJoint(pose, {"RightKnee"}, 0.85 * compression, 0, 0)
+    return pose
+end
+
+-- PreSimulation runs after the standard Animator has written Motor6D.Transform.
+-- Each frame receives a fresh overlay, so poses do not accumulate.
+RunService.PreSimulation:Connect(function(deltaTime)
+    if not character or not humanoid or not rootPart or humanoid.Health <= 0 then
         return
     end
 
@@ -155,56 +310,25 @@ RunService.PreSimulation:Connect(function()
     local airborne = humanoid.FloorMaterial == Enum.Material.Air
     local isDashing = now < dashUntil
 
-    local root = getMotor("Root", "RootJoint")
-    local waist = getMotor("Waist")
-    local neck = getMotor("Neck")
-    local leftShoulder = getMotor("LeftShoulder", "Left Shoulder")
-    local rightShoulder = getMotor("RightShoulder", "Right Shoulder")
-    local leftHip = getMotor("LeftHip", "Left Hip")
-    local rightHip = getMotor("RightHip", "Right Hip")
+    if airborne then
+        wasAirborne = true
+    elseif wasAirborne then
+        wasAirborne = false
+        landedAt = now
+    end
 
     if isDashing then
-        local forward = dashLocalDirection.Z < 0
-        local backward = dashLocalDirection.Z > 0
-        local sideways = dashLocalDirection.X ~= 0
-
-        local lean = forward and -0.55 or (backward and 0.45 or 0.12)
-        local sideLean = sideways and -dashLocalDirection.X * 0.5 or 0
-
-        rotateMotor(root, lean * 0.35, 0, sideLean * 0.35)
-        rotateMotor(waist, lean, 0, sideLean)
-        rotateMotor(neck, -lean * 0.35, 0, -sideLean * 0.3)
-        rotateMotor(leftShoulder, -0.8, 0, -0.35)
-        rotateMotor(rightShoulder, -0.8, 0, 0.35)
-        rotateMotor(leftHip, 0.45, 0, 0)
-        rotateMotor(rightHip, -0.35, 0, 0)
-
+        local elapsed = now - dashStarted
+        local phase = math.clamp(elapsed / DASH_DURATION, 0, 1)
+        local fadeIn = smoothstep(elapsed / DASH_BLEND_IN)
+        local fadeOut = smoothstep((DASH_DURATION - elapsed) / DASH_BLEND_OUT)
+        applyPose(dashPose(dashLocalDirection, phase), math.min(fadeIn, fadeOut))
     elseif airborne then
-        -- Jump / falling pose
-        local verticalSpeed = rootPart.AssemblyLinearVelocity.Y
-        local jumpLean = verticalSpeed > 0 and -0.18 or 0.22
-
-        rotateMotor(root, jumpLean * 0.35, 0, 0)
-        rotateMotor(waist, jumpLean, 0, 0)
-        rotateMotor(neck, -jumpLean * 0.5, 0, 0)
-        rotateMotor(leftShoulder, -1.0, 0, -0.18)
-        rotateMotor(rightShoulder, -1.0, 0, 0.18)
-        rotateMotor(leftHip, 0.55, 0, 0)
-        rotateMotor(rightHip, 0.55, 0, 0)
-
-    elseif moving and sprinting then
-        -- Running cycle
-        local speed = math.max(humanoid.WalkSpeed, 1)
-        local phase = now * (speed * 0.62)
-        local swing = math.sin(phase) * 0.8
-        local bob = math.abs(math.cos(phase)) * 0.08
-
-        rotateMotor(root, 0.12 + bob, 0, 0)
-        rotateMotor(waist, 0.08, 0, 0)
-        rotateMotor(leftShoulder, swing, 0, -0.08)
-        rotateMotor(rightShoulder, -swing, 0, 0.08)
-        rotateMotor(leftHip, -swing, 0, 0)
-        rotateMotor(rightHip, swing, 0, 0)
+        applyPose(jumpPose(rootPart.AssemblyLinearVelocity.Y, now - (landedAt or now)), 1)
+    elseif now - landedAt < LANDING_TIME then
+        applyPose(landingPose(now - landedAt), 1)
+    elseif moving then
+        applyPose(locomotionPose(humanoid.WalkSpeed, now), 1)
     end
 end)
 
