@@ -94,19 +94,18 @@ local function getDashWorldDirection(localDirection)
     return direction.Magnitude > 0 and direction.Unit or Vector3.zero
 end
 
-local function performDash(key)
+local function performDashDirection(localDirection)
     if not humanoid or not rootPart or humanoid.Health <= 0 then
         return
     end
     if os.clock() - lastDash < DASH_COOLDOWN then
         return
     end
-
-    local localDirection = DASH_KEYS[key]
-    if not localDirection then
+    if not localDirection or localDirection.Magnitude == 0 then
         return
     end
 
+    localDirection = Vector3.new(localDirection.X, 0, localDirection.Z).Unit
     local worldDirection = getDashWorldDirection(localDirection)
     if worldDirection.Magnitude == 0 then
         return
@@ -146,7 +145,7 @@ local function onInputBegan(input, processed)
         local previous = lastTap[input.KeyCode] or 0
         if now - previous <= DOUBLE_TAP_WINDOW then
             lastTap[input.KeyCode] = 0
-            performDash(input.KeyCode)
+            performDashDirection(DASH_KEYS[input.KeyCode])
         else
             lastTap[input.KeyCode] = now
         end
@@ -154,6 +153,139 @@ local function onInputBegan(input, processed)
 end
 
 UserInputService.InputBegan:Connect(onInputBegan)
+
+-- CUSTOM MOBILE CONTROLS -----------------------------------------------------
+local function createMobileControls()
+    if not UserInputService.TouchEnabled then
+        return
+    end
+
+    local playerGui = player:WaitForChild("PlayerGui")
+    local oldGui = playerGui:FindFirstChild("CustomMovementControls")
+    if oldGui then
+        oldGui:Destroy()
+    end
+
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "CustomMovementControls"
+    gui.ResetOnSpawn = false
+    gui.IgnoreGuiInset = true
+    gui.DisplayOrder = 20
+    gui.Parent = playerGui
+
+    local root = Instance.new("Frame")
+    root.Name = "ControlCluster"
+    root.AnchorPoint = Vector2.new(1, 1)
+    root.Position = UDim2.new(1, -24, 1, -28)
+    root.Size = UDim2.fromOffset(218, 210)
+    root.BackgroundTransparency = 1
+    root.Parent = gui
+
+    local function makeButton(name, label, position, size, accent)
+        local button = Instance.new("TextButton")
+        button.Name = name
+        button.AnchorPoint = Vector2.new(0.5, 0.5)
+        button.Position = position
+        button.Size = size
+        button.BackgroundColor3 = Color3.fromRGB(22, 27, 38)
+        button.BackgroundTransparency = 0.12
+        button.AutoButtonColor = false
+        button.Text = label
+        button.TextColor3 = Color3.fromRGB(245, 248, 255)
+        button.TextScaled = true
+        button.Font = Enum.Font.GothamBold
+        button.Parent = root
+
+        local corner = Instance.new("UICorner")
+        corner.CornerRadius = UDim.new(1, 0)
+        corner.Parent = button
+
+        local stroke = Instance.new("UIStroke")
+        stroke.Color = accent
+        stroke.Thickness = 2
+        stroke.Transparency = 0.08
+        stroke.Parent = button
+
+        local gradient = Instance.new("UIGradient")
+        gradient.Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(49, 59, 78)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(17, 21, 31)),
+        })
+        gradient.Rotation = 90
+        gradient.Parent = button
+
+        local scale = Instance.new("UIScale")
+        scale.Scale = 1
+        scale.Parent = button
+
+        button.InputBegan:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.Touch then
+                scale.Scale = 0.92
+            end
+        end)
+        button.InputEnded:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.Touch then
+                scale.Scale = 1
+            end
+        end)
+
+        return button, stroke
+    end
+
+    local sprintButton, sprintStroke = makeButton(
+        "SprintButton", "RUN", UDim2.new(0.77, 0, 0.22, 0),
+        UDim2.fromOffset(66, 66), Color3.fromRGB(74, 190, 255)
+    )
+    local dashButton = makeButton(
+        "DashButton", "DASH", UDim2.new(0.29, 0, 0.68, 0),
+        UDim2.fromOffset(76, 76), Color3.fromRGB(255, 174, 74)
+    )
+    local jumpButton = makeButton(
+        "JumpButton", "JUMP", UDim2.new(0.76, 0, 0.72, 0),
+        UDim2.fromOffset(94, 94), Color3.fromRGB(91, 235, 166)
+    )
+
+    local function updateSprintVisual()
+        sprintButton.Text = sprinting and "RUN\nON" or "RUN"
+        sprintStroke.Color = sprinting and Color3.fromRGB(91, 235, 166) or Color3.fromRGB(74, 190, 255)
+        sprintButton.BackgroundColor3 = sprinting and Color3.fromRGB(24, 66, 54) or Color3.fromRGB(22, 27, 38)
+    end
+
+    sprintButton.Activated:Connect(function()
+        sprinting = not sprinting
+        if humanoid then
+            humanoid.WalkSpeed = sprinting and SPRINT_SPEED or WALK_SPEED
+        end
+        updateSprintVisual()
+    end)
+
+    jumpButton.Activated:Connect(function()
+        if humanoid and humanoid.Health > 0 then
+            humanoid.Jump = true
+        end
+    end)
+
+    dashButton.Activated:Connect(function()
+        if not humanoid or not rootPart then
+            return
+        end
+        local move = humanoid.MoveDirection
+        local localDirection
+        if move.Magnitude > 0.12 then
+            local relative = rootPart.CFrame:VectorToObjectSpace(move.Unit)
+            localDirection = Vector3.new(relative.X, 0, -relative.Z)
+        else
+            localDirection = Vector3.new(0, 0, -1)
+        end
+        if localDirection.Magnitude > 0.05 then
+            performDashDirection(localDirection)
+        end
+    end)
+
+    updateSprintVisual()
+end
+
+createMobileControls()
 
 local function smoothstep(value)
     local x = math.clamp(value, 0, 1)
