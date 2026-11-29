@@ -29,3 +29,10 @@ Nunca coloque a chave de API diretamente nos arquivos do projeto.
 - Espaço ou seta para cima: pular.
 - Ctrl: alternar entre andar e correr.
 - O sistema inclui animações procedurais para dash, pulo e corrida, compatíveis com R6 e R15.
+
+## Mobile controls
+
+- Lightning icon: directional dash with increased forward travel.
+- Runner icon: toggle sprint.
+- Lock icon: toggle Shift Lock, align the character with the camera, and show a centered aiming reticle.
+- Mobile controls are smaller and positioned in the upper-right corner. The mobile jump button is removed; the standard Roblox jump control remains available.
