@@ -1,6 +1,6 @@
 --[[
     Movement System
-    Double-tap W/A/S/D: directional dash
+    Double-tap W/A/S/D: directional impulse dash [publish]
     Space / Up: jump
     Left Ctrl / Right Ctrl: toggle sprint
 
