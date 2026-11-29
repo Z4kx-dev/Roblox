@@ -1,24 +1,21 @@
 -- Gives every player the Combat tool and applies its stance on the server.
--- Motor6D.C0 replicates to every client; Motor6D.Transform does not.
+-- Motor6D.C0 replicates to every client, unlike Motor6D.Transform.
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local TOOL_NAME = "Combate"
+local JOINT_WAIT_TIMEOUT = 10
 
--- Values supplied for the R15 stance, converted from degrees to radians.
 local POSE = {
     RightWrist = {-2.863, 0, -8.83},
     RightElbow = {-69.44, 0, 0},
     RightShoulder = {-73.57, -37.148, 0},
-
     LeftWrist = {0, 0, 21.266},
     LeftElbow = {-65.681, 0, 0},
     LeftShoulder = {-57.18, -12.492, 44.553},
-
     Waist = {6.934, -7.438, 0.006},
     Root = {-1.086, 0, 0},
-
     LeftHip = {-25.217, 0, 0},
     RightHip = {-15.933, 54.545, 0},
     LeftKnee = {25.453, 0, 0},
@@ -46,22 +43,55 @@ local function createCombatTool(parent)
     return tool
 end
 
+local function collectMotors(character)
+    local motorByName = {}
+    for _, descendant in ipairs(character:GetDescendants()) do
+        if descendant:IsA("Motor6D") then
+            motorByName[descendant.Name] = descendant
+        end
+    end
+    return motorByName
+end
+
 local function setupCharacter(character)
     local humanoid = character:WaitForChild("Humanoid")
     character:WaitForChild("HumanoidRootPart")
 
-    -- Wait until the R15 joints have been assembled.
-    local originalC0 = {}
-    local motorByName = {}
-    for _, descendant in ipairs(character:GetDescendants()) do
-        if descendant:IsA("Motor6D") then
-            originalC0[descendant] = descendant.C0
-            motorByName[descendant.Name] = descendant
-        end
+    if humanoid.RigType ~= Enum.HumanoidRigType.R15 then
+        warn("[Combate] Este sistema de pose exige um personagem R15.")
+        return
     end
 
+    -- CharacterAdded can fire before every body joint is available.
+    -- Wait for the complete R15 joint set instead of taking an early snapshot.
+    local deadline = os.clock() + JOINT_WAIT_TIMEOUT
+    local motorByName = collectMotors(character)
+    local function allJointsReady()
+        for jointName in pairs(POSE) do
+            if jointName == "Root" then
+                if not motorByName.Root and not motorByName.RootJoint then
+                    return false
+                end
+            elseif not motorByName[jointName] then
+                return false
+            end
+        end
+        return true
+    end
+
+    while character.Parent and not allJointsReady() and os.clock() < deadline do
+        RunService.Heartbeat:Wait()
+        motorByName = collectMotors(character)
+    end
+
+    if not character.Parent then
+        return
+    end
+
+    local originalC0 = {}
     local offsets = {}
     local missing = {}
+
     for jointName, rotation in pairs(POSE) do
         local motorName = jointName
         if jointName == "Root" and not motorByName.Root then
@@ -70,6 +100,7 @@ local function setupCharacter(character)
 
         local motor = motorByName[motorName]
         if motor then
+            originalC0[motor] = motor.C0
             offsets[motor] = toCFrame(rotation)
         else
             table.insert(missing, jointName)
@@ -77,7 +108,7 @@ local function setupCharacter(character)
     end
 
     if #missing > 0 then
-        warn("[Combate] R15 joints not found: " .. table.concat(missing, ", "))
+        warn("[Combate] Articulacoes R15 ausentes: " .. table.concat(missing, ", "))
     end
 
     local poseApplied = false
@@ -91,12 +122,7 @@ local function setupCharacter(character)
         for motor, baseC0 in pairs(originalC0) do
             if motor.Parent then
                 local offset = enabled and offsets[motor]
-                if offset then
-                    -- C0 is replicated, unlike Transform, so every client sees it.
-                    motor.C0 = baseC0 * offset
-                else
-                    motor.C0 = baseC0
-                end
+                motor.C0 = offset and (baseC0 * offset) or baseC0
             end
         end
     end
