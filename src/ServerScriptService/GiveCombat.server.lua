@@ -113,7 +113,7 @@ local function setupCharacter(character)
 
     local poseApplied = false
 
-    local function setPose(enabled)
+    local function applyCombatPose(enabled)
         if enabled == poseApplied then
             return
         end
@@ -130,17 +130,17 @@ local function setupCharacter(character)
     local connection
     connection = RunService.Heartbeat:Connect(function()
         if not character.Parent or humanoid.Health <= 0 then
-            setPose(false)
+            applyCombatPose(false)
             connection:Disconnect()
             return
         end
 
         local equippedTool = character:FindFirstChild(TOOL_NAME)
-        setPose(equippedTool ~= nil and equippedTool:IsA("Tool"))
+        applyCombatPose(equippedTool ~= nil and equippedTool:IsA("Tool"))
     end)
 
     humanoid.Died:Connect(function()
-        setPose(false)
+        applyCombatPose(false)
         if connection then
             connection:Disconnect()
         end
