@@ -36,3 +36,10 @@ Nunca coloque a chave de API diretamente nos arquivos do projeto.
 - Runner icon: toggle sprint.
 - Lock icon: toggle Shift Lock, align the character with the camera, and show a centered aiming reticle.
 - Mobile controls are smaller and positioned in the upper-right corner. The mobile jump button is removed; the standard Roblox jump control remains available.
+
+## Combat
+
+- Equip the `Combate` tool to enter the existing guard stance.
+- Activate the equipped tool by clicking or tapping anywhere in the game to perform the two-hit sequence.
+- The sequence alternates between the first right-hand punch and the second left-hand punch.
+- The punch motion is currently procedural; the FBX files in the repository are source assets and are not yet imported Roblox animation assets.
