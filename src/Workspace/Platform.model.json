@@ -1,0 +1,17 @@
+{
+  "name": "Platform",
+  "className": "Part",
+  "properties": {
+    "Anchored": true,
+    "Size": [
+      500,
+      1,
+      500
+    ],
+    "Position": [
+      0,
+      -0.5,
+      0
+    ]
+  }
+}
