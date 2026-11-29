@@ -22,10 +22,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
       - name: Install Rojo
-        uses: rojo-rbx/setup-rojo@v1
-        with:
-          version: "7.5.1"
+        run: cargo install rojo --version 7.5.1 --locked
 
       - name: Build place
         run: rojo build default.project.json --output game.rbxlx
