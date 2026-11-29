@@ -13,7 +13,6 @@ local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
 
 local player = Players.LocalPlayer
-local combatEquipped = false
 
 -- MOVEMENT
 local WALK_SPEED = 16
@@ -75,9 +74,6 @@ local function setupCharacter(newCharacter)
         end
     end
 
-    -- Equip state is read from the character each frame, so respawns and
-    -- tools moved between Backpack/Character cannot leave a stale flag.
-    combatEquipped = false
     sprinting = false
     lastTap = {}
     lastDash = 0
@@ -791,12 +787,6 @@ RunService.PreSimulation:Connect(function(deltaTime)
 
     local now = os.clock()
 
-    -- An equipped Tool is parented directly to the character model.
-    -- Checking this directly is more reliable than relying on Equipped events
-    -- that may fire before/after character setup or during respawn.
-    local equippedCombatTool = character:FindFirstChild("Combate")
-    combatEquipped = equippedCombatTool ~= nil and equippedCombatTool:IsA("Tool")
-
     local moving = humanoid.MoveDirection.Magnitude > 0.08
     local airborne = humanoid.FloorMaterial == Enum.Material.Air
     local isDashing = now < dashUntil
@@ -844,8 +834,6 @@ RunService.PreSimulation:Connect(function(deltaTime)
         applyPose(landingPose(now - landedAt), 1)
     elseif moving then
         applyPose(locomotionPose(humanoid.WalkSpeed, now), 1)
-    elseif combatEquipped then
-        applyPose(combatIdlePose(), 1, true)
     end
 end)
 
