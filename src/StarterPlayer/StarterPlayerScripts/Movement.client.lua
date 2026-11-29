@@ -40,6 +40,7 @@ local dashLocalDirection = Vector3.zero
 local wasAirborne = false
 local landedAt = 0
 local runClock = 0
+local refreshSprintButton
 
 local DASH_KEYS = {
     [Enum.KeyCode.W] = Vector3.new(0, 0, -1),
@@ -80,6 +81,9 @@ local function setupCharacter(newCharacter)
     runClock = 0
     humanoid.WalkSpeed = WALK_SPEED
     humanoid.UseJumpPower = true
+    if refreshSprintButton then
+        refreshSprintButton()
+    end
 end
 
 local function getDashWorldDirection(localDirection)
@@ -129,6 +133,9 @@ local function onInputBegan(input, processed)
         sprinting = not sprinting
         if humanoid then
             humanoid.WalkSpeed = sprinting and SPRINT_SPEED or WALK_SPEED
+        end
+        if refreshSprintButton then
+            refreshSprintButton()
         end
         return
     end
@@ -250,6 +257,8 @@ local function createMobileControls()
         sprintStroke.Color = sprinting and Color3.fromRGB(91, 235, 166) or Color3.fromRGB(74, 190, 255)
         sprintButton.BackgroundColor3 = sprinting and Color3.fromRGB(24, 66, 54) or Color3.fromRGB(22, 27, 38)
     end
+
+    refreshSprintButton = updateSprintVisual
 
     sprintButton.Activated:Connect(function()
         sprinting = not sprinting
