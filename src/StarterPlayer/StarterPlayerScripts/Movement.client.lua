@@ -17,8 +17,8 @@ local player = Players.LocalPlayer
 -- MOVEMENT
 local WALK_SPEED = 16
 local SPRINT_SPEED = 25
-local DASH_SPEED = 72
-local DASH_DURATION = 0.32
+local DASH_SPEED = 88
+local DASH_DURATION = 0.42
 local DASH_COOLDOWN = 0.68
 local DOUBLE_TAP_WINDOW = 0.28
 
@@ -37,6 +37,8 @@ local lastDash = 0
 local dashStarted = 0
 local dashUntil = 0
 local dashLocalDirection = Vector3.zero
+local dashWorldDirection = Vector3.zero
+local shiftLockEnabled = false
 local wasAirborne = false
 local landedAt = 0
 local runClock = 0
@@ -81,6 +83,13 @@ local function setupCharacter(newCharacter)
     runClock = 0
     humanoid.WalkSpeed = WALK_SPEED
     humanoid.UseJumpPower = true
+    if shiftLockEnabled then
+        humanoid.AutoRotate = false
+        humanoid.CameraOffset = Vector3.new(1.6, 0, 0)
+    else
+        humanoid.AutoRotate = true
+        humanoid.CameraOffset = Vector3.zero
+    end
     if refreshSprintButton then
         refreshSprintButton()
     end
@@ -119,6 +128,7 @@ local function performDashDirection(localDirection)
     dashStarted = lastDash
     dashUntil = dashStarted + DASH_DURATION
     dashLocalDirection = localDirection
+    dashWorldDirection = worldDirection
 
     local verticalVelocity = rootPart.AssemblyLinearVelocity.Y
     rootPart.AssemblyLinearVelocity = worldDirection * DASH_SPEED + Vector3.new(0, verticalVelocity, 0)
@@ -182,22 +192,22 @@ local function createMobileControls()
 
     local root = Instance.new("Frame")
     root.Name = "ControlCluster"
-    root.AnchorPoint = Vector2.new(1, 1)
-    root.Position = UDim2.new(1, -24, 1, -28)
-    root.Size = UDim2.fromOffset(218, 210)
+    root.AnchorPoint = Vector2.new(1, 0)
+    root.Position = UDim2.new(1, -16, 0, 72)
+    root.Size = UDim2.fromOffset(174, 60)
     root.BackgroundTransparency = 1
     root.Parent = gui
 
-    local function makeButton(name, label, position, size, accent)
+    local function makeButton(name, symbol, position, size, accent)
         local button = Instance.new("TextButton")
         button.Name = name
         button.AnchorPoint = Vector2.new(0.5, 0.5)
         button.Position = position
-        button.Size = size
+        button.Size = UDim2.fromOffset(size, size)
         button.BackgroundColor3 = Color3.fromRGB(22, 27, 38)
-        button.BackgroundTransparency = 0.12
+        button.BackgroundTransparency = 0.08
         button.AutoButtonColor = false
-        button.Text = label
+        button.Text = symbol
         button.TextColor3 = Color3.fromRGB(245, 248, 255)
         button.TextScaled = true
         button.Font = Enum.Font.GothamBold
@@ -239,23 +249,60 @@ local function createMobileControls()
         return button, stroke
     end
 
-    local sprintButton, sprintStroke = makeButton(
-        "SprintButton", "RUN", UDim2.new(0.77, 0, 0.22, 0),
-        UDim2.fromOffset(66, 66), Color3.fromRGB(74, 190, 255)
-    )
     local dashButton = makeButton(
-        "DashButton", "DASH", UDim2.new(0.29, 0, 0.68, 0),
-        UDim2.fromOffset(76, 76), Color3.fromRGB(255, 174, 74)
+        "DashButton", "⚡", UDim2.new(0, 28, 0.5, 0),
+        53, Color3.fromRGB(255, 174, 74)
     )
-    local jumpButton = makeButton(
-        "JumpButton", "JUMP", UDim2.new(0.76, 0, 0.72, 0),
-        UDim2.fromOffset(94, 94), Color3.fromRGB(91, 235, 166)
+    local sprintButton, sprintStroke = makeButton(
+        "SprintButton", "🏃", UDim2.new(0, 91, 0.5, 0),
+        46, Color3.fromRGB(74, 190, 255)
+    )
+    local shiftLockButton, shiftLockStroke = makeButton(
+        "ShiftLockButton", "🔒", UDim2.new(0, 151, 0.5, 0),
+        46, Color3.fromRGB(190, 170, 255)
     )
 
+    local crosshair = Instance.new("Frame")
+    crosshair.Name = "ShiftLockCrosshair"
+    crosshair.AnchorPoint = Vector2.new(0.5, 0.5)
+    crosshair.Position = UDim2.fromScale(0.5, 0.5)
+    crosshair.Size = UDim2.fromOffset(18, 18)
+    crosshair.BackgroundTransparency = 1
+    crosshair.Visible = false
+    crosshair.Parent = gui
+
+    for _, spec in ipairs({
+        {UDim2.fromOffset(8, 0), UDim2.fromOffset(2, 6)},
+        {UDim2.fromOffset(8, 12), UDim2.fromOffset(2, 6)},
+        {UDim2.fromOffset(0, 8), UDim2.fromOffset(6, 2)},
+        {UDim2.fromOffset(12, 8), UDim2.fromOffset(6, 2)},
+    }) do
+        local mark = Instance.new("Frame")
+        mark.Position = spec[1]
+        mark.Size = spec[2]
+        mark.BorderSizePixel = 0
+        mark.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+        mark.Parent = crosshair
+    end
+
     local function updateSprintVisual()
-        sprintButton.Text = sprinting and "RUN\nON" or "RUN"
         sprintStroke.Color = sprinting and Color3.fromRGB(91, 235, 166) or Color3.fromRGB(74, 190, 255)
         sprintButton.BackgroundColor3 = sprinting and Color3.fromRGB(24, 66, 54) or Color3.fromRGB(22, 27, 38)
+    end
+
+    local function updateShiftLockVisual()
+        crosshair.Visible = shiftLockEnabled
+        shiftLockStroke.Color = shiftLockEnabled and Color3.fromRGB(91, 235, 166) or Color3.fromRGB(190, 170, 255)
+        shiftLockButton.BackgroundColor3 = shiftLockEnabled and Color3.fromRGB(35, 65, 58) or Color3.fromRGB(22, 27, 38)
+    end
+
+    local function setShiftLock(enabled)
+        shiftLockEnabled = enabled
+        if humanoid then
+            humanoid.AutoRotate = not enabled
+            humanoid.CameraOffset = enabled and Vector3.new(1.6, 0, 0) or Vector3.zero
+        end
+        updateShiftLockVisual()
     end
 
     refreshSprintButton = updateSprintVisual
@@ -268,10 +315,8 @@ local function createMobileControls()
         updateSprintVisual()
     end)
 
-    jumpButton.Activated:Connect(function()
-        if humanoid and humanoid.Health > 0 then
-            humanoid.Jump = true
-        end
+    shiftLockButton.Activated:Connect(function()
+        setShiftLock(not shiftLockEnabled)
     end)
 
     dashButton.Activated:Connect(function()
@@ -292,9 +337,7 @@ local function createMobileControls()
     end)
 
     updateSprintVisual()
-end
-
-createMobileControls()
+    updateShiftLockVisual()
 
 local function smoothstep(value)
     local x = math.clamp(value, 0, 1)
@@ -450,6 +493,22 @@ RunService.PreSimulation:Connect(function(deltaTime)
     local moving = humanoid.MoveDirection.Magnitude > 0.08
     local airborne = humanoid.FloorMaterial == Enum.Material.Air
     local isDashing = now < dashUntil
+
+    if isDashing then
+        local currentY = rootPart.AssemblyLinearVelocity.Y
+        rootPart.AssemblyLinearVelocity = dashWorldDirection * DASH_SPEED + Vector3.new(0, currentY, 0)
+    end
+
+    if shiftLockEnabled then
+        local camera = workspace.CurrentCamera
+        if camera then
+            local look = camera.CFrame.LookVector
+            local flatLook = Vector3.new(look.X, 0, look.Z)
+            if flatLook.Magnitude > 0.001 then
+                rootPart.CFrame = CFrame.lookAt(rootPart.Position, rootPart.Position + flatLook.Unit)
+            end
+        end
+    end
 
     if airborne then
         wasAirborne = true
