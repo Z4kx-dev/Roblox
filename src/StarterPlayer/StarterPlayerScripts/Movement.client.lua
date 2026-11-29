@@ -693,30 +693,7 @@ local function dashPose(direction, phase)
     return pose
 end
 
--- Combat idle stance. Source values are the supplied R15 joint rotations in degrees.
--- Hand = Wrist, LowerArm = Elbow, UpperArm = Shoulder; UpperTorso = Waist.
-local function combatIdlePose()
-    local pose = makePose()
-    addJoint(pose, {"RightWrist"}, math.rad(-2.863), 0, math.rad(-8.83))
-    addJoint(pose, {"RightElbow"}, math.rad(-69.44), 0, 0)
-    addJoint(pose, {"RightShoulder"}, math.rad(-73.57), math.rad(-37.148), 0)
-
-    addJoint(pose, {"LeftWrist"}, 0, 0, math.rad(21.266))
-    addJoint(pose, {"LeftElbow"}, math.rad(-65.681), 0, 0)
-    addJoint(pose, {"LeftShoulder"}, math.rad(-57.18), math.rad(-12.492), math.rad(44.553))
-
-    addJoint(pose, {"Waist"}, math.rad(6.934), math.rad(-7.438), math.rad(0.006))
-    addJoint(pose, {"Root", "RootJoint"}, math.rad(-1.086), 0, 0)
-
-    addJoint(pose, {"LeftHip"}, math.rad(-25.217), 0, 0)
-    addJoint(pose, {"RightHip"}, math.rad(-15.933), math.rad(54.545), 0)
-    addJoint(pose, {"LeftKnee"}, math.rad(25.453), 0, 0)
-    addJoint(pose, {"RightKnee"}, math.rad(16.545), 0, 0)
-    addJoint(pose, {"LeftAnkle"}, math.rad(17.472), 0, 0)
-    addJoint(pose, {"RightAnkle"}, 0, 0, 0)
-    addJoint(pose, {"Neck"}, math.rad(-13.026), 0, 0)
-    return pose
-end
+-- Combat stance is controlled by GiveCombat.server.lua using replicated Motor6D.C0.
 
 local function jumpPose(verticalSpeed, elapsed)
     local pose = makePose()
