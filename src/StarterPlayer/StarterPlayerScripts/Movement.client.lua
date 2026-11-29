@@ -812,6 +812,28 @@ RunService.PreSimulation:Connect(function(deltaTime)
     elseif moving then
         applyPose(locomotionPose(humanoid.WalkSpeed, now), 1)
     end
+
+    -- Combat stance is layered locally after the Animator on every client.
+    -- This avoids relying on server replication of Motor6D.C0 and makes the
+    -- equipped pose visible to everyone, including the player holding the tool.
+    for _, targetPlayer in ipairs(Players:GetPlayers()) do
+        local targetCharacter = targetPlayer.Character
+        if targetCharacter and targetCharacter:GetAttribute("CombatPoseActive") == true then
+            for _, motor in ipairs(targetCharacter:GetDescendants()) do
+                if motor:IsA("Motor6D") then
+                    if motor.Name == "RightShoulder" then
+                        motor.Transform = motor.Transform * CFrame.Angles(0, 0, math.rad(90))
+                    elseif motor.Name == "LeftShoulder" then
+                        motor.Transform = motor.Transform * CFrame.Angles(0, 0, math.rad(-90))
+                    elseif motor.Name == "RightElbow" then
+                        motor.Transform = motor.Transform * CFrame.Angles(0, 0, math.rad(-12))
+                    elseif motor.Name == "LeftElbow" then
+                        motor.Transform = motor.Transform * CFrame.Angles(0, 0, math.rad(12))
+                    end
+                end
+            end
+        end
+    end
 end)
 
 player.CharacterAdded:Connect(setupCharacter)
