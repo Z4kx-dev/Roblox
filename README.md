@@ -22,3 +22,10 @@ Secrets necessários:
 - `ROBLOX_PLACE_ID`
 
 Nunca coloque a chave de API diretamente nos arquivos do projeto.
+
+## Controles de movimento
+
+- Toque duas vezes em W, A, S ou D para executar dash na direção correspondente.
+- Espaço ou seta para cima: pular.
+- Ctrl: alternar entre andar e correr.
+- O sistema inclui animações procedurais para dash, pulo e corrida, compatíveis com R6 e R15.
