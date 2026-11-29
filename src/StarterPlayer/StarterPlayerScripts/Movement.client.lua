@@ -14,33 +14,6 @@ local RunService = game:GetService("RunService")
 
 local player = Players.LocalPlayer
 local combatEquipped = false
-local boundCombatTools = {}
-
-local function bindCombatTool(tool)
-    if not tool:IsA("Tool") or tool.Name ~= "Combate" or boundCombatTools[tool] then
-        return
-    end
-
-    boundCombatTools[tool] = true
-    tool.Equipped:Connect(function()
-        combatEquipped = true
-    end)
-    tool.Unequipped:Connect(function()
-        combatEquipped = false
-    end)
-    tool.AncestryChanged:Connect(function(_, parent)
-        if parent == nil then
-            boundCombatTools[tool] = nil
-            combatEquipped = false
-        end
-    end)
-end
-
-local playerBackpack = player:WaitForChild("Backpack")
-playerBackpack.ChildAdded:Connect(bindCombatTool)
-for _, item in ipairs(playerBackpack:GetChildren()) do
-    bindCombatTool(item)
-end
 
 -- MOVEMENT
 local WALK_SPEED = 16
@@ -102,6 +75,8 @@ local function setupCharacter(newCharacter)
         end
     end
 
+    -- Equip state is read from the character each frame, so respawns and
+    -- tools moved between Backpack/Character cannot leave a stale flag.
     combatEquipped = false
     sprinting = false
     lastTap = {}
@@ -815,6 +790,13 @@ RunService.PreSimulation:Connect(function(deltaTime)
     end
 
     local now = os.clock()
+
+    -- An equipped Tool is parented directly to the character model.
+    -- Checking this directly is more reliable than relying on Equipped events
+    -- that may fire before/after character setup or during respawn.
+    local equippedCombatTool = character:FindFirstChild("Combate")
+    combatEquipped = equippedCombatTool ~= nil and equippedCombatTool:IsA("Tool")
+
     local moving = humanoid.MoveDirection.Magnitude > 0.08
     local airborne = humanoid.FloorMaterial == Enum.Material.Air
     local isDashing = now < dashUntil
