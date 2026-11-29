@@ -43,3 +43,5 @@ Nunca coloque a chave de API diretamente nos arquivos do projeto.
 - Activate the equipped tool by clicking or tapping anywhere in the game to perform the two-hit sequence.
 - The sequence alternates between the first right-hand punch and the second left-hand punch.
 - The punch motion is currently procedural; the FBX files in the repository are source assets and are not yet imported Roblox animation assets.
+
+Combat combo timing updated: one activation plays punch 1 (0.30s), punch 2 (0.30s), then returns to guard (0.40s). [publish]
