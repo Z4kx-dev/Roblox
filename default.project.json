@@ -2,9 +2,9 @@
   "name": "Roblox",
   "tree": {
     "$className": "DataModel",
-    "ServerScriptService": {
-      "$className": "ServerScriptService",
-      "$path": "src/server"
+    "Workspace": {
+      "$className": "Workspace",
+      "$path": "src/Workspace"
     }
   }
 }
