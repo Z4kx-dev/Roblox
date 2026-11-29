@@ -378,61 +378,313 @@ local function addCommonBody(pose, torsoX, torsoZ, headX, rootY)
     addJoint(pose, {"Neck"}, headX or -torsoX * 0.35, 0, -torsoZ * 0.25)
 end
 
+-- DASH ANIMATION: authored R15 keyframes -----------------------------------
+-- Every keyframe specifies the major R15 joints. Values are Euler angles in radians.
+-- The animation is sampled over the dash's normalized lifetime and smoothly
+-- interpolated between authored poses. No uploaded animation asset is required.
+
+local function angle(x, y, z)
+    return {x or 0, y or 0, z or 0}
+end
+
+local DASH_JOINT_ORDER = {
+    "Root", "Waist", "Neck",
+    "LeftShoulder", "LeftElbow", "LeftWrist",
+    "RightShoulder", "RightElbow", "RightWrist",
+    "LeftHip", "LeftKnee", "LeftAnkle",
+    "RightHip", "RightKnee", "RightAnkle",
+}
+
+local DASH_JOINT_ALIASES = {
+    Root = {"Root", "RootJoint"},
+    Waist = {"Waist"},
+    Neck = {"Neck"},
+    LeftShoulder = {"LeftShoulder", "Left Shoulder"},
+    LeftElbow = {"LeftElbow"},
+    LeftWrist = {"LeftWrist"},
+    RightShoulder = {"RightShoulder", "Right Shoulder"},
+    RightElbow = {"RightElbow"},
+    RightWrist = {"RightWrist"},
+    LeftHip = {"LeftHip", "Left Hip"},
+    LeftKnee = {"LeftKnee"},
+    LeftAnkle = {"LeftAnkle"},
+    RightHip = {"RightHip", "Right Hip"},
+    RightKnee = {"RightKnee"},
+    RightAnkle = {"RightAnkle"},
+}
+
+local ZERO_ANGLE = {0, 0, 0}
+
+local function dashFrame(time, joints)
+    local complete = {}
+    for _, jointName in ipairs(DASH_JOINT_ORDER) do
+        complete[jointName] = joints[jointName] or ZERO_ANGLE
+    end
+    return {time = time, joints = complete}
+end
+
+local FORWARD_DASH_FRAMES = {
+    -- 0.00: compact anticipation, weight gathers beneath the torso.
+    dashFrame(0.00, {
+        Root = angle(-0.08, 0, 0),
+        Waist = angle(0.18, 0, 0),
+        Neck = angle(-0.08, 0, 0),
+        LeftShoulder = angle(0.18, 0, -0.28),
+        LeftElbow = angle(-0.48, 0, 0),
+        RightShoulder = angle(0.18, 0, 0.28),
+        RightElbow = angle(-0.48, 0, 0),
+        LeftHip = angle(-0.30, 0, 0),
+        LeftKnee = angle(0.42, 0, 0),
+        LeftAnkle = angle(-0.12, 0, 0),
+        RightHip = angle(-0.30, 0, 0),
+        RightKnee = angle(0.42, 0, 0),
+        RightAnkle = angle(-0.12, 0, 0),
+    }),
+    -- 0.14: the body loads, arms draw back and the driving leg compresses.
+    dashFrame(0.14, {
+        Root = angle(0.16, 0, 0),
+        Waist = angle(0.48, 0, 0),
+        Neck = angle(-0.25, 0, 0),
+        LeftShoulder = angle(-0.92, 0, -0.22),
+        LeftElbow = angle(-1.02, 0, 0),
+        LeftWrist = angle(-0.12, 0, 0),
+        RightShoulder = angle(-0.78, 0, 0.26),
+        RightElbow = angle(-0.92, 0, 0),
+        RightWrist = angle(-0.12, 0, 0),
+        LeftHip = angle(0.78, 0, 0),
+        LeftKnee = angle(-0.52, 0, 0),
+        LeftAnkle = angle(0.22, 0, 0),
+        RightHip = angle(-0.48, 0, 0),
+        RightKnee = angle(0.72, 0, 0),
+        RightAnkle = angle(-0.18, 0, 0),
+    }),
+    -- 0.38: explosive extension, one knee drives while the opposite leg trails.
+    dashFrame(0.38, {
+        Root = angle(0.20, 0, 0),
+        Waist = angle(0.92, 0, 0),
+        Neck = angle(-0.42, 0, 0),
+        LeftShoulder = angle(-1.58, 0.08, -0.18),
+        LeftElbow = angle(-0.88, 0, 0),
+        LeftWrist = angle(-0.22, 0, 0),
+        RightShoulder = angle(-1.28, -0.06, 0.30),
+        RightElbow = angle(-0.78, 0, 0),
+        RightWrist = angle(-0.18, 0, 0),
+        LeftHip = angle(1.12, 0, 0),
+        LeftKnee = angle(-0.86, 0, 0),
+        LeftAnkle = angle(0.34, 0, 0),
+        RightHip = angle(-0.76, 0, 0),
+        RightKnee = angle(-0.32, 0, 0),
+        RightAnkle = angle(0.24, 0, 0),
+    }),
+    -- 0.72: streamlined travel pose, limbs begin returning to neutral.
+    dashFrame(0.72, {
+        Root = angle(0.10, 0, 0),
+        Waist = angle(0.58, 0, 0),
+        Neck = angle(-0.26, 0, 0),
+        LeftShoulder = angle(-1.12, 0, -0.12),
+        LeftElbow = angle(-0.72, 0, 0),
+        RightShoulder = angle(-1.02, 0, 0.18),
+        RightElbow = angle(-0.68, 0, 0),
+        LeftHip = angle(0.62, 0, 0),
+        LeftKnee = angle(-0.42, 0, 0),
+        LeftAnkle = angle(0.18, 0, 0),
+        RightHip = angle(-0.38, 0, 0),
+        RightKnee = angle(-0.18, 0, 0),
+        RightAnkle = angle(0.12, 0, 0),
+    }),
+    -- 1.00: balanced recovery.
+    dashFrame(1.00, {}),
+}
+
+local BACKWARD_DASH_FRAMES = {
+    dashFrame(0.00, {
+        Root = angle(0.06, 0, 0),
+        Waist = angle(-0.12, 0, 0),
+        Neck = angle(0.10, 0, 0),
+        LeftShoulder = angle(-0.12, 0, -0.24),
+        LeftElbow = angle(-0.34, 0, 0),
+        RightShoulder = angle(-0.12, 0, 0.24),
+        RightElbow = angle(-0.34, 0, 0),
+        LeftHip = angle(0.18, 0, 0),
+        LeftKnee = angle(0.28, 0, 0),
+        RightHip = angle(0.18, 0, 0),
+        RightKnee = angle(0.28, 0, 0),
+    }),
+    dashFrame(0.14, {
+        Root = angle(-0.12, 0, 0),
+        Waist = angle(-0.54, 0, 0),
+        Neck = angle(0.32, 0, 0),
+        LeftShoulder = angle(0.72, 0, -0.42),
+        LeftElbow = angle(-0.92, 0, 0),
+        RightShoulder = angle(0.72, 0, 0.42),
+        RightElbow = angle(-0.92, 0, 0),
+        LeftHip = angle(-0.58, 0, 0),
+        LeftKnee = angle(0.68, 0, 0),
+        LeftAnkle = angle(-0.22, 0, 0),
+        RightHip = angle(-0.34, 0, 0),
+        RightKnee = angle(0.42, 0, 0),
+        RightAnkle = angle(-0.16, 0, 0),
+    }),
+    dashFrame(0.38, {
+        Root = angle(-0.18, 0, 0),
+        Waist = angle(-0.78, 0, 0),
+        Neck = angle(0.42, 0, 0),
+        LeftShoulder = angle(1.02, 0, -0.68),
+        LeftElbow = angle(-1.02, 0, 0),
+        LeftWrist = angle(0.12, 0, 0),
+        RightShoulder = angle(1.02, 0, 0.68),
+        RightElbow = angle(-1.02, 0, 0),
+        RightWrist = angle(0.12, 0, 0),
+        LeftHip = angle(-0.82, 0, 0),
+        LeftKnee = angle(0.88, 0, 0),
+        LeftAnkle = angle(-0.28, 0, 0),
+        RightHip = angle(-0.48, 0, 0),
+        RightKnee = angle(0.62, 0, 0),
+        RightAnkle = angle(-0.20, 0, 0),
+    }),
+    dashFrame(0.72, {
+        Root = angle(-0.10, 0, 0),
+        Waist = angle(-0.48, 0, 0),
+        Neck = angle(0.24, 0, 0),
+        LeftShoulder = angle(0.62, 0, -0.30),
+        LeftElbow = angle(-0.68, 0, 0),
+        RightShoulder = angle(0.62, 0, 0.30),
+        RightElbow = angle(-0.68, 0, 0),
+        LeftHip = angle(-0.42, 0, 0),
+        LeftKnee = angle(0.48, 0, 0),
+        RightHip = angle(-0.28, 0, 0),
+        RightKnee = angle(0.34, 0, 0),
+    }),
+    dashFrame(1.00, {}),
+}
+
+local LEFT_DASH_FRAMES = {
+    dashFrame(0.00, {
+        Root = angle(0, 0, 0.06),
+        Waist = angle(0, 0, 0.14),
+        Neck = angle(0, 0, -0.04),
+        LeftShoulder = angle(0.10, 0, -0.20),
+        LeftElbow = angle(-0.34, 0, 0),
+        RightShoulder = angle(0.10, 0, 0.20),
+        RightElbow = angle(-0.34, 0, 0),
+        LeftHip = angle(-0.12, 0, -0.08),
+        LeftKnee = angle(0.28, 0, 0),
+        RightHip = angle(-0.12, 0, 0.08),
+        RightKnee = angle(0.28, 0, 0),
+    }),
+    dashFrame(0.14, {
+        Root = angle(0, 0, 0.24),
+        Waist = angle(0, 0, 0.58),
+        Neck = angle(0, 0, -0.18),
+        LeftShoulder = angle(-0.62, 0, -0.88),
+        LeftElbow = angle(-0.82, 0, 0),
+        LeftWrist = angle(-0.12, 0, 0),
+        RightShoulder = angle(-0.92, 0, 0.48),
+        RightElbow = angle(-0.72, 0, 0),
+        RightWrist = angle(-0.10, 0, 0),
+        LeftHip = angle(0.42, 0, -0.34),
+        LeftKnee = angle(-0.42, 0, 0),
+        LeftAnkle = angle(0.18, 0, 0),
+        RightHip = angle(-0.54, 0, 0.22),
+        RightKnee = angle(0.62, 0, 0),
+        RightAnkle = angle(-0.16, 0, 0),
+    }),
+    dashFrame(0.38, {
+        Root = angle(0, 0, 0.30),
+        Waist = angle(0, 0, 0.76),
+        Neck = angle(0, 0, -0.24),
+        LeftShoulder = angle(-0.42, 0, -1.38),
+        LeftElbow = angle(-0.94, 0, 0),
+        LeftWrist = angle(-0.20, 0, 0),
+        RightShoulder = angle(-1.34, 0, 0.58),
+        RightElbow = angle(-0.82, 0, 0),
+        RightWrist = angle(-0.14, 0, 0),
+        LeftHip = angle(0.78, 0, -0.42),
+        LeftKnee = angle(-0.72, 0, 0),
+        LeftAnkle = angle(0.26, 0, 0),
+        RightHip = angle(-0.72, 0, 0.30),
+        RightKnee = angle(0.48, 0, 0),
+        RightAnkle = angle(-0.18, 0, 0),
+    }),
+    dashFrame(0.72, {
+        Root = angle(0, 0, 0.18),
+        Waist = angle(0, 0, 0.48),
+        Neck = angle(0, 0, -0.14),
+        LeftShoulder = angle(-0.34, 0, -0.92),
+        LeftElbow = angle(-0.66, 0, 0),
+        RightShoulder = angle(-0.88, 0, 0.36),
+        RightElbow = angle(-0.62, 0, 0),
+        LeftHip = angle(0.42, 0, -0.26),
+        LeftKnee = angle(-0.34, 0, 0),
+        RightHip = angle(-0.42, 0, 0.18),
+        RightKnee = angle(0.32, 0, 0),
+    }),
+    dashFrame(1.00, {}),
+}
+
+local function mirrorDashFrames(frames)
+    local mirrored = {}
+    local swap = {
+        LeftShoulder = "RightShoulder", RightShoulder = "LeftShoulder",
+        LeftElbow = "RightElbow", RightElbow = "LeftElbow",
+        LeftWrist = "RightWrist", RightWrist = "LeftWrist",
+        LeftHip = "RightHip", RightHip = "LeftHip",
+        LeftKnee = "RightKnee", RightKnee = "LeftKnee",
+        LeftAnkle = "RightAnkle", RightAnkle = "LeftAnkle",
+    }
+
+    for _, frame in ipairs(frames) do
+        local joints = {}
+        for _, jointName in ipairs(DASH_JOINT_ORDER) do
+            local targetName = swap[jointName] or jointName
+            local value = frame.joints[jointName]
+            joints[targetName] = angle(value[1], -value[2], -value[3])
+        end
+        table.insert(mirrored, dashFrame(frame.time, joints))
+    end
+    return mirrored
+end
+
+local RIGHT_DASH_FRAMES = mirrorDashFrames(LEFT_DASH_FRAMES)
+
 local function dashPose(direction, phase)
-    local pose = makePose()
-    local forward = direction.Z < -0.35
-    local backward = direction.Z > 0.35
-    local left = direction.X < -0.35
-    local right = direction.X > 0.35
-
-    -- Three readable animation beats: compact anticipation, explosive extension,
-    -- then a controlled recovery. All joints are posed independently for R6/R15.
-    local anticipation = 1 - smoothstep(phase / 0.18)
-    local extension = math.sin(math.pi * math.clamp(phase, 0, 1)) ^ 0.62
-    local recovery = smoothstep((phase - 0.68) / 0.32)
-    local pitch = forward and 1.12 or (backward and -0.78 or 0.20)
-    local roll = left and 0.92 or (right and -0.92 or 0)
-
-    addCommonBody(
-        pose,
-        pitch * (0.78 + extension * 0.22) - anticipation * 0.30 + recovery * 0.18,
-        roll * (0.75 + extension * 0.25),
-        -pitch * 0.42,
-        0
-    )
-
-    if forward then
-        -- Arms sweep back, one knee drives forward, the other leg trails.
-        addJoint(pose, {"LeftShoulder", "Left Shoulder"}, -1.72 + recovery * 0.72, 0.08, -0.24)
-        addJoint(pose, {"RightShoulder", "Right Shoulder"}, -1.28 + recovery * 0.62, -0.08, 0.30)
-        addJoint(pose, {"LeftHip", "Left Hip"}, 1.18 - recovery * 0.78, 0, 0)
-        addJoint(pose, {"RightHip", "Right Hip"}, -0.82 + recovery * 0.60, 0, 0)
-    elseif backward then
-        addJoint(pose, {"LeftShoulder", "Left Shoulder"}, -0.92, 0, -0.82)
-        addJoint(pose, {"RightShoulder", "Right Shoulder"}, -0.92, 0, 0.82)
-        addJoint(pose, {"LeftHip", "Left Hip"}, -0.88, 0, 0)
-        addJoint(pose, {"RightHip", "Right Hip"}, -0.42, 0, 0)
-    elseif left then
-        addJoint(pose, {"LeftShoulder", "Left Shoulder"}, -0.55, 0, -1.28)
-        addJoint(pose, {"RightShoulder", "Right Shoulder"}, -1.22, 0, 0.48)
-        addJoint(pose, {"LeftHip", "Left Hip"}, 0.82, 0, -0.30)
-        addJoint(pose, {"RightHip", "Right Hip"}, -0.66, 0, 0.24)
+    local frames
+    if direction.Z < -0.35 then
+        frames = FORWARD_DASH_FRAMES
+    elseif direction.Z > 0.35 then
+        frames = BACKWARD_DASH_FRAMES
+    elseif direction.X < 0 then
+        frames = LEFT_DASH_FRAMES
     else
-        addJoint(pose, {"LeftShoulder", "Left Shoulder"}, -1.22, 0, -0.48)
-        addJoint(pose, {"RightShoulder", "Right Shoulder"}, -0.55, 0, 1.28)
-        addJoint(pose, {"LeftHip", "Left Hip"}, -0.66, 0, -0.24)
-        addJoint(pose, {"RightHip", "Right Hip"}, 0.82, 0, 0.30)
+        frames = RIGHT_DASH_FRAMES
     end
 
-    -- Stronger limb articulation makes the burst legible even at high speed.
-    addJoint(pose, {"LeftElbow"}, -0.92 + recovery * 0.42, 0, 0)
-    addJoint(pose, {"RightElbow"}, -0.92 + recovery * 0.42, 0, 0)
-    addJoint(pose, {"LeftWrist"}, -0.18 * extension, 0, 0)
-    addJoint(pose, {"RightWrist"}, -0.18 * extension, 0, 0)
-    addJoint(pose, {"LeftKnee"}, -0.92 * extension + recovery * 0.35, 0, 0)
-    addJoint(pose, {"RightKnee"}, -0.78 * extension + recovery * 0.30, 0, 0)
-    addJoint(pose, {"LeftAnkle"}, 0.32 * extension, 0, 0)
-    addJoint(pose, {"RightAnkle"}, 0.28 * extension, 0, 0)
+    local fromFrame = frames[1]
+    local toFrame = frames[#frames]
+
+    for index = 1, #frames - 1 do
+        if phase <= frames[index + 1].time then
+            fromFrame = frames[index]
+            toFrame = frames[index + 1]
+            break
+        end
+    end
+
+    local span = math.max(toFrame.time - fromFrame.time, 0.0001)
+    local alpha = smoothstep((phase - fromFrame.time) / span)
+    local pose = makePose()
+
+    for _, jointName in ipairs(DASH_JOINT_ORDER) do
+        local a = fromFrame.joints[jointName]
+        local b = toFrame.joints[jointName]
+        local x = a[1] + (b[1] - a[1]) * alpha
+        local y = a[2] + (b[2] - a[2]) * alpha
+        local z = a[3] + (b[3] - a[3]) * alpha
+        local motor = findMotor(table.unpack(DASH_JOINT_ALIASES[jointName]))
+        if motor then
+            pose[motor] = CFrame.Angles(x, y, z)
+        end
+    end
 
     return pose
 end
