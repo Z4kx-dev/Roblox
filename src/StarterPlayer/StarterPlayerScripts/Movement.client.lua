@@ -338,6 +338,9 @@ local function createMobileControls()
 
     updateSprintVisual()
     updateShiftLockVisual()
+end
+
+createMobileControls()
 
 local function smoothstep(value)
     local x = math.clamp(value, 0, 1)
