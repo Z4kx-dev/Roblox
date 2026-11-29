@@ -12,9 +12,10 @@ local character
 local humanoid
 local activeTool
 local activatedConnection
-local sequenceIndex = 0
 local attackStartedAt = 0
-local attackDuration = 0.46
+local PUNCH_DURATION = 0.30
+local RECOVERY_DURATION = 0.40
+local COMBO_DURATION = PUNCH_DURATION * 2 + RECOVERY_DURATION
 local attacking = false
 local jointMap = {}
 
@@ -37,7 +38,6 @@ local function refreshCharacter(newCharacter)
 
     activeTool = nil
     attacking = false
-    sequenceIndex = 0
 end
 
 local function rad(x, y, z)
@@ -57,7 +57,7 @@ local ATTACKS = {
         {t = 0.00, pose = {Root = rad(0, 5, 0), Waist = rad(0, 8, 0), LeftShoulder = rad(16, 8, -12), LeftElbow = rad(-26, 0, 0), LeftWrist = rad(4, 0, 0), RightShoulder = rad(-4, 0, 3)}},
         {t = 0.20, pose = {Root = rad(0, -3, 0), Waist = rad(-5, -18, 0), LeftShoulder = rad(-44, -5, -4), LeftElbow = rad(-16, 0, 0), LeftWrist = rad(0, 0, 0), RightShoulder = rad(5, 0, 4)}},
         {t = 0.42, pose = {Root = rad(0, 0, 0), Waist = rad(0, 0, 0), LeftShoulder = rad(0, 0, 0), LeftElbow = rad(0, 0, 0), LeftWrist = rad(0, 0, 0), RightShoulder = rad(0, 0, 0)}},
-        {t = 1.00, pose = {}},
+        {t = 1.00, pose = {LeftShoulder = rad(-16, -2, -3), LeftElbow = rad(-12, 0, 0), LeftWrist = rad(2, 0, 0), Waist = rad(-2, -3, 0)}},
     },
 }
 
@@ -101,7 +101,8 @@ local function beginAttack()
         return
     end
 
-    sequenceIndex = sequenceIndex % #ATTACKS + 1
+    -- One activation runs the complete 1-second combo:
+    -- punch 1 (0.30s), punch 2 (0.30s), recovery to guard (0.40s).
     attackStartedAt = os.clock()
     attacking = true
 end
@@ -122,7 +123,6 @@ local function bindTool(tool)
         if activeTool == tool then
             activeTool = nil
             attacking = false
-            sequenceIndex = 0
         end
     end)
 end
@@ -151,8 +151,29 @@ RunService.PreSimulation:Connect(function()
         return
     end
 
-    local phase = math.clamp((os.clock() - attackStartedAt) / attackDuration, 0, 1)
-    local pose = sampleAttack(ATTACKS[sequenceIndex], phase)
+    local elapsed = math.clamp(os.clock() - attackStartedAt, 0, COMBO_DURATION)
+    local pose
+
+    if elapsed < PUNCH_DURATION then
+        -- Punch 1: 0.00s to 0.30s.
+        pose = sampleAttack(ATTACKS[1], elapsed / PUNCH_DURATION)
+    elseif elapsed < PUNCH_DURATION * 2 then
+        -- Punch 2: 0.30s to 0.60s.
+        pose = sampleAttack(ATTACKS[2], (elapsed - PUNCH_DURATION) / PUNCH_DURATION)
+    else
+        -- Final 0.40s: smoothly release the second punch back to the guard pose.
+        local finalPunchPose = sampleAttack(ATTACKS[2], 1)
+        local recoveryAlpha = math.clamp(
+            (elapsed - PUNCH_DURATION * 2) / RECOVERY_DURATION,
+            0,
+            1
+        )
+        recoveryAlpha = recoveryAlpha * recoveryAlpha * (3 - 2 * recoveryAlpha)
+        pose = {}
+        for name, offset in pairs(finalPunchPose) do
+            pose[name] = offset:Lerp(CFrame.identity, recoveryAlpha)
+        end
+    end
 
     for name, offset in pairs(pose) do
         local joint = jointMap[name]
@@ -161,7 +182,7 @@ RunService.PreSimulation:Connect(function()
         end
     end
 
-    if phase >= 1 then
+    if elapsed >= COMBO_DURATION then
         attacking = false
     end
 end)
