@@ -828,11 +828,30 @@ end)
 
 local combatJointCache = setmetatable({}, { __mode = "k" })
 
+-- Original R15 combat stance coordinates, converted from degrees to radians.
+-- Body-part coordinates map to the corresponding R15 joint:
+-- upper arms -> shoulders, lower arms -> elbows, hands -> wrists,
+-- upper torso -> waist, root -> root joint, legs -> hips/knees/ankles,
+-- head -> neck.
 local COMBAT_OFFSETS = {
-    RightShoulder = CFrame.Angles(math.rad(75), math.rad(-15), 0),
-    LeftShoulder = CFrame.Angles(math.rad(65), math.rad(20), 0),
-    RightElbow = CFrame.Angles(math.rad(85), 0, 0),
-    LeftElbow = CFrame.Angles(math.rad(95), 0, 0),
+    RightWrist = CFrame.Angles(math.rad(-2.863), math.rad(0), math.rad(-8.83)),
+    RightElbow = CFrame.Angles(math.rad(-69.44), math.rad(0), math.rad(0)),
+    RightShoulder = CFrame.Angles(math.rad(-73.57), math.rad(-37.148), math.rad(0)),
+
+    LeftWrist = CFrame.Angles(math.rad(0), math.rad(0), math.rad(21.266)),
+    LeftElbow = CFrame.Angles(math.rad(-65.681), math.rad(0), math.rad(0)),
+    LeftShoulder = CFrame.Angles(math.rad(-57.18), math.rad(-12.492), math.rad(44.553)),
+
+    Waist = CFrame.Angles(math.rad(6.934), math.rad(-7.438), math.rad(0.006)),
+    Root = CFrame.Angles(math.rad(-1.086), math.rad(0), math.rad(0)),
+    Neck = CFrame.Angles(math.rad(-13.026), math.rad(0), math.rad(0)),
+
+    LeftHip = CFrame.Angles(math.rad(-25.217), math.rad(0), math.rad(0)),
+    RightHip = CFrame.Angles(math.rad(-15.933), math.rad(54.545), math.rad(0)),
+    LeftKnee = CFrame.Angles(math.rad(25.453), math.rad(0), math.rad(0)),
+    RightKnee = CFrame.Angles(math.rad(16.545), math.rad(0), math.rad(0)),
+    LeftAnkle = CFrame.Angles(math.rad(17.472), math.rad(0), math.rad(0)),
+    RightAnkle = CFrame.Angles(math.rad(0), math.rad(0), math.rad(0)),
 }
 
 local function getCombatJoints(targetCharacter)
