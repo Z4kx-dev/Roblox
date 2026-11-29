@@ -833,26 +833,54 @@ local combatJointCache = setmetatable({}, { __mode = "k" })
 -- upper arms -> shoulders, lower arms -> elbows, hands -> wrists,
 -- upper torso -> waist, root -> root joint, legs -> hips/knees/ankles,
 -- head -> neck.
-local COMBAT_OFFSETS = {
-    RightWrist = CFrame.Angles(math.rad(-2.863), math.rad(0), math.rad(-8.83)),
-    RightElbow = CFrame.Angles(math.rad(-69.44), math.rad(0), math.rad(0)),
-    RightShoulder = CFrame.Angles(math.rad(-73.57), math.rad(-37.148), math.rad(0)),
+-- Exact source labels and rotations supplied for the R15 body parts.
+-- Values are degrees. Each body part is driven by its corresponding Motor6D /
+-- AnimationConstraint joint, listed in JOINT_FOR_PART below.
+local COMBAT_PART_OFFSETS = {
+    righthand = CFrame.Angles(math.rad(-2.863), math.rad(0), math.rad(-8.83)),
+    rightlowerarm = CFrame.Angles(math.rad(-69.44), math.rad(0), math.rad(0)),
+    rightupperarm = CFrame.Angles(math.rad(-73.57), math.rad(-37.148), math.rad(0)),
 
-    LeftWrist = CFrame.Angles(math.rad(0), math.rad(0), math.rad(21.266)),
-    LeftElbow = CFrame.Angles(math.rad(-65.681), math.rad(0), math.rad(0)),
-    LeftShoulder = CFrame.Angles(math.rad(-57.18), math.rad(-12.492), math.rad(44.553)),
+    lefthand = CFrame.Angles(math.rad(0), math.rad(0), math.rad(21.266)),
+    leftlowerarm = CFrame.Angles(math.rad(-65.681), math.rad(0), math.rad(0)),
+    leftupperarm = CFrame.Angles(math.rad(-57.18), math.rad(-12.492), math.rad(44.553)),
 
-    Waist = CFrame.Angles(math.rad(6.934), math.rad(-7.438), math.rad(0.006)),
-    Root = CFrame.Angles(math.rad(-1.086), math.rad(0), math.rad(0)),
-    Neck = CFrame.Angles(math.rad(-13.026), math.rad(0), math.rad(0)),
-
-    LeftHip = CFrame.Angles(math.rad(-25.217), math.rad(0), math.rad(0)),
-    RightHip = CFrame.Angles(math.rad(-15.933), math.rad(54.545), math.rad(0)),
-    LeftKnee = CFrame.Angles(math.rad(25.453), math.rad(0), math.rad(0)),
-    RightKnee = CFrame.Angles(math.rad(16.545), math.rad(0), math.rad(0)),
-    LeftAnkle = CFrame.Angles(math.rad(17.472), math.rad(0), math.rad(0)),
-    RightAnkle = CFrame.Angles(math.rad(0), math.rad(0), math.rad(0)),
+    uppertorso = CFrame.Angles(math.rad(6.934), math.rad(-7.438), math.rad(0.006)),
+    root = CFrame.Angles(math.rad(-1.086), math.rad(0), math.rad(0)),
+    leftupperleg = CFrame.Angles(math.rad(-25.217), math.rad(0), math.rad(0)),
+    rightupperleg = CFrame.Angles(math.rad(-15.933), math.rad(54.545), math.rad(0)),
+    leftlowerleg = CFrame.Angles(math.rad(25.453), math.rad(0), math.rad(0)),
+    rightlowerleg = CFrame.Angles(math.rad(16.545), math.rad(0), math.rad(0)),
+    leftfoot = CFrame.Angles(math.rad(17.472), math.rad(0), math.rad(0)),
+    rightfoot = CFrame.Angles(math.rad(0), math.rad(0), math.rad(0)),
+    head = CFrame.Angles(math.rad(-13.026), math.rad(0), math.rad(0)),
 }
+
+-- R15 part label -> joint that controls that part.
+local JOINT_FOR_PART = {
+    righthand = "RightWrist",
+    rightlowerarm = "RightElbow",
+    rightupperarm = "RightShoulder",
+
+    lefthand = "LeftWrist",
+    leftlowerarm = "LeftElbow",
+    leftupperarm = "LeftShoulder",
+
+    uppertorso = "Waist",
+    root = "Root",
+    leftupperleg = "LeftHip",
+    rightupperleg = "RightHip",
+    leftlowerleg = "LeftKnee",
+    rightlowerleg = "RightKnee",
+    leftfoot = "LeftAnkle",
+    rightfoot = "RightAnkle",
+    head = "Neck",
+}
+
+local COMBAT_JOINT_NAMES = {}
+for _, jointName in pairs(JOINT_FOR_PART) do
+    COMBAT_JOINT_NAMES[jointName] = true
+end
 
 local function getCombatJoints(targetCharacter)
     local cached = combatJointCache[targetCharacter]
@@ -863,7 +891,7 @@ local function getCombatJoints(targetCharacter)
 
     -- Retry missing joints on later frames. This handles characters whose
     -- avatar joints finish replicating after the equipped attribute arrives.
-    for jointName in pairs(COMBAT_OFFSETS) do
+    for jointName in pairs(COMBAT_JOINT_NAMES) do
         local joint = cached[jointName]
         if not joint or not joint.Parent then
             local candidate = targetCharacter:FindFirstChild(jointName, true)
@@ -889,8 +917,9 @@ RunService.PreSimulation:Connect(function()
 
             if equipped then
                 local joints = getCombatJoints(targetCharacter)
-                for jointName, offset in pairs(COMBAT_OFFSETS) do
-                    local joint = joints[jointName]
+                for partName, offset in pairs(COMBAT_PART_OFFSETS) do
+                    local jointName = JOINT_FOR_PART[partName]
+                    local joint = jointName and joints[jointName]
                     if joint and joint.Parent then
                         joint.Transform = joint.Transform * offset
                     end
