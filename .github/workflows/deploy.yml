@@ -1,0 +1,75 @@
+name: Build and publish Roblox place
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish this build to Roblox"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build with Rojo
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rojo
+        uses: rojo-rbx/setup-rojo@v1
+        with:
+          version: "7.5.1"
+
+      - name: Build place
+        run: rojo build default.project.json --output game.rbxlx
+
+      - name: Upload place artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: roblox-place
+          path: game.rbxlx
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    name: Publish to Roblox
+    needs: build
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.publish == true) ||
+      vars.ROBLOX_AUTO_PUBLISH == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download place artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: roblox-place
+
+      - name: Validate publishing secrets
+        env:
+          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+          ROBLOX_UNIVERSE_ID: ${{ secrets.ROBLOX_UNIVERSE_ID }}
+          ROBLOX_PLACE_ID: ${{ secrets.ROBLOX_PLACE_ID }}
+        run: |
+          test -n "$ROBLOX_API_KEY" || (echo "Missing ROBLOX_API_KEY" && exit 1)
+          test -n "$ROBLOX_UNIVERSE_ID" || (echo "Missing ROBLOX_UNIVERSE_ID" && exit 1)
+          test -n "$ROBLOX_PLACE_ID" || (echo "Missing ROBLOX_PLACE_ID" && exit 1)
+
+      - name: Publish place
+        env:
+          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+          ROBLOX_UNIVERSE_ID: ${{ secrets.ROBLOX_UNIVERSE_ID }}
+          ROBLOX_PLACE_ID: ${{ secrets.ROBLOX_PLACE_ID }}
+        run: |
+          curl --fail-with-body --silent --show-error \
+            --request POST \
+            --url "https://apis.roblox.com/universes/v1/${ROBLOX_UNIVERSE_ID}/places/${ROBLOX_PLACE_ID}/versions?versionType=Published" \
+            --header "x-api-key: ${ROBLOX_API_KEY}" \
+            --header "Content-Type: application/octet-stream" \
+            --data-binary "@game.rbxlx"
