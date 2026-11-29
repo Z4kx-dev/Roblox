@@ -14,6 +14,10 @@ local RunService = game:GetService("RunService")
 
 local player = Players.LocalPlayer
 
+local function isAnimatableJoint(item)
+    return item:IsA("Motor6D") or item:IsA("AnimationConstraint")
+end
+
 -- MOVEMENT
 local WALK_SPEED = 16
 local SPRINT_SPEED = 25
@@ -69,7 +73,7 @@ local function setupCharacter(newCharacter)
 
     motorMap = {}
     for _, item in ipairs(character:GetDescendants()) do
-        if item:IsA("Motor6D") then
+        if isAnimatableJoint(item) then
             motorMap[item.Name] = item
         end
     end
@@ -813,12 +817,16 @@ RunService.PreSimulation:Connect(function(deltaTime)
         applyPose(locomotionPose(humanoid.WalkSpeed, now), 1)
     end
 
-    -- Combat stance is layered locally after the Animator on every client.
--- PreSimulation is the correct phase: Roblox evaluates Animator tracks before
--- this event, so each frame starts from the freshly evaluated animation pose.
--- Cache the four R15 joints instead of scanning every descendant every frame.
 
-local combatMotorCache = setmetatable({}, { __mode = "k" })
+end)
+
+
+-- COMBAT GUARD POSE ---------------------------------------------------------
+-- New Roblox experiences may use AnimationConstraint instead of Motor6D
+-- for avatar joints. Both expose Transform and are written after Animator
+-- evaluation in PreSimulation.
+
+local combatJointCache = setmetatable({}, { __mode = "k" })
 
 local COMBAT_OFFSETS = {
     RightShoulder = CFrame.Angles(math.rad(75), math.rad(-15), 0),
@@ -827,40 +835,52 @@ local COMBAT_OFFSETS = {
     LeftElbow = CFrame.Angles(math.rad(95), 0, 0),
 }
 
-local function getCombatMotors(targetCharacter)
-    local cached = combatMotorCache[targetCharacter]
-    if cached then
-        return cached
+local function getCombatJoints(targetCharacter)
+    local cached = combatJointCache[targetCharacter]
+    if not cached then
+        cached = {}
+        combatJointCache[targetCharacter] = cached
     end
 
-    local motors = {}
-    for motorName in pairs(COMBAT_OFFSETS) do
-        local motor = targetCharacter:FindFirstChild(motorName, true)
-        if motor and motor:IsA("Motor6D") then
-            motors[motorName] = motor
+    -- Retry missing joints on later frames. This handles characters whose
+    -- avatar joints finish replicating after the equipped attribute arrives.
+    for jointName in pairs(COMBAT_OFFSETS) do
+        local joint = cached[jointName]
+        if not joint or not joint.Parent then
+            local candidate = targetCharacter:FindFirstChild(jointName, true)
+            if candidate and isAnimatableJoint(candidate) then
+                cached[jointName] = candidate
+            else
+                cached[jointName] = nil
+            end
         end
     end
 
-    combatMotorCache[targetCharacter] = motors
-    return motors
+    return cached
 end
 
+-- Keep this separate from the local movement callback. A dead or respawning
+-- local player must not prevent other players' combat stances from updating.
+RunService.PreSimulation:Connect(function()
     for _, targetPlayer in ipairs(Players:GetPlayers()) do
         local targetCharacter = targetPlayer.Character
-        if targetCharacter and targetCharacter:GetAttribute("CombatPoseActive") == true then
-            local motors = getCombatMotors(targetCharacter)
-            for motorName, offset in pairs(COMBAT_OFFSETS) do
-                local motor = motors[motorName]
-                if motor and motor.Parent then
-                    -- Animator has supplied this frame's base Transform.
-                    -- Compose the guard pose once, without carrying it into
-                    -- the next frame or accumulating additional rotations.
-                    motor.Transform = motor.Transform * offset
+        if targetCharacter then
+            local equipped = targetCharacter:GetAttribute("CombatPoseActive") == true
+                or targetCharacter:FindFirstChild("Combate") ~= nil
+
+            if equipped then
+                local joints = getCombatJoints(targetCharacter)
+                for jointName, offset in pairs(COMBAT_OFFSETS) do
+                    local joint = joints[jointName]
+                    if joint and joint.Parent then
+                        joint.Transform = joint.Transform * offset
+                    end
                 end
             end
         end
     end
 end)
+
 
 player.CharacterAdded:Connect(setupCharacter)
 if player.Character then
