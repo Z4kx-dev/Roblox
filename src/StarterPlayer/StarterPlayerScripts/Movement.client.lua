@@ -837,24 +837,27 @@ local combatJointCache = setmetatable({}, { __mode = "k" })
 -- Values are degrees. Each body part is driven by its corresponding Motor6D /
 -- AnimationConstraint joint, listed in JOINT_FOR_PART below.
 local COMBAT_PART_OFFSETS = {
-    righthand = CFrame.Angles(math.rad(-2.863), math.rad(0), math.rad(-8.83)),
-    rightlowerarm = CFrame.Angles(math.rad(-69.44), math.rad(0), math.rad(0)),
-    rightupperarm = CFrame.Angles(math.rad(-73.57), math.rad(-37.148), math.rad(0)),
+    -- Rotations extracted from the uploaded Novo Projeto (1).glb.
+    -- Each quaternion is the local rotation of the corresponding GLTF bone.
+    -- CFrame.new(position, quaternion) preserves the source orientation
+    -- without Euler-angle conversion or rounding.
+    righthand = CFrame.new(0, 0, 0, 0.024909224, 0.001922655, -0.076956641, 0.99672138),
+    rightlowerarm = CFrame.new(0, 0, 0, 0.569564409, 0.000000417, 0.000000339, 0.821946704),
+    rightupperarm = CFrame.new(0, 0, 0, 0.56762576, 0.255107542, -0.19074136, 0.759169857),
 
-    lefthand = CFrame.Angles(math.rad(0), math.rad(0), math.rad(21.266)),
-    leftlowerarm = CFrame.Angles(math.rad(-65.681), math.rad(0), math.rad(0)),
-    leftupperarm = CFrame.Angles(math.rad(-57.18), math.rad(-12.492), math.rad(44.553)),
+    lefthand = CFrame.new(0, 0, 0, -0.000000268, 0.000000151, 0.184517767, 0.982829178),
+    leftlowerarm = CFrame.new(0, 0, 0, 0.542301116, -0.000000183, -0.000000492, 0.840184206),
+    leftupperarm = CFrame.new(0, 0, 0, 0.476406286, -0.091923727, 0.282699452, 0.827446735),
 
-    uppertorso = CFrame.Angles(math.rad(6.934), math.rad(-7.438), math.rad(0.006)),
-    root = CFrame.Angles(math.rad(-1.086), math.rad(0), math.rad(0)),
-    leftupperleg = CFrame.Angles(math.rad(-25.217), math.rad(0), math.rad(0)),
-    rightupperleg = CFrame.Angles(math.rad(-15.933), math.rad(54.545), math.rad(0)),
-    leftlowerleg = CFrame.Angles(math.rad(25.453), math.rad(0), math.rad(0)),
-    rightlowerleg = CFrame.Angles(math.rad(16.545), math.rad(0), math.rad(0)),
-    leftfoot = CFrame.Angles(math.rad(17.472), math.rad(0), math.rad(0)),
-    rightfoot = CFrame.Angles(math.rad(0), math.rad(0), math.rad(0)),
-    head = CFrame.Angles(math.rad(-13.026), math.rad(0), math.rad(0)),
-}
+    uppertorso = CFrame.new(0, 0, 0, -0.060340521, 0.064745169, 0.003977955, 0.9960679),
+    root = CFrame.new(0, 0, 0, 0, -0.077989609, 0, 0.996954172),
+    leftupperleg = CFrame.new(0, 0, 0, 0.218291682, -0.000000015, 0.000000004, 0.97588357),
+    rightupperleg = CFrame.new(0, 0, 0, 0.123184002, -0.453800461, 0.063504908, 0.880260172),
+    leftlowerleg = CFrame.new(0, 0, 0, -0.220297614, -0.000000044, 0.000000004, 0.975432705),
+    rightlowerleg = CFrame.new(0, 0, 0, -0.143883289, 0.00000003, -0.000000313, 0.989594664),
+    leftfoot = CFrame.new(0, 0, 0, -0.151884463, -0.000000009, -0.000000012, 0.988398255),
+    rightfoot = CFrame.identity,
+    head = CFrame.identity,
 
 -- R15 part label -> joint that controls that part.
 local JOINT_FOR_PART = {
