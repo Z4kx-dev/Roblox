@@ -1,5 +1,6 @@
--- Gives every player the Combat tool and applies its stance on the server.
--- Motor6D.C0 replicates to every client, unlike Motor6D.Transform.
+-- Server-authoritative diagnostic Combat stance for the R15 rig.
+-- This test deliberately spreads both arms so it is immediately obvious whether
+-- the server detects the equipped Tool and can modify the character Motor6Ds.
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -7,22 +8,13 @@ local RunService = game:GetService("RunService")
 local TOOL_NAME = "Combate"
 local JOINT_WAIT_TIMEOUT = 10
 
-local POSE = {
-    RightWrist = {-2.863, 0, -8.83},
-    RightElbow = {-69.44, 0, 0},
-    RightShoulder = {-73.57, -37.148, 0},
-    LeftWrist = {0, 0, 21.266},
-    LeftElbow = {-65.681, 0, 0},
-    LeftShoulder = {-57.18, -12.492, 44.553},
-    Waist = {6.934, -7.438, 0.006},
-    Root = {-1.086, 0, 0},
-    LeftHip = {-25.217, 0, 0},
-    RightHip = {-15.933, 54.545, 0},
-    LeftKnee = {25.453, 0, 0},
-    RightKnee = {16.545, 0, 0},
-    LeftAnkle = {17.472, 0, 0},
-    RightAnkle = {0, 0, 0},
-    Neck = {-13.026, 0, 0},
+-- Diagnostic pose: arms extended sideways, elbows slightly bent.
+-- Right and left shoulder rotations are mirrored around the torso.
+local TEST_POSE = {
+    RightShoulder = {0, 0, 90},
+    LeftShoulder = {0, 0, -90},
+    RightElbow = {0, 0, -12},
+    LeftElbow = {0, 0, 12},
 }
 
 local function toCFrame(rotation)
@@ -58,93 +50,106 @@ local function setupCharacter(character)
     character:WaitForChild("HumanoidRootPart")
 
     if humanoid.RigType ~= Enum.HumanoidRigType.R15 then
-        warn("[Combate] Este sistema de pose exige um personagem R15.")
+        warn("[Combate TESTE] Personagem nao e R15.")
         return
     end
 
-    -- CharacterAdded can fire before every body joint is available.
-    -- Wait for the complete R15 joint set instead of taking an early snapshot.
+    -- Wait only for the four joints used by this unmistakable test pose.
+    local required = {"RightShoulder", "LeftShoulder", "RightElbow", "LeftElbow"}
     local deadline = os.clock() + JOINT_WAIT_TIMEOUT
-    local motorByName = collectMotors(character)
-    local function allJointsReady()
-        for jointName in pairs(POSE) do
-            if jointName == "Root" then
-                if not motorByName.Root and not motorByName.RootJoint then
-                    return false
-                end
-            elseif not motorByName[jointName] then
+    local motors = collectMotors(character)
+
+    local function jointsReady()
+        for _, name in ipairs(required) do
+            if not motors[name] then
                 return false
             end
         end
         return true
     end
 
-    while character.Parent and not allJointsReady() and os.clock() < deadline do
+    while character.Parent and not jointsReady() and os.clock() < deadline do
         RunService.Heartbeat:Wait()
-        motorByName = collectMotors(character)
+        motors = collectMotors(character)
     end
 
     if not character.Parent then
         return
     end
 
-    local originalC0 = {}
+    local originals = {}
     local offsets = {}
-    local missing = {}
-
-    for jointName, rotation in pairs(POSE) do
-        local motorName = jointName
-        if jointName == "Root" and not motorByName.Root then
-            motorName = "RootJoint"
-        end
-
-        local motor = motorByName[motorName]
+    for _, name in ipairs(required) do
+        local motor = motors[name]
         if motor then
-            originalC0[motor] = motor.C0
-            offsets[motor] = toCFrame(rotation)
+            originals[motor] = motor.C0
+            offsets[motor] = toCFrame(TEST_POSE[name])
         else
-            table.insert(missing, jointName)
+            warn("[Combate TESTE] Articulacao R15 nao encontrada: " .. name)
         end
     end
 
-    if #missing > 0 then
-        warn("[Combate] Articulacoes R15 ausentes: " .. table.concat(missing, ", "))
+    if #required ~= 4 or next(offsets) == nil then
+        warn("[Combate TESTE] Nenhuma articulacao valida para a pose.")
+        return
     end
 
-    local poseApplied = false
+    local applied = false
 
-    local function applyCombatPose(enabled)
-        if enabled == poseApplied then
+    local function applyTestPose(enabled)
+        if enabled == applied then
             return
         end
+        applied = enabled
 
-        poseApplied = enabled
-        for motor, baseC0 in pairs(originalC0) do
+        for motor, originalC0 in pairs(originals) do
             if motor.Parent then
-                local offset = enabled and offsets[motor]
-                motor.C0 = offset and (baseC0 * offset) or baseC0
+                motor.C0 = enabled and (originalC0 * offsets[motor]) or originalC0
             end
         end
+
+        character:SetAttribute("CombatPoseTestApplied", enabled)
+        print("[Combate TESTE] Pose de bracos abertos: " .. (enabled and "APLICADA" or "REMOVIDA"))
     end
+
+    local function isCombatEquipped()
+        local tool = character:FindFirstChild(TOOL_NAME)
+        return tool ~= nil and tool:IsA("Tool")
+    end
+
+    -- Child events provide immediate equip/unequip detection. Heartbeat is a
+    -- fallback in case the Tool was already parented before the listeners ran.
+    character.ChildAdded:Connect(function(child)
+        if child:IsA("Tool") and child.Name == TOOL_NAME then
+            applyTestPose(true)
+        end
+    end)
+
+    character.ChildRemoved:Connect(function(child)
+        if child:IsA("Tool") and child.Name == TOOL_NAME then
+            applyTestPose(false)
+        end
+    end)
 
     local connection
     connection = RunService.Heartbeat:Connect(function()
         if not character.Parent or humanoid.Health <= 0 then
-            applyCombatPose(false)
+            applyTestPose(false)
             connection:Disconnect()
             return
         end
-
-        local equippedTool = character:FindFirstChild(TOOL_NAME)
-        applyCombatPose(equippedTool ~= nil and equippedTool:IsA("Tool"))
+        applyTestPose(isCombatEquipped())
     end)
 
     humanoid.Died:Connect(function()
-        applyCombatPose(false)
+        applyTestPose(false)
         if connection then
             connection:Disconnect()
         end
     end)
+
+    print("[Combate TESTE] Rig pronto. Juntas encontradas: " .. tostring(#required))
+    applyTestPose(isCombatEquipped())
 end
 
 local function setupPlayer(player)
