@@ -858,6 +858,7 @@ local COMBAT_PART_OFFSETS = {
     leftfoot = CFrame.new(0, 0, 0, -0.151884463, -0.000000009, -0.000000012, 0.988398255),
     rightfoot = CFrame.identity,
     head = CFrame.identity,
+}
 
 -- R15 part label -> joint that controls that part.
 local JOINT_FOR_PART = {
