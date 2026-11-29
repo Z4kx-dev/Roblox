@@ -360,15 +360,19 @@ local function addJoint(pose, names, x, y, z, px, py, pz)
     end
 end
 
-local function applyPose(pose, weight)
+local function applyPose(pose, weight, replaceAnimation)
     if weight <= 0 then
         return
     end
 
     for motor, offset in pairs(pose) do
-        -- Animator evaluates before PreSimulation. This adds a clean overlay
-        -- to its current pose without accumulating offsets between frames.
-        motor.Transform = motor.Transform * CFrame.identity:Lerp(offset, weight)
+        -- During a dash, replace the default locomotion pose entirely.
+        -- For ordinary movement, retain the procedural overlay behavior.
+        if replaceAnimation then
+            motor.Transform = CFrame.identity:Lerp(offset, weight)
+        else
+            motor.Transform = motor.Transform * CFrame.identity:Lerp(offset, weight)
+        end
     end
 end
 
@@ -797,7 +801,7 @@ RunService.PreSimulation:Connect(function(deltaTime)
         local phase = math.clamp(elapsed / DASH_DURATION, 0, 1)
         local fadeIn = smoothstep(elapsed / DASH_BLEND_IN)
         local fadeOut = smoothstep((DASH_DURATION - elapsed) / DASH_BLEND_OUT)
-        applyPose(dashPose(dashLocalDirection, phase), math.min(fadeIn, fadeOut))
+        applyPose(dashPose(dashLocalDirection, phase), math.min(fadeIn, fadeOut), true)
     elseif airborne then
         applyPose(jumpPose(rootPart.AssemblyLinearVelocity.Y, now - (landedAt or now)), 1)
     elseif now - landedAt < LANDING_TIME then
