@@ -281,11 +281,36 @@ local function findCombatTool()
     return nil, false
 end
 
+-- The combat slot is a true on/off toggle. Attacking is a separate
+-- action so the player can always leave combat instead of being trapped in it.
+local attackButton = Instance.new("TextButton")
+attackButton.Name = "CombatAttackButton"
+attackButton.AnchorPoint = Vector2.new(0.5, 1)
+attackButton.Position = UDim2.new(0.5, 82, 1, -27)
+attackButton.Size = UDim2.fromOffset(62, 58)
+attackButton.BackgroundColor3 = Color3.fromRGB(48, 35, 29)
+attackButton.BackgroundTransparency = 0.04
+attackButton.BorderSizePixel = 0
+attackButton.AutoButtonColor = false
+attackButton.Text = "ATACAR"
+attackButton.TextColor3 = Color3.fromRGB(255, 235, 218)
+attackButton.TextSize = 10
+attackButton.Font = Enum.Font.GothamBold
+attackButton.Visible = false
+attackButton.Parent = gui
+rounded(attackButton, 13)
+local attackStroke = Instance.new("UIStroke")
+attackStroke.Color = Color3.fromRGB(255, 151, 91)
+attackStroke.Thickness = 2
+attackStroke.Parent = attackButton
+
 local function refreshSlot()
     local tool, equipped = findCombatTool()
     slot.Visible = tool ~= nil
     slotStroke.Color = equipped and Color3.fromRGB(91, 235, 166) or Color3.fromRGB(105, 174, 255)
     slot.BackgroundColor3 = equipped and Color3.fromRGB(24, 57, 48) or Color3.fromRGB(20, 27, 40)
+    slotHint.Text = equipped and "SAIR" or "ENTRAR"
+    attackButton.Visible = tool ~= nil and equipped
 end
 
 slot.Activated:Connect(function()
@@ -293,16 +318,25 @@ slot.Activated:Connect(function()
     if not tool then
         return
     end
-    if equipped then
-        attackRequest:FireServer()
-    else
-        local character = player.Character
-        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-        if humanoid then
-            humanoid:EquipTool(tool)
-        end
+    local character = player.Character
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    if not humanoid then
+        return
     end
-    task.defer(refreshSlot)
+
+    if equipped then
+        humanoid:UnequipTools()
+    else
+        humanoid:EquipTool(tool)
+    end
+    task.delay(0.08, refreshSlot)
+end)
+
+attackButton.Activated:Connect(function()
+    local tool, equipped = findCombatTool()
+    if tool and equipped then
+        attackRequest:FireServer()
+    end
 end)
 
 -- Mobile guard control: hold to defend, release to lower the guard.
