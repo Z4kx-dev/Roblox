@@ -1,113 +1,86 @@
-# Roblox
+# Korczak World
 
-Projeto Roblox gerenciado pelo GitHub e construído com [Rojo](https://rojo.space/).
+Projeto Roblox administrado pelo GitHub e construído com [Rojo](https://rojo.space/), sem depender do Roblox Studio.
 
-## Estrutura
+## Escopo atual
 
-- `default.project.json`: configuração do projeto Rojo.
-- `src/ServerScriptService/`: scripts executados no servidor.
-- `.github/workflows/deploy.yml`: build automático e publicação.
+Somente **Korczak World**, o universo crossover, está sendo desenvolvido. Outer Pirates, Soul Hunter, Grimoire Killer e Korczak Souls ficam fora da implementação atual. Nenhum perfil, nível, item, moeda ou progresso será compartilhado com esses futuros mundos.
 
-## Ilha do Horizonte
+A experiência atual inicia no lobby visual. O avatar original da conta Roblox é apresentado no centro, sem personagem substituto e sem movimentação controlável. O projeto está na Etapa 1: fundação do jogador, perfil e lobby.
 
-O mapa é gerado proceduralmente no servidor por `src/ServerScriptService/IslandWorld.server.lua`, sem depender do Roblox Studio.
+## Etapa 1 implementada
 
-### Etapa 1: geografia e terreno
+### Estrutura Rojo
+- `default.project.json` mapeia Workspace, ReplicatedStorage, ServerScriptService e StarterPlayerScripts.
+- O projeto Rojo inclui somente os dois scripts de servidor e o script de lobby necessários nesta etapa.
+- Os scripts antigos da ilha e do combate permanecem no repositório, mas não são incluídos no DataModel publicado.
+- `src/ReplicatedStorage/KorczakConfig.lua` centraliza o modo de execução, identidade do mundo, DataStore e atributos.
+- `src/ServerScriptService/KorczakWorldProfileService.lua` administra o perfil persistente.
+- `src/ServerScriptService/KorczakCore.server.lua` inicializa o palco, avatar, remotes e ciclo de sessão.
+- `src/StarterPlayer/StarterPlayerScripts/KorczakLobby.client.lua` controla a interface e câmera de apresentação.
 
-- Ilha principal irregular com aproximadamente 1.500 studs de diâmetro.
-- Costa com enseadas, praias, trechos rochosos e penínsulas.
-- Relevo contínuo com colinas, vales, encostas e cadeia de montanhas baixas a leste.
-- Lago em bacia escavada no nordeste, cachoeira conectada à lâmina d'água e rio sinuoso prolongado até o oceano.
-- Bosques, floresta úmida, vegetação costeira e vegetação rural.
-- Estrada principal, trilhas secundárias e rotas de acesso a regiões isoladas.
-- Ilha secundária rochosa com altura de terreno própria e ruína posicionada sobre a superfície.
-- Distribuição regional preparada para porto ao sul, vila central, povoado pesqueiro a sudoeste, fazendas ao norte, floresta e lago a nordeste, montanhas a leste e ruínas em áreas isoladas.
+### Perfil e persistência
+- DataStore exclusivo: `KorczakWorld_Profile_v1`.
+- Chave individual por UserId e versão de esquema.
+- Aquisição atômica de bloqueio de sessão por `UpdateAsync`.
+- Renovação do bloqueio, autosave, três tentativas de gravação e liberação somente depois de salvar.
+- Falha ao carregar ou perda do bloqueio encerra a sessão para impedir sobrescrita de dados.
+- Perfil inicial contém XP total, nível derivado, pontos de atributo, cinco atributos configuráveis, anotações privadas e IDs de roupa.
+- O perfil não utiliza o DataStore legado `CombatProgression_v1`.
 
-A topografia é criada com células de terreno do Roblox Terrain e variação matemática de elevação, em vez de uma plataforma circular plana.
+### Progressão básica
+- Nível derivado do XP total, com limite configurável.
+- Fórmula inicial: `5L² + 10L + 20` de XP por nível.
+- Três pontos de atributo por nível conquistado.
+- Distribuição validada no servidor entre Força, Defesa, Vitalidade, Agilidade e Energia.
+- Os atributos estão persistidos, mas seus efeitos nos cálculos de combate serão implementados na etapa 2.
 
-### Etapa 2: arquitetura e construções
+### Avatar e lobby
+- Avatar real da conta, com rig R15.
+- Personagem centralizado em um pedestal, imobilizado no servidor.
+- Câmera Scriptable e controles de movimento desativados no cliente.
+- Interface adaptável para computador e telas móveis.
+- Cinco áreas do menu: Personagem, Inventário, Anotações, Objetivos e Missões.
+- Personalização inicial de camisa e calça por IDs do catálogo Roblox; ID 0 preserva a peça original da conta.
+- Anotações privadas salvas no perfil.
+- Inventário, objetivos e missões exibem estados vazios, sem simular sistemas ainda não implementados.
 
-- Núcleo central com taverna, ferraria, cartografia, casa do conselho, mercado, dojo e residências.
-- Porto comercial com capitania, mercado de peixe, armazéns, estaleiro, cais ampliado, guindaste, amarrações e barco atracado.
-- Povoado pesqueiro do sudoeste com casas próprias e galpão de redes.
-- Núcleo rural ao norte com casa de fazenda, celeiro e moinho.
-- Farol de alvenaria com galeria, lanterna, escadaria externa e casa do faroleiro.
-- Ruínas do Eclipse ampliadas, com colunata, arco, runas e portal.
-- Gruta da Maré com entrada rochosa, túnel, cristais e baú.
-- Mirante elevado, passarela, praça pavimentada, fonte, bancos e placas regionais.
-- Construções com variação de dimensões, telhados, materiais, fachadas, varandas, portas, janelas, vigas e mobiliário interno específico por função.
+## Isolamento
 
-As construções são montadas por peças ancoradas no servidor e posicionadas a partir da altura calculada do terreno. A distribuição de vegetação usa zonas de proteção para reduzir sobreposição com bairros, edifícios e áreas de circulação. Os habitantes principais foram posicionados em seus bairros e edifícios correspondentes.
+O código compartilhável no futuro não implica dados compartilhados. Cada mundo futuro deverá ter seu próprio identificador, DataStore, esquema e chaves. Nesta etapa, somente Korczak World possui perfil e persistência.
 
-### Etapa 3: sociedade, autonomia e ecossistemas
+## Validação
 
-- 20 habitantes nomeados, com profissões, personalidades, facções, residências, locais de trabalho e áreas sociais.
-- Rotinas independentes por horário: trabalho, patrulha, convivência e descanso, com decisões periódicas, deslocamento por waypoints calculados pelo PathfindingService e marcha procedural de braços e pernas.
-- Reação a ameaças: guardas se aproximam para responder a inimigos, enquanto moradores procuram abrigo.
-- Ciclo de dia e noite de 48 minutos reais, integrado aos horários dos habitantes e à iluminação.
-- Conversas contextuais, rumores regionais, conhecimento limitado ao ambiente de cada personagem e relações individuais por jogador.
-- Facções com reputação individual: Conselho do Porto, Cartógrafos, Vigias, Ferreiros, Pescadores, Mercadores, Comunidade Rural, Construtores, Escola do Dojo, Erveiros e Moradores.
-- Interações de NPCs entre si durante períodos sociais, com falas e estados observáveis.
-- Fauna distribuída por habitat: galinhas e ovelhas na fazenda, cervos e coelhos na floresta, cães e gatos nos assentamentos, gaivotas no litoral e peixes no lago.
-- Comportamentos distintos para pastar, vagar, fugir de jogadores, aproximar-se de pessoas e nadar ou voar; animais terrestres usam rotas navegáveis e movimentos procedurais de patas, enquanto aves e peixes movimentam asas e caudas.
-- NPCs e animais são controlados pelo servidor; os habitantes não dependem de comandos do jogador para cumprir suas rotinas.
+O workflow executa:
+1. `tools/validate_project.py`: regressões dos arquivos legados preservados.
+2. `tools/validate_korczak_stage1.py`: verificações estruturais da Etapa 1.
+3. Inspeção e conversão dos arquivos Prisma3D.
+4. Build Rojo.
+5. Publicação automática quando a mensagem do commit contém `[publish]`.
 
-Os vínculos e reputações são registrados por jogador e persistidos pelo perfil unificado descrito na etapa 5. A rotina diária e o comportamento dos habitantes continuam sendo simulados no servidor, sem salvar a posição momentânea de cada NPC.
- 
-### Sistemas existentes preservados
+Os arquivos legados ainda documentam que recursos, caches, fragmentos, cristais e contratos são registrados na antiga Ilha do Horizonte, mas esses sistemas não estão incluídos no projeto Rojo atual.
 
-O script também mantém os sistemas já presentes no projeto: diálogos e missões, coleta de fragmentos e cristais, inimigos R15, moedas, XP, mensagens, pontos de interesse, rotinas autônomas e fauna. 
+A validação automatizada não substitui testes de jogabilidade em um cliente Roblox publicado. O comportamento real do DataStore, aparência do avatar, câmera, roupa e desempenho ainda precisam ser observados em sessão publicada.
 
-
-### Etapa 4: exploração, missões e conteúdo
-
-- Diário de campo com registro individual de oito locais: farol, gruta, mirante, moinho, ruínas, lago, povoado pesqueiro e ilhota.
-- Recompensas de exploração em moedas e experiência, contabilizadas por jogador.
-- Quatro esconderijos com recompensas únicas por jogador.
-- Coleta ambiental de ervas medicinais, madeira à deriva e sucata, com contagem individual no perfil do jogador.
-- Quadro de contratos com duas atividades independentes: eliminar três Corsários da Névoa e dois Guardiões das Ruínas.
-- Progresso dos contratos integrado ao crédito de eliminações do servidor; pagamento é retirado no quadro após cumprir os objetivos.
-- HUD com diário de campo, descobertas, materiais coletados e progresso dos contratos.
-- Descobertas, recursos, caches, fragmentos, cristais e contratos são registrados nos atributos persistidos do perfil unificado da etapa 5.
-
-
-### Etapa 5: polimento, integração e validação
-
-- Perfil persistente unificado no DataStore já utilizado pela progressão, preservando compatibilidade com os dados antigos de XP.
-- Salvamento e carregamento de moedas, XP, missões, progresso de objetivos, fragmentos, cristais, contratos, descobertas, regiões visitadas, recursos, tesouros únicos, reputação de facções e relações com habitantes.
-- Carregamento do perfil protegido por bloqueio de sessão atômico no DataStore; um segundo servidor não assume um perfil ainda ativo.
-- Renovação periódica do bloqueio, salvamentos periódicos e novas tentativas de gravação; o bloqueio só é liberado após salvamento confirmado.
-- Se o perfil não puder ser carregado ou o bloqueio for perdido, a sessão é encerrada para evitar progresso não persistido ou sobrescrita de dados.
-- Tesouros únicos da Gruta da Maré e do patinho dourado agora usam registros persistentes por jogador.
-- Inimigos R15 aparecem na altura calculada do terreno e tentam recriar o modelo automaticamente se a geração falhar.
-- HUD de exploração reorganizado dinamicamente em telas estreitas para evitar sobreposição entre diário e painel de missão.
-- Validação estrutural automatizada antes do build Rojo, verificando arquivos essenciais e pontos de integração de perfil, missões e HUD.
-- Build Rojo e publicação continuam automatizados pelo GitHub Actions.
-
-**Limites de validação:** a automação verifica invariantes de integração e o build Rojo. Ela não substitui testes de jogabilidade em um cliente Roblox. Os habitantes e animais continuam sendo modelos compostos por peças, sem animações articuladas; a navegação por waypoints depende da malha navegável gerada pelo Roblox. Aparência, colisões, desempenho, missões completas e comportamento real do DataStore ainda precisam ser observados em uma partida publicada.
+## Limites conhecidos desta etapa
+- A personalização usa IDs numéricos de camisa e calça, não um navegador visual do catálogo.
+- Efeitos dos atributos no combate, inventário funcional, objetivos, missões, teleporte e combate pertencem às etapas seguintes.
+- O card do Korczak World permanece como indicação de desenvolvimento; o mundo jogável ainda será implementado.
+- O avatar e a interface precisam de verificação prática em dispositivos diferentes.
 
 ## Automação
 
-Cada push para `main` executa o Rojo e gera `game.rbxlx`, disponível como artefato do GitHub Actions.
+Cada push para `main` executa validação e build Rojo, gerando `game.rbxlx` como artefato do GitHub Actions.
 
-Commits contendo `[publish]` no início ou no corpo da mensagem também acionam a publicação automática do place, usando os secrets do repositório.
-
-Secrets necessários:
+Commits contendo `[publish]` também acionam a publicação automática do place, usando os secrets:
 - `ROBLOX_API_KEY`
 - `ROBLOX_UNIVERSE_ID`
 - `ROBLOX_PLACE_ID`
 
 Nunca coloque a chave de API diretamente nos arquivos do projeto.
 
-## Controles
-
-- Toque duas vezes em W, A, S ou D para executar dash na direção correspondente.
-- Espaço ou seta para cima: pular.
-- Ctrl: alternar entre andar e correr.
-- O sistema inclui animações procedurais de movimento, compatíveis com os rigs suportados pelo projeto.
-
-## Combate
-
-- Equipe a ferramenta `Combate` para entrar na postura de guarda.
-- Clique ou toque na tela para executar a sequência de golpes.
-- As curvas originais de animação Prisma3D são reconstruídas a partir dos keyframes e reproduzidas localmente nos personagens R15.
+## Próximas etapas
+- Etapa 2: movimentação, combate, animações e habilidades do Korczak World.
+- Etapa 3: mundo, NPCs, inimigos, chefes e multiplayer.
+- Etapa 4: inventário, equipamentos, missões, economia e farm.
+- Etapa 5: acabamento, otimização, segurança e testes de lançamento.
