@@ -1327,6 +1327,7 @@ local enemySpawns={
 	{pos=Vector3.new(310,28,175),name="Corsário da Névoa",health=85,damage=8,color=Color3.fromRGB(76,92,103)},
 	{pos=Vector3.new(-340,28,105),name="Corsário da Névoa",health=85,damage=8,color=Color3.fromRGB(76,92,103)}
 }
+local contracts={} -- preenchido pelo quadro da etapa 4 antes dos combates serem creditados.
 local function spawnEnemy(def,index)
 	local description=Instance.new("HumanoidDescription")
 	description.HeadColor=BrickColor.new("Light orange")
@@ -1602,7 +1603,7 @@ end
 
 -- Contratos independentes para os dois grupos de inimigos já existentes.
 local contractFolder=folder("QuadroDeContratos",exploration)
-local contracts={
+contracts={
  {id="corsairs",name="Limpeza da Costa",enemy="Corsário da Névoa",goal=3,gold=105,xp=60,x=18,z=370},
  {id="guardians",name="Vigília do Eclipse",enemy="Guardião das Ruínas",goal=2,gold=135,xp=80,x=18,z=-285}
 }
