@@ -27,6 +27,7 @@ A experiência atual inicia no lobby visual. O avatar original da conta Roblox �
 - Falha ao carregar ou perda do bloqueio encerra a sessão para impedir sobrescrita de dados.
 - Perfil inicial contém XP total, nível derivado, pontos de atributo, cinco atributos configuráveis, inventário, equipamentos, objetivos, missões, histórico de atividades, anotações privadas e IDs de roupa.
 - O serviço expõe operações internas de servidor para adicionar/remover itens, equipar/desequipar, atualizar objetivos e missões e registrar atividade; nenhum cliente pode conceder itens ou progresso diretamente.
+- A interface apresenta o inventário, espaços de equipamento, objetivos, missões e histórico usando o snapshot validado enviado pelo servidor.
 - O perfil não utiliza o DataStore legado `CombatProgression_v1`.
 
 ### Progressão básica
