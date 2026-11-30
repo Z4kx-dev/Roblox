@@ -1145,9 +1145,14 @@ local function renderCombatCharacter(targetCharacter, serverNow)
 
     local movementClip
     local targetHumanoid = targetCharacter:FindFirstChildOfClass("Humanoid")
-    local targetMoving = targetHumanoid and targetHumanoid.MoveDirection.Magnitude > 0.08
+    local targetRoot = targetCharacter:FindFirstChild("HumanoidRootPart")
+    local horizontalSpeed = targetRoot
+        and Vector3.new(targetRoot.AssemblyLinearVelocity.X, 0, targetRoot.AssemblyLinearVelocity.Z).Magnitude
+        or 0
+    local targetMoving = targetHumanoid
+        and (targetHumanoid.MoveDirection.Magnitude > 0.08 or horizontalSpeed > 1.2)
     if targetMoving and targetCharacter:GetAttribute("CombatBlocking") ~= true and not attackClip then
-        local isCombatRunning = targetHumanoid.WalkSpeed >= 20
+        local isCombatRunning = targetHumanoid.WalkSpeed >= 20 or horizontalSpeed >= 18
         movementClip = isCombatRunning and PrismaAnimationData.corrercombate
             or PrismaAnimationData.andarcombate
     end
