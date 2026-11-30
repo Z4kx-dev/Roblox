@@ -1020,6 +1020,7 @@ task.spawn(function()
 							record.state="responding"
 							record.model:SetAttribute("DailyState","responding")
 							record.model:SetAttribute("CurrentTask","Respondendo a uma ameaça")
+							if record.label then record.label.Text=record.def.name.."\\n"..record.def.role.."\\nRespondendo a uma ameaça" end
 							npcSpeech(record,"Corsários! Fiquem alertas!",4)
 						else
 							local shelter=record.def.home
@@ -1027,6 +1028,7 @@ task.spawn(function()
 							record.state="seeking_shelter"
 							record.model:SetAttribute("DailyState","seeking_shelter")
 							record.model:SetAttribute("CurrentTask","Procurando abrigo")
+							if record.label then record.label.Text=record.def.name.."\\n"..record.def.role.."\\nProcurando abrigo" end
 							npcSpeech(record,"Há perigo por perto. Vou me abrigar!",3)
 						end
 						record.nextDecision=now+14
@@ -1504,4 +1506,4 @@ for i=1,4 do
 	end
 end
 
-print("[Ilha do Horizonte] Etapas 1 e 2: geografia, biomas, hidrografia, assentamentos, arquitetura distinta, interiores, porto, farol e ruínas gerados.")
+print("[Ilha do Horizonte] Etapas 1, 2 e 3: geografia, arquitetura, sociedade autônoma, rotinas, facções e fauna geradas.")
