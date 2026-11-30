@@ -22,7 +22,7 @@ for source in sorted(root.glob("*.prisma")):
                 if info.is_dir():
                     continue
                 # Preserve the project payload and small metadata/text assets.
-                if name.lower().endswith((".proj", ".json", ".xml", ".txt")):
+                if name.lower().endswith((".proj", ".pclip", ".meta", ".json", ".xml", ".txt")):
                     dest = target / name
                     dest.parent.mkdir(parents=True, exist_ok=True)
                     dest.write_bytes(archive.read(info))
