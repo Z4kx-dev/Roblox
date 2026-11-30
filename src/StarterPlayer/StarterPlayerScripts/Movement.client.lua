@@ -398,28 +398,59 @@ local function createMobileControls()
         return part
     end
 
-    -- Hand-built vector-like glyphs keep the controls crisp without image assets.
+    -- Crisp hand-built control glyphs, using clear silhouettes and consistent stroke weight.
     dashButton.Text = ""
-    iconPart(dashButton, UDim2.new(0.43, 0, 0.17, 0), UDim2.new(0, 8, 0, 17), 24)
-    iconPart(dashButton, UDim2.new(0.30, 0, 0.42, 0), UDim2.new(0, 15, 0, 8), -24)
-    iconPart(dashButton, UDim2.new(0.43, 0, 0.57, 0), UDim2.new(0, 8, 0, 15), 24)
+    dashButton:SetAttribute("ControlDescription", "Dash")
+    local dashWhite = Color3.fromRGB(255, 248, 235)
+    iconPart(dashButton, UDim2.new(0.17, 0, 0.29, 0), UDim2.fromOffset(12, 3), 0, Color3.fromRGB(255, 190, 115), 2)
+    iconPart(dashButton, UDim2.new(0.12, 0, 0.47, 0), UDim2.fromOffset(16, 3), 0, Color3.fromRGB(255, 215, 170), 2)
+    iconPart(dashButton, UDim2.new(0.17, 0, 0.65, 0), UDim2.fromOffset(12, 3), 0, Color3.fromRGB(255, 190, 115), 2)
+    iconPart(dashButton, UDim2.new(0.49, 0, 0.28, 0), UDim2.fromOffset(6, 19), 45, dashWhite, 2)
+    iconPart(dashButton, UDim2.new(0.49, 0, 0.56, 0), UDim2.fromOffset(6, 19), -45, dashWhite, 2)
+    iconPart(dashButton, UDim2.new(0.65, 0, 0.43, 0), UDim2.fromOffset(6, 7), 0, dashWhite, 2)
 
     sprintButton.Text = ""
-    iconPart(sprintButton, UDim2.new(0.59, 0, 0.18, 0), UDim2.fromOffset(7, 7), 0, Color3.fromRGB(245, 248, 255), 7)
-    iconPart(sprintButton, UDim2.new(0.43, 0, 0.39, 0), UDim2.fromOffset(7, 16), 28)
-    iconPart(sprintButton, UDim2.new(0.27, 0, 0.49, 0), UDim2.fromOffset(14, 5), -25)
-    iconPart(sprintButton, UDim2.new(0.47, 0, 0.67, 0), UDim2.fromOffset(15, 5), 42)
-    iconPart(sprintButton, UDim2.new(0.26, 0, 0.68, 0), UDim2.fromOffset(13, 5), -48)
+    sprintButton:SetAttribute("ControlDescription", "Toggle sprint")
+    local sprintWhite = Color3.fromRGB(235, 247, 255)
+    iconPart(sprintButton, UDim2.new(0.57, 0, 0.15, 0), UDim2.fromOffset(7, 7), 0, sprintWhite, 7)
+    iconPart(sprintButton, UDim2.new(0.43, 0, 0.34, 0), UDim2.fromOffset(6, 16), -28, sprintWhite, 3)
+    iconPart(sprintButton, UDim2.new(0.28, 0, 0.35, 0), UDim2.fromOffset(5, 13), -48, sprintWhite, 3)
+    iconPart(sprintButton, UDim2.new(0.55, 0, 0.39, 0), UDim2.fromOffset(5, 13), 42, sprintWhite, 3)
+    iconPart(sprintButton, UDim2.new(0.34, 0, 0.62, 0), UDim2.fromOffset(5, 15), 38, sprintWhite, 3)
+    iconPart(sprintButton, UDim2.new(0.53, 0, 0.61, 0), UDim2.fromOffset(5, 15), -42, sprintWhite, 3)
+    iconPart(sprintButton, UDim2.new(0.15, 0, 0.18, 0), UDim2.fromOffset(8, 2), 0, Color3.fromRGB(125, 215, 255), 2)
+    iconPart(sprintButton, UDim2.new(0.12, 0, 0.29, 0), UDim2.fromOffset(6, 2), 0, Color3.fromRGB(125, 215, 255), 2)
 
     shiftLockButton.Text = ""
-    iconPart(shiftLockButton, UDim2.new(0.27, 0, 0.44, 0), UDim2.fromOffset(20, 15), 0, Color3.fromRGB(245, 248, 255), 4)
-    iconPart(shiftLockButton, UDim2.new(0.35, 0, 0.20, 0), UDim2.fromOffset(14, 15), 0, Color3.fromRGB(245, 248, 255), 7)
-    iconPart(shiftLockButton, UDim2.new(0.42, 0, 0.53, 0), UDim2.fromOffset(4, 6), 0, Color3.fromRGB(43, 49, 62), 2)
+    shiftLockButton:SetAttribute("ControlDescription", "Toggle shift lock and center camera aim")
+    local reticle = Instance.new("Frame")
+    reticle.Name = "ReticleRing"
+    reticle.AnchorPoint = Vector2.new(0.5, 0.5)
+    reticle.Position = UDim2.fromScale(0.5, 0.5)
+    reticle.Size = UDim2.fromOffset(20, 20)
+    reticle.BackgroundTransparency = 1
+    reticle.BorderSizePixel = 0
+    reticle.Parent = shiftLockButton
+    local reticleCorner = Instance.new("UICorner")
+    reticleCorner.CornerRadius = UDim.new(1, 0)
+    reticleCorner.Parent = reticle
+    local reticleStroke = Instance.new("UIStroke")
+    reticleStroke.Color = Color3.fromRGB(242, 238, 255)
+    reticleStroke.Thickness = 2
+    reticleStroke.Parent = reticle
+    iconPart(shiftLockButton, UDim2.new(0.44, 0, 0.44, 0), UDim2.fromOffset(5, 5), 0, Color3.fromRGB(242, 238, 255), 5)
+    iconPart(shiftLockButton, UDim2.new(0.46, 0, 0.13, 0), UDim2.fromOffset(3, 6), 0, Color3.fromRGB(242, 238, 255), 2)
+    iconPart(shiftLockButton, UDim2.new(0.46, 0, 0.73, 0), UDim2.fromOffset(3, 6), 0, Color3.fromRGB(242, 238, 255), 2)
+    iconPart(shiftLockButton, UDim2.new(0.13, 0, 0.46, 0), UDim2.fromOffset(6, 3), 0, Color3.fromRGB(242, 238, 255), 2)
+    iconPart(shiftLockButton, UDim2.new(0.73, 0, 0.46, 0), UDim2.fromOffset(6, 3), 0, Color3.fromRGB(242, 238, 255), 2)
 
     jumpButton.Text = ""
-    iconPart(jumpButton, UDim2.new(0.44, 0, 0.25, 0), UDim2.fromOffset(6, 23), 0)
-    iconPart(jumpButton, UDim2.new(0.27, 0, 0.22, 0), UDim2.fromOffset(6, 16), -45)
-    iconPart(jumpButton, UDim2.new(0.58, 0, 0.22, 0), UDim2.fromOffset(6, 16), 45)
+    jumpButton:SetAttribute("ControlDescription", "Jump")
+    local jumpWhite = Color3.fromRGB(235, 255, 246)
+    iconPart(jumpButton, UDim2.new(0.44, 0, 0.38, 0), UDim2.fromOffset(6, 21), 0, jumpWhite, 3)
+    iconPart(jumpButton, UDim2.new(0.29, 0, 0.23, 0), UDim2.fromOffset(6, 17), -45, jumpWhite, 3)
+    iconPart(jumpButton, UDim2.new(0.57, 0, 0.23, 0), UDim2.fromOffset(6, 17), 45, jumpWhite, 3)
+    iconPart(jumpButton, UDim2.new(0.31, 0, 0.70, 0), UDim2.fromOffset(22, 4), 0, Color3.fromRGB(135, 235, 190), 2)
 
     jumpButton.Activated:Connect(function()
         if humanoid and humanoid.Health > 0 then
