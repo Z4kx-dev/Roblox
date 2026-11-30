@@ -295,6 +295,7 @@ local function layout()
  end
 end
 profileUpdated.OnClientEvent:Connect(function(data,reason)
+ pcall(function() catalog=getCatalog:InvokeServer() end)
  if typeof(data)=="table" then profile=data; showTab(active) end
  if reason=="NotesSaved" then toast("Anotações salvas.",true)
  elseif reason=="OutfitSaved" then toast("Aparência salva.",true) end

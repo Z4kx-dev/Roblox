@@ -70,7 +70,10 @@ function G.ClaimMission(player,P,id)
  local p=P.Profiles[player]; local d=C.Missions[id]; if not p or not d then return false,"Missão inválida." end
  local record; for _,v in ipairs(p.missions) do if v.id==id then record=v break end end
  if not record or record.status~="COMPLETED" or table.find(p.claimedMissions,id) then return false,"Missão não concluída ou já resgatada." end
- table.insert(p.claimedMissions,id); local r=d.reward
+ local r=d.reward
+ if r.itemId and not owns(p,r.itemId) and #p.inventory>=(200) then return false,"Inventário cheio. Libere um espaço antes de resgatar." end
+ if r.itemId and not C.Items[r.itemId] then return false,"A recompensa da missão está indisponível." end
+ table.insert(p.claimedMissions,id)
  if r.Gold then P:AddCurrency(player,"Gold",r.Gold) end
  if r.Gems then P:AddCurrency(player,"Gems",r.Gems) end
  if r.XP then P:AddExperience(player,r.XP) end
@@ -82,7 +85,9 @@ function G.StartMission(player,P,id)
  local p=P.Profiles[player]; local d=C.Missions[id]
  if not p or not d then return false,"Missão indisponível." end
  for _,m in ipairs(p.missions) do if m.id==id then return false,"Esta missão já foi iniciada." end end
- return P:SetMission(player,{id=id,title=d.title,description=d.description,progress=0,target=d.target,status="ACTIVE"}),"Missão iniciada."
+ local ok=P:SetMission(player,{id=id,title=d.title,description=d.description,progress=0,target=d.target,status="ACTIVE"})
+ if not ok then return false,"Não foi possível iniciar a missão." end
+ return true,"Missão iniciada."
 end
 function G.ProgressMission(player,P,id,amount)
  local p=P.Profiles[player]; if not p or typeof(id)~="string" or typeof(amount)~="number" or amount%1~=0 or amount<1 or amount>1000 then return false end

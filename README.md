@@ -6,7 +6,7 @@ Projeto Roblox administrado pelo GitHub e construído com [Rojo](https://rojo.sp
 
 Somente **Korczak World**, o universo crossover, está sendo desenvolvido. Outer Pirates, Soul Hunter, Grimoire Killer e Korczak Souls ficam fora da implementação atual. Nenhum perfil, nível, item, moeda ou progresso será compartilhado com esses futuros mundos.
 
-A experiência atual inicia no lobby visual. O avatar original da conta Roblox é apresentado no centro, sem personagem substituto e sem movimentação controlável. O projeto está na Etapa 1: fundação do jogador, perfil e lobby.
+A experiência atual inicia no lobby visual. O avatar original da conta Roblox é apresentado no centro, sem personagem substituto e sem movimentação controlável. A Etapa 1 fornece a fundação do jogador e o lobby; a Etapa 2 adiciona os sistemas fundamentais de RPG.
 
 ## Etapa 2 implementada
 
@@ -48,7 +48,7 @@ A experiência atual inicia no lobby visual. O avatar original da conta Roblox �
 - Fórmula inicial: `5L² + 10L + 20` de XP por nível.
 - Três pontos de atributo por nível conquistado.
 - Distribuição validada no servidor entre Força, Defesa, Vitalidade, Agilidade e Energia.
-- Os atributos estão persistidos, mas seus efeitos nos cálculos de combate serão implementados na etapa 2.
+- Os atributos são persistidos e seus valores derivados são calculados no servidor pela Etapa 2.
 
 ### Avatar e lobby
 - Avatar real da conta, com rig R15.
