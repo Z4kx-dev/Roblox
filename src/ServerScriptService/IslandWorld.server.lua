@@ -184,7 +184,7 @@ end
 
 local CELL=40
 for x=-720,720,CELL do
-	for z=-720,720,CELL do
+	for z=-720,920,CELL do
 		local radius=math.sqrt(x*x+z*z)
 		local edge=coastRadius(math.atan2(z,x))
 		local isMain=radius<=edge
