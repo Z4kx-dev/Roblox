@@ -941,7 +941,7 @@ local function sampleVector(curves, time)
 end
 
 local function sourceRotation(degrees)
-    return CFrame.Angles(
+    return CFrame.fromEulerAnglesYXZ(
         math.rad(-degrees.X),
         math.rad(-degrees.Y),
         math.rad(degrees.Z)
