@@ -963,8 +963,9 @@ local function getSourceDelta(clip, sourceJointName, time)
     local basePosition = sourcePosition(sampleVector(jointData.p, 0))
     local currentPosition = sourcePosition(sampleVector(jointData.p, time))
 
-    return CFrame.new(currentPosition - basePosition)
-        * baseRotation:ToObjectSpace(currentRotation)
+    local baseTransform = CFrame.new(basePosition) * baseRotation
+    local currentTransform = CFrame.new(currentPosition) * currentRotation
+    return baseTransform:ToObjectSpace(currentTransform)
 end
 
 local SOURCE_JOINT_FOR_MOTOR = {
