@@ -27,6 +27,9 @@
       "KorczakCore": {
         "$path": "src/ServerScriptService/KorczakCore.server.lua"
       },
+      "KorczakLobbyController": {
+        "$path": "src/ServerScriptService/KorczakLobbyController.server.lua"
+      },
       "KorczakWorldProfileService": {
         "$path": "src/ServerScriptService/KorczakWorldProfileService.lua"
       },
