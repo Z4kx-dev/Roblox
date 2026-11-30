@@ -847,25 +847,6 @@ RunService.PreSimulation:Connect(function(deltaTime)
         applyPose(jumpPose(rootPart.AssemblyLinearVelocity.Y, now - (landedAt or now)), 1)
     elseif now - landedAt < LANDING_TIME then
         applyPose(landingPose(now - landedAt), 1)
-    elseif moving and sprinting and PrismaAnimationData.corrida then
-        local clip = PrismaAnimationData.corrida
-        local clipTime = now % clip.duration
-        local runPose = {}
-        for motorName, sourceName in pairs(DASH_SOURCE_FOR_MOTOR) do
-            local delta = motorName == "Root"
-                and prismaJointDelta(clip, "Root", clipTime) * prismaJointDelta(clip, "LowerTorso", clipTime)
-                or prismaJointDelta(clip, sourceName, clipTime)
-            local motor = findMotor(motorName, motorName == "Root" and "RootJoint" or motorName)
-            if motor then runPose[motor] = delta end
-        end
-        for _, motor in ipairs(character:GetDescendants()) do
-            if motor:IsA("Motor6D") then motor.Transform = CFrame.identity end
-        end
-        for motor, transform in pairs(runPose) do
-            if motor.Parent then motor.Transform = transform end
-        end
-    elseif moving then
-        applyPose(locomotionPose(humanoid.WalkSpeed, now), 1)
     end
 
 
@@ -1173,9 +1154,21 @@ local function renderCombatCharacter(targetCharacter, serverNow)
         end
     end
 
+    -- While walking/running with combat equipped, keep Roblox's native
+    -- Animate track on the legs. The imported combat locomotion remains upper
+    -- body only. Jab/direct/kick deliberately bypass this mask and own all joints.
+    local useNativeLegLocomotion = targetMoving
+        and attackClip == nil
+        and targetCharacter:GetAttribute("CombatBlocking") ~= true
+    local lowerBodyJoints = {
+        RightHip = true, RightKnee = true, RightAnkle = true,
+        LeftHip = true, LeftKnee = true, LeftAnkle = true,
+    }
+
     for jointName, defenderTransform in pairs(COMBAT_DEFENDER_POSE) do
         local joint = joints[jointName]
-        if joint and joint.Parent then
+        local keepRobloxLegAnimation = useNativeLegLocomotion and lowerBodyJoints[jointName]
+        if joint and joint.Parent and not keepRobloxLegAnimation then
             local baseTransform = getAttackDelta(entryClip, jointName, entryElapsed)
             local combatPose = baseTransform:Lerp(defenderTransform, blockAlpha)
             if attackClip then
