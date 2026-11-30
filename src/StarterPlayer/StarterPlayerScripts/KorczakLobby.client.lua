@@ -153,17 +153,68 @@ local function showTab(tab)
   local hint=text(page,"Limit","Limite: "..Config.MaxNotesLength.." caracteres.",UDim2.new(1,-16,0,22),UDim2.fromOffset(8,422),Enum.Font.Gotham,Color3.fromRGB(150,164,187)); hint.TextSize=10
   page.Size=UDim2.new(1,-6,0,470)
  elseif tab=="Inventário" then
-  addTitle("INVENTÁRIO","Itens e equipamentos exclusivos deste mundo.")
-  text(page,"Empty","Seu inventário ainda está vazio. O sistema de itens e equipamentos será implementado na etapa de progressão e conteúdo.",UDim2.new(1,-20,0,110),UDim2.fromOffset(8,104),Enum.Font.Gotham,Color3.fromRGB(192,201,218))
-  page.Size=UDim2.new(1,-6,0,240)
+  addTitle("INVENTÁRIO","Itens, quantidades e equipamentos do Korczak World.")
+  local y=96
+  addSection("ITENS",y); y+=30
+  local items=profile.inventory or {}
+  if #items==0 then
+   local empty=text(page,"EmptyInventory","Seu inventário está vazio. Itens recebidos no mundo aparecerão aqui.",UDim2.new(1,-20,0,54),UDim2.fromOffset(8,y),Enum.Font.Gotham,Color3.fromRGB(192,201,218)); empty.TextSize=12
+   y+=64
+  else
+   for index,item in ipairs(items) do
+    local row=text(page,"Item_"..index,(item.name or item.itemId).."  x"..tostring(item.quantity or 1).."  •  "..tostring(item.rarity or "Comum"),UDim2.new(1,-20,0,34),UDim2.fromOffset(8,y),Enum.Font.GothamMedium,Color3.fromRGB(230,234,243)); row.TextSize=11
+    y+=38
+   end
+  end
+  addSection("EQUIPAMENTOS",y+4); y+=34
+  local equipment=profile.equipment or {}
+  for _,slot in ipairs({{"Weapon","Arma"},{"Armor","Armadura"},{"Accessory1","Acessório 1"},{"Accessory2","Acessório 2"}}) do
+   local value=equipment[slot[1]] or "Vazio"
+   local row=text(page,"Slot_"..slot[1],slot[2].."  •  "..tostring(value),UDim2.new(1,-20,0,30),UDim2.fromOffset(8,y),Enum.Font.Gotham,Color3.fromRGB(192,201,218)); row.TextSize=11
+   y+=34
+  end
+  page.Size=UDim2.new(1,-6,0,y+20)
  elseif tab=="Objetivos" then
-  addTitle("OBJETIVOS","Metas e atividades do Korczak World.")
-  text(page,"Empty","Nenhum objetivo ativo. Os objetivos serão conectados aos sistemas de exploração e progressão nas próximas etapas.",UDim2.new(1,-20,0,110),UDim2.fromOffset(8,104),Enum.Font.Gotham,Color3.fromRGB(192,201,218))
-  page.Size=UDim2.new(1,-6,0,240)
+  addTitle("OBJETIVOS","Metas, progresso e atividade recente.")
+  local y=96
+  local objectives=profile.objectives or {}
+  if #objectives==0 then
+   local empty=text(page,"EmptyObjectives","Nenhum objetivo ativo no momento.",UDim2.new(1,-20,0,42),UDim2.fromOffset(8,y),Enum.Font.Gotham,Color3.fromRGB(192,201,218)); empty.TextSize=12
+   y+=50
+  else
+   for index,item in ipairs(objectives) do
+    local row=text(page,"Objective_"..index,(item.title or item.id).."  •  "..tostring(item.progress or 0).."/"..tostring(item.target or 1).."  •  "..tostring(item.status or "ACTIVE"),UDim2.new(1,-20,0,48),UDim2.fromOffset(8,y),Enum.Font.GothamMedium,Color3.fromRGB(230,234,243)); row.TextSize=11
+    y+=52
+   end
+  end
+  addSection("ATIVIDADE RECENTE",y+4); y+=34
+  local history=profile.history or {}
+  if #history==0 then
+   local empty=text(page,"EmptyHistory","Suas atividades recentes aparecerão aqui.",UDim2.new(1,-20,0,40),UDim2.fromOffset(8,y),Enum.Font.Gotham,Color3.fromRGB(166,178,199)); empty.TextSize=11
+   y+=46
+  else
+   for index,item in ipairs(history) do
+    local row=text(page,"History_"..index,"["..tostring(item.category or "Geral").."] "..tostring(item.message or ""),UDim2.new(1,-20,0,38),UDim2.fromOffset(8,y),Enum.Font.Gotham,Color3.fromRGB(192,201,218)); row.TextSize=10
+    y+=42
+   end
+  end
+  page.Size=UDim2.new(1,-6,0,y+20)
  elseif tab=="Missões" then
-  addTitle("MISSÕES","Registro de missões do Korczak World.")
-  text(page,"Empty","Você ainda não possui missões. O diário será preenchido quando os sistemas de NPCs e missões forem implementados.",UDim2.new(1,-20,0,110),UDim2.fromOffset(8,104),Enum.Font.Gotham,Color3.fromRGB(192,201,218))
-  page.Size=UDim2.new(1,-6,0,240)
+  addTitle("MISSÕES","Missões ativas, concluídas e seus objetivos.")
+  local y=96
+  local missions=profile.missions or {}
+  if #missions==0 then
+   local empty=text(page,"EmptyMissions","Você ainda não possui missões. Quando receber uma missão, ela será registrada aqui.",UDim2.new(1,-20,0,58),UDim2.fromOffset(8,y),Enum.Font.Gotham,Color3.fromRGB(192,201,218)); empty.TextSize=12
+   y+=68
+  else
+   for index,item in ipairs(missions) do
+    local title=text(page,"Mission_"..index,(item.title or item.id).."  •  "..tostring(item.status or "ACTIVE"),UDim2.new(1,-20,0,30),UDim2.fromOffset(8,y),Enum.Font.GothamBold,Color3.fromRGB(230,234,243)); title.TextSize=12
+    y+=30
+    local desc=text(page,"MissionDesc_"..index,(item.description or "").."  "..tostring(item.progress or 0).."/"..tostring(item.target or 1),UDim2.new(1,-20,0,42),UDim2.fromOffset(8,y),Enum.Font.Gotham,Color3.fromRGB(166,178,199)); desc.TextSize=10
+    y+=48
+   end
+  end
+  page.Size=UDim2.new(1,-6,0,y+20)
  end
  scroll.CanvasPosition=Vector2.zero
  for name,b in pairs(navButtons) do b.BackgroundColor3=name==tab and Color3.fromRGB(89,72,52) or Color3.fromRGB(37,46,65) end
