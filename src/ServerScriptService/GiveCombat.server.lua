@@ -7,7 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local TOOL_NAME = "Combate"
 local ATTACK_EVENT_NAME = "CombatAttackRequest"
-local ATTACK_DURATIONS = { [1] = 0.9, [2] = 2.2 }
+local ATTACK_DURATIONS = { [1] = 0.9, [2] = 0.6 }
 
 local attackEvent = ReplicatedStorage:FindFirstChild(ATTACK_EVENT_NAME)
 if attackEvent and not attackEvent:IsA("RemoteEvent") then
