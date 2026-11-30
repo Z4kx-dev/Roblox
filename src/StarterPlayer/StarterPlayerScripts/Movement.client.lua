@@ -12,6 +12,7 @@ local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
+local StarterGui = game:GetService("StarterGui")
 
 local player = Players.LocalPlayer
 
@@ -206,6 +207,9 @@ local function createMobileControls()
     if not UserInputService.TouchEnabled then
         return
     end
+    pcall(function()
+        StarterGui:SetCore("JumpButtonEnabled", false)
+    end)
 
     local playerGui = player:WaitForChild("PlayerGui")
     local oldGui = playerGui:FindFirstChild("CustomMovementControls")
