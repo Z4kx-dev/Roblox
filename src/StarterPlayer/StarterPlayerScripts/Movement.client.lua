@@ -803,6 +803,15 @@ RunService.PreSimulation:Connect(function(deltaTime)
         landedAt = now
     end
 
+    local combatEquipped = character:GetAttribute("CombatPoseActive") == true
+        or character:FindFirstChild("Combate") ~= nil
+
+    -- Combat owns the full body pose while equipped. Do not layer locomotion,
+    -- jump, landing or dash poses over the guard/attack animation.
+    if combatEquipped then
+        return
+    end
+
     if isDashing then
         local elapsed = now - dashStarted
         local phase = math.clamp(elapsed / DASH_DURATION, 0, 1)
@@ -919,7 +928,8 @@ RunService.PreSimulation:Connect(function()
             local equipped = targetCharacter:GetAttribute("CombatPoseActive") == true
                 or targetCharacter:FindFirstChild("Combate") ~= nil
 
-            if equipped then
+            local attacking = targetCharacter:GetAttribute("CombatAttackActive") == true
+            if equipped and not attacking then
                 local joints = getCombatJoints(targetCharacter)
                 for partName, offset in pairs(COMBAT_PART_OFFSETS) do
                     local jointName = JOINT_FOR_PART[partName]
