@@ -43,6 +43,7 @@ As construções são montadas por peças ancoradas no servidor e posicionadas a
 
 - 20 habitantes nomeados, com profissões, personalidades, facções, residências, locais de trabalho e áreas sociais.
 - Rotinas independentes por horário: trabalho, patrulha, convivência e descanso, com deslocamentos locais e decisões periódicas.
+- Reação a ameaças: guardas se aproximam para responder a inimigos, enquanto moradores procuram abrigo.
 - Ciclo de dia e noite de 48 minutos reais, integrado aos horários dos habitantes e à iluminação.
 - Conversas contextuais, rumores regionais, conhecimento limitado ao ambiente de cada personagem e relações individuais por jogador.
 - Facções com reputação individual: Conselho do Porto, Cartógrafos, Vigias, Ferreiros, Pescadores, Mercadores, Comunidade Rural, Construtores, Escola do Dojo, Erveiros e Moradores.
