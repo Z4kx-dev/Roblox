@@ -42,8 +42,6 @@ Nunca coloque a chave de API diretamente nos arquivos do projeto.
 - Equip the `Combate` tool to enter the existing guard stance.
 - Activate the equipped tool by clicking or tapping anywhere in the game to perform the two-hit sequence.
 - The sequence alternates between the first right-hand punch and the second left-hand punch.
-- The punch motion is currently procedural; the FBX files in the repository are source assets and are not yet imported Roblox animation assets.
-
-Combat combo timing updated: one activation plays punch 1 (0.30s), punch 2 (0.30s), then returns to guard (0.40s). [publish]
-
-Combat controls: each click triggers one punch. First click = punch 1 (1.00s); second click = punch 2 (1.00s). While the Combat tool is equipped, combat poses replace locomotion poses. During a punch, the guard layer is suspended and the full-body punch pose takes control, then guard resumes at the end. [publish]
+- The two original Prisma3D punch curves are reconstructed from the extracted keyframes and rendered locally for every visible R15 character, including the training opponent.
+- Punch 1 uses its source duration of 0.90s; punch 2 uses its source duration of 0.60s. Each activation triggers one punch, alternating between the two.
+- The FBX files remain source assets; they are not uploaded Roblox animation assets.
