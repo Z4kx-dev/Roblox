@@ -1544,7 +1544,8 @@ local discoveries={
 }
 for i,d in ipairs(discoveries) do
  local x,z=d[3],d[4]
- local marker=part(exploration,"Marco de descoberta "..i,Vector3.new(3,5,3),CFrame.new(x,groundHeight(x,z)+5,z),Color3.fromRGB(240,207,133),Enum.Material.Neon,{transparency=1,canCollide=false,canTouch=false,canQuery=false})
+ local markerY=groundHeight(x,z)+(i==8 and 14 or 5)
+ local marker=part(exploration,"Marco de descoberta "..i,Vector3.new(3,5,3),CFrame.new(x,markerY,z),Color3.fromRGB(240,207,133),Enum.Material.Neon,{transparency=1,canCollide=false,canTouch=false,canQuery=false})
  local prompt=addPrompt(marker,"Registrar descoberta",d[1],13,0.45)
  prompt.Triggered:Connect(function(player)
   if not firstClaim(player,"Discovery_"..i) then explorationMessage(player,"Este lugar já consta no seu diário de campo.",d[1],"Descoberta registrada") return end
@@ -1566,7 +1567,7 @@ local caches={
  {"Relicário da Ilhota",220,815,110,42}
 }
 for i,c in ipairs(caches) do
- local pos=Vector3.new(c[2],groundHeight(c[2],c[3])+3,c[3])
+ local pos=Vector3.new(c[2],groundHeight(c[2],c[3])+(i==4 and 12 or 3),c[3])
  local chest=block(cacheFolder,c[1],pos,Vector3.new(5,3.5,4),Color3.fromRGB(111,72,43),Enum.Material.WoodPlanks)
  block(cacheFolder,"Ferragens",pos+Vector3.new(0,1.3,0),Vector3.new(5.2,0.45,4.2),Color3.fromRGB(174,131,70),Enum.Material.Metal)
  addPrompt(chest,"Investigar",c[1],9,0.8).Triggered:Connect(function(player)
