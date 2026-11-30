@@ -24,9 +24,12 @@ A experiência atual inicia no lobby visual. O avatar original da conta Roblox �
 - Chave individual por UserId e versão de esquema.
 - Aquisição atômica de bloqueio de sessão por `UpdateAsync`.
 - Renovação do bloqueio, autosave, três tentativas de gravação e liberação somente depois de salvar.
+- Gravações serializadas por jogador para impedir snapshots concorrentes fora de ordem.
+- Alterações feitas pelo lobby (anotações, atributos e roupas) só recebem confirmação depois de uma gravação persistente bem-sucedida; falhas no autosave encerram a sessão para evitar continuar acumulando progresso sem proteção.
 - Falha ao carregar ou perda do bloqueio encerra a sessão para impedir sobrescrita de dados.
 - Perfil inicial contém XP total, nível derivado, pontos de atributo, cinco atributos configuráveis, inventário, equipamentos, objetivos, missões, histórico de atividades, anotações privadas e IDs de roupa.
 - O serviço expõe operações internas de servidor para adicionar/remover itens, equipar/desequipar, atualizar objetivos e missões e registrar atividade; nenhum cliente pode conceder itens ou progresso diretamente.
+- XP, quantidades e IDs de roupas são validados como valores inteiros finitos dentro dos limites. Equipamentos órfãos são removidos durante a normalização do perfil.
 - A interface apresenta o inventário, espaços de equipamento, objetivos, missões e histórico usando o snapshot validado enviado pelo servidor.
 - O perfil não utiliza o DataStore legado `CombatProgression_v1`.
 
