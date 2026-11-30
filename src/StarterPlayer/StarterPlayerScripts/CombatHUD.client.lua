@@ -345,12 +345,25 @@ if UserInputService.TouchEnabled then
 
     local guarding = false
     local function setGuard(enabled)
+        if enabled then
+            local character = player.Character
+            local equipped = character and character:FindFirstChild(TOOL_NAME)
+            if not equipped or not equipped:IsA("Tool") then
+                return
+            end
+        end
         if guarding == enabled then return end
         guarding = enabled
         defenseRequest:FireServer(enabled)
         guardStroke.Color = enabled and Color3.fromRGB(91, 235, 166) or Color3.fromRGB(112, 174, 255)
         guardButton.BackgroundColor3 = enabled and Color3.fromRGB(27, 65, 53) or Color3.fromRGB(24, 31, 46)
     end
+
+    -- A touch can end abruptly during death/respawn. Always release the local
+    -- guard state so the next character can block normally.
+    player.CharacterRemoving:Connect(function()
+        setGuard(false)
+    end)
     guardButton.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
             setGuard(true)
