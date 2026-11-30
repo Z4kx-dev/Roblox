@@ -30,12 +30,14 @@ Nunca coloque a chave de API diretamente nos arquivos do projeto.
 - Ctrl: alternar entre andar e correr.
 - O sistema inclui animações procedurais para dash, pulo e corrida, compatíveis com R6 e R15.
 
-## Mobile controls
+## Controles mobile
 
-- Lightning icon: directional dash with increased forward travel.
-- Runner icon: toggle sprint.
-- Lock icon: toggle Shift Lock, align the character with the camera, and show a centered aiming reticle.
-- Mobile controls are smaller and positioned in the upper-right corner. The mobile jump button is removed; the standard Roblox jump control remains available.
+- Raio: dash na direção do movimento do joystick; parado, executa dash para frente.
+- Corredor: alterna corrida.
+- Cadeado: alterna Shift Lock, alinha o personagem à câmera e mostra a mira central.
+- Salto: botão personalizado. O botão padrão de pulo do Roblox é ocultado.
+- Defesa: segure o botão de escudo para bloquear; solte para baixar a guarda.
+- Os controles ficam agrupados no canto superior direito. O slot de combate e o botão de defesa ficam próximos à região inferior central.
 
 ## Combat
 
