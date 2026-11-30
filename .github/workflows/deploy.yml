@@ -5,7 +5,8 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
-      publish:
+      # Publish is intentionally opt-in; use [publish] in a commit message to deploy.
+  publish:
         description: "Publish this build to Roblox"
         required: true
         type: boolean
