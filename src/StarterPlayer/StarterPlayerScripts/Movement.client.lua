@@ -124,7 +124,9 @@ local function setupCharacter(newCharacter)
     publishStamina(true)
     lastTap = {}
     lastDash = 0
+    dashStarted = 0
     dashUntil = 0
+    dashWorldDirection = Vector3.zero
     wasAirborne = false
     landedAt = 0
     runClock = 0
@@ -930,14 +932,25 @@ local function getAttackDelta(clip, motorName, time)
 end
 
 local function renderCombatCharacter(targetCharacter, serverNow)
-    local dashStart = targetCharacter:GetAttribute("DashAnimationStartTime") or 0
     local dashDuration = PrismaAnimationData.dash.duration
+    local dashStart = targetCharacter:GetAttribute("DashAnimationStartTime") or 0
     local dashElapsed = serverNow - dashStart
-    if dashStart > 0 and dashElapsed >= 0 and dashElapsed <= dashDuration then
-        local direction = targetCharacter:GetAttribute("DashAnimationDirection")
-        if typeof(direction) ~= "Vector3" then
-            direction = Vector3.new(0, 0, -1)
-        end
+    local direction = targetCharacter:GetAttribute("DashAnimationDirection")
+
+    -- The owning client renders its own dash from the local monotonic clock.
+    -- This avoids a one-frame/attribute replication race where the server's
+    -- timestamp can arrive after the short dash impulse has already finished.
+    if targetCharacter == character and dashStarted > 0 then
+        dashElapsed = os.clock() - dashStarted
+        direction = rootPart and rootPart.CFrame:VectorToObjectSpace(dashWorldDirection) or direction
+    end
+
+    if typeof(direction) ~= "Vector3" or direction.Magnitude < 0.001 then
+        direction = Vector3.new(0, 0, -1)
+    end
+
+    if dashElapsed >= 0 and dashElapsed <= dashDuration
+        and ((targetCharacter == character and dashStarted > 0) or dashStart > 0) then
         local pose = dashPose(direction, dashElapsed / dashDuration, targetCharacter)
         local fadeIn = smoothstep(dashElapsed / DASH_BLEND_IN)
         local fadeOut = smoothstep((dashDuration - dashElapsed) / DASH_BLEND_OUT)
