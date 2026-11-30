@@ -29,6 +29,7 @@ local WALK_SPEED = 16
 local SPRINT_SPEED = 25
 local DASH_SPEED = 145
 local DASH_DURATION = 0.28
+local COMBAT_ENTRY_PLAYBACK_SPEED = 2
 local DASH_COOLDOWN = 0.68
 local DOUBLE_TAP_WINDOW = 0.28
 
@@ -1117,7 +1118,7 @@ local function renderCombatCharacter(targetCharacter, serverNow)
     if entryStartTime <= 0 then
         entryStartTime = serverNow
     end
-    local entryElapsed = math.clamp(serverNow - entryStartTime, 0, entryClip.duration)
+    local entryElapsed = math.clamp((serverNow - entryStartTime) * COMBAT_ENTRY_PLAYBACK_SPEED, 0, entryClip.duration)
 
     local attackClip
     local attackElapsed = 0
