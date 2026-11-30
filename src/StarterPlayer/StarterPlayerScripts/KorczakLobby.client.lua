@@ -62,12 +62,13 @@ local function updateCamera()
  local camera=workspace.CurrentCamera
  local character=player.Character
  local root=character and character:FindFirstChild("HumanoidRootPart")
- if not camera or not root then return end
+ if not camera then return end
  camera.CameraType=Enum.CameraType.Scriptable
  camera.CameraSubject=nil
  camera.FieldOfView=34
- local target=root.Position+Vector3.new(0,1.25,0)
- camera.CFrame=CFrame.lookAt(root.Position+Vector3.new(0,2.15,9.8),target)
+ local base=root and root.Position or Vector3.new(0,4.15,0)
+ local target=base+Vector3.new(0,1.25,0)
+ camera.CFrame=CFrame.lookAt(base+Vector3.new(0,2.15,9.8),target)
  camera.Focus=CFrame.new(target)
 end
 local function bindCamera()
