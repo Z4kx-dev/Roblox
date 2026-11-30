@@ -53,7 +53,6 @@ local lastTap = {}
 local lastDash = 0
 local dashStarted = 0
 local dashUntil = 0
-local dashLocalDirection = Vector3.zero
 local dashWorldDirection = Vector3.zero
 local shiftLockEnabled = false
 local wasAirborne = false
@@ -177,7 +176,6 @@ local function performDashDirection(localDirection)
     lastDash = os.clock()
     dashStarted = lastDash
     dashUntil = dashStarted + DASH_DURATION
-    dashLocalDirection = localDirection
     dashWorldDirection = worldDirection
     local dashServerStart = workspace:GetServerTimeNow()
     character:SetAttribute("DashAnimationDirection", localDirection)
@@ -595,7 +593,7 @@ local function dashPose(direction, phase, targetCharacter)
                 break
             end
         end
-        if not motor then
+        if not motor and not targetCharacter then
             motor = findMotor(table.unpack(aliases))
         end
         if motor then
