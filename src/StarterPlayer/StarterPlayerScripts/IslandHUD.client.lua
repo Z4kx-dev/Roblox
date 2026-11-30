@@ -1,0 +1,149 @@
+-- HUD da Ilha do Horizonte: mensagens, missões e moedas.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+local event = ReplicatedStorage:WaitForChild("IslandMessageEvent", 30)
+if not event then return end
+
+local old = playerGui:FindFirstChild("IslandHUD")
+if old then old:Destroy() end
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "IslandHUD"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = false
+gui.DisplayOrder = 12
+gui.Parent = playerGui
+
+local function makeLabel(parent,name,size,pos,text,color,fontSize,font)
+	local label=Instance.new("TextLabel")
+	label.Name=name
+	label.Size=size
+	label.Position=pos
+	label.BackgroundTransparency=1
+	label.Text=text or ""
+	label.TextColor3=color or Color3.fromRGB(244,235,214)
+	label.TextSize=fontSize or 16
+	label.Font=font or Enum.Font.Gotham
+	label.TextWrapped=true
+	label.TextXAlignment=Enum.TextXAlignment.Left
+	label.TextYAlignment=Enum.TextYAlignment.Center
+	label.Parent=parent
+	return label
+end
+
+local panel=Instance.new("Frame")
+panel.Name="QuestPanel"
+panel.AnchorPoint=Vector2.new(0,1)
+panel.Position=UDim2.new(0,18,1,-18)
+panel.Size=UDim2.fromOffset(310,112)
+panel.BackgroundColor3=Color3.fromRGB(25,34,35)
+panel.BackgroundTransparency=0.14
+panel.BorderSizePixel=0
+panel.Parent=gui
+local corner=Instance.new("UICorner")
+corner.CornerRadius=UDim.new(0,12)
+corner.Parent=panel
+local stroke=Instance.new("UIStroke")
+stroke.Color=Color3.fromRGB(192,161,103)
+stroke.Transparency=0.35
+stroke.Thickness=1.2
+stroke.Parent=panel
+local accent=Instance.new("Frame")
+accent.Size=UDim2.new(0,4,1,-18)
+accent.Position=UDim2.fromOffset(10,9)
+accent.BackgroundColor3=Color3.fromRGB(221,178,104)
+accent.BorderSizePixel=0
+accent.Parent=panel
+local title=makeLabel(panel,"QuestTitle",UDim2.new(1,-34,0,25),UDim2.fromOffset(24,9),"ILHA DO HORIZONTE",Color3.fromRGB(242,204,132),14,Enum.Font.GothamBold)
+local objective=makeLabel(panel,"Objective",UDim2.new(1,-34,0,43),UDim2.fromOffset(24,36),"Explore a ilha e converse com seus habitantes.",Color3.fromRGB(238,235,219),13,Enum.Font.Gotham)
+objective.TextYAlignment=Enum.TextYAlignment.Top
+local progress=makeLabel(panel,"Progress",UDim2.new(1,-34,0,20),UDim2.fromOffset(24,83),"",Color3.fromRGB(144,206,209),12,Enum.Font.GothamBold)
+
+local gold=Instance.new("Frame")
+gold.Name="GoldCounter"
+gold.AnchorPoint=Vector2.new(1,0)
+gold.Position=UDim2.new(1,-18,0,18)
+gold.Size=UDim2.fromOffset(150,42)
+gold.BackgroundColor3=Color3.fromRGB(25,34,35)
+gold.BackgroundTransparency=0.12
+gold.BorderSizePixel=0
+gold.Parent=gui
+local goldCorner=Instance.new("UICorner")
+goldCorner.CornerRadius=UDim.new(0,10)
+goldCorner.Parent=gold
+local goldStroke=Instance.new("UIStroke")
+goldStroke.Color=Color3.fromRGB(192,161,103)
+goldStroke.Transparency=0.4
+goldStroke.Parent=gold
+local goldText=makeLabel(gold,"Gold",UDim2.fromScale(1,1),UDim2.fromOffset(12,0),"◈  0",Color3.fromRGB(255,219,133),16,Enum.Font.GothamBold)
+goldText.TextXAlignment=Enum.TextXAlignment.Center
+
+local toast=Instance.new("Frame")
+toast.Name="Toast"
+toast.AnchorPoint=Vector2.new(0.5,0)
+toast.Position=UDim2.new(0.5,0,0,-150)
+toast.Size=UDim2.new(0.72,0,0,112)
+toast.BackgroundColor3=Color3.fromRGB(24,33,35)
+toast.BackgroundTransparency=0.08
+toast.BorderSizePixel=0
+toast.Parent=gui
+local toastCorner=Instance.new("UICorner")
+toastCorner.CornerRadius=UDim.new(0,13)
+toastCorner.Parent=toast
+local toastStroke=Instance.new("UIStroke")
+toastStroke.Color=Color3.fromRGB(210,177,116)
+toastStroke.Transparency=0.25
+toastStroke.Thickness=1.4
+toastStroke.Parent=toast
+local toastTitle=makeLabel(toast,"ToastTitle",UDim2.new(1,-28,0,24),UDim2.fromOffset(14,8),"",Color3.fromRGB(245,205,133),14,Enum.Font.GothamBold)
+toastTitle.TextXAlignment=Enum.TextXAlignment.Center
+local toastBody=makeLabel(toast,"ToastBody",UDim2.new(1,-28,0,43),UDim2.fromOffset(14,34),"",Color3.fromRGB(241,239,225),14,Enum.Font.Gotham)
+toastBody.TextXAlignment=Enum.TextXAlignment.Center
+local toastReward=makeLabel(toast,"ToastReward",UDim2.new(1,-28,0,20),UDim2.fromOffset(14,82),"",Color3.fromRGB(144,211,191),12,Enum.Font.GothamBold)
+toastReward.TextXAlignment=Enum.TextXAlignment.Center
+
+local toastToken=0
+local function showToast(body,heading,detail)
+	toastToken+=1
+	local token=toastToken
+	toastTitle.Text=heading or "ILHA DO HORIZONTE"
+	toastBody.Text=body or ""
+	toastReward.Text=detail or ""
+	TweenService:Create(toast,TweenInfo.new(0.32,Enum.EasingStyle.Quint,Enum.EasingDirection.Out),{Position=UDim2.new(0.5,0,0,18)}):Play()
+	task.delay(4.8,function()
+		if token~=toastToken then return end
+		TweenService:Create(toast,TweenInfo.new(0.28,Enum.EasingStyle.Quad,Enum.EasingDirection.In),{Position=UDim2.new(0.5,0,0,-150)}):Play()
+	end)
+end
+
+local function updateGold()
+	goldText.Text="◈  "..tostring(player:GetAttribute("Gold") or 0)
+end
+player:GetAttributeChangedSignal("Gold"):Connect(updateGold)
+updateGold()
+
+event.OnClientEvent:Connect(function(body,heading,detail)
+	if heading and string.find(heading,"MISSÃO",1,true) then
+		title.Text=heading
+		objective.Text=body or ""
+		progress.Text=detail or ""
+	elseif heading=="PEDAÇOS DO MAPA" or heading=="LUZ PARA OS NAVEGANTES" or heading=="MARÉ DE PROBLEMAS" then
+		title.Text=heading
+		objective.Text=body or ""
+		progress.Text=detail or ""
+	elseif heading=="MISSÃO CONCLUÍDA" then
+		title.Text="ILHA DO HORIZONTE"
+		objective.Text=body or "Missão concluída."
+		progress.Text=detail or ""
+	else
+		title.Text=heading or "ILHA DO HORIZONTE"
+		objective.Text=body or ""
+		progress.Text=detail or ""
+	end
+	showToast(body,heading,detail)
+	updateGold()
+end)
