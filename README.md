@@ -25,7 +25,8 @@ A experiência atual inicia no lobby visual. O avatar original da conta Roblox �
 - Aquisição atômica de bloqueio de sessão por `UpdateAsync`.
 - Renovação do bloqueio, autosave, três tentativas de gravação e liberação somente depois de salvar.
 - Falha ao carregar ou perda do bloqueio encerra a sessão para impedir sobrescrita de dados.
-- Perfil inicial contém XP total, nível derivado, pontos de atributo, cinco atributos configuráveis, anotações privadas e IDs de roupa.
+- Perfil inicial contém XP total, nível derivado, pontos de atributo, cinco atributos configuráveis, inventário, equipamentos, objetivos, missões, histórico de atividades, anotações privadas e IDs de roupa.
+- O serviço expõe operações internas de servidor para adicionar/remover itens, equipar/desequipar, atualizar objetivos e missões e registrar atividade; nenhum cliente pode conceder itens ou progresso diretamente.
 - O perfil não utiliza o DataStore legado `CombatProgression_v1`.
 
 ### Progressão básica
@@ -44,7 +45,7 @@ A experiência atual inicia no lobby visual. O avatar original da conta Roblox �
 - Cinco áreas do menu: Personagem, Inventário, Anotações, Objetivos e Missões.
 - Personalização inicial de camisa e calça por IDs do catálogo Roblox; ID 0 preserva a peça original da conta.
 - Anotações privadas salvas no perfil.
-- Inventário, objetivos e missões exibem estados vazios, sem simular sistemas ainda não implementados.
+- Inventário e equipamentos leem os dados persistidos; objetivos, missões e histórico exibem registros reais quando os sistemas de conteúdo os atualizarem. Sem conteúdo cadastrado, exibem estados vazios.
 
 ## Isolamento
 
@@ -65,7 +66,7 @@ A validação automatizada não substitui testes de jogabilidade em um cliente R
 
 ## Limites conhecidos desta etapa
 - A personalização usa IDs numéricos de camisa e calça, não um navegador visual do catálogo.
-- Efeitos dos atributos no combate, inventário funcional, objetivos, missões, teleporte e combate pertencem às etapas seguintes.
+- Efeitos dos atributos no combate, catálogo de itens, conteúdo de objetivos/missões e teleporte para um lugar jogável separado pertencem às etapas seguintes.
 - O card do Korczak World permanece como indicação de desenvolvimento; o mundo jogável ainda será implementado.
 - O avatar e a interface precisam de verificação prática em dispositivos diferentes.
 
