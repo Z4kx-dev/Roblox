@@ -1020,7 +1020,11 @@ local function renderCombatCharacter(targetCharacter, serverNow)
     end
 end
 
-RunService.PreSimulation:Connect(function()
+-- Apply imported Prisma3D transforms at the final render priority. The
+-- default Animate/Animator controller writes Motor6D.Transform every frame;
+-- applying the authored pose after that update prevents the run cycle from
+-- visually replacing the dash with an accelerated running animation.
+RunService:BindToRenderStep("PrismaCombatAnimation", Enum.RenderPriority.Last.Value, function()
     local serverNow = workspace:GetServerTimeNow()
     for _, targetPlayer in ipairs(Players:GetPlayers()) do
         local targetCharacter = targetPlayer.Character
