@@ -147,104 +147,219 @@ colorCorrection.Contrast = 0.06
 colorCorrection.TintColor = Color3.fromRGB(255, 245, 226)
 colorCorrection.Parent = Lighting
 
--- Massa circular da ilha: 980 studs de diâmetro, com praia e platô gramado.
-cylinder(island, "Leito rochoso", Vector3.new(0, -12, 0), 990, 42, Color3.fromRGB(76, 79, 73), Enum.Material.Rock)
-cylinder(island, "Areia da costa", Vector3.new(0, 8, 0), 960, 12, Color3.fromRGB(211, 190, 145), Enum.Material.Sand)
-cylinder(island, "Transicao costeira", Vector3.new(0, 15, 0), 900, 8, Color3.fromRGB(174, 167, 119), Enum.Material.Ground)
-cylinder(island, "Campo central", Vector3.new(0, 21, 0), 850, 8, Color3.fromRGB(83, 133, 79), Enum.Material.Grass)
--- Pequenos afloramentos quebram a borda circular e criam enseadas naturais.
-for i = 1, 46 do
-	local angle = (math.pi * 2) * i / 46
-	local radius = rng:NextNumber(453, 488)
-	local x, z = math.cos(angle) * radius, math.sin(angle) * radius
-	local size = rng:NextNumber(18, 38)
-	local rock = ball(island, "Afloramento costeiro", Vector3.new(x, rng:NextNumber(5, 18), z), Vector3.new(size, size * rng:NextNumber(0.55, 1.1), size * 0.8), Color3.fromRGB(91, 99, 94), Enum.Material.Rock)
-	rock.CFrame *= CFrame.Angles(rng:NextNumber(-0.3, 0.3), rng:NextNumber(0, math.pi), rng:NextNumber(-0.3, 0.3))
+-- GEOGRAFIA ETAPA 1: Ilha irregular de aproximadamente 1.500 studs.
+-- O relevo é gerado em células de terreno contínuas, com alturas calculadas por bioma.
+terrain:Clear()
+terrain:FillBlock(CFrame.new(0,-42,0),Vector3.new(2600,100,2600),Enum.Material.Water)
+
+local function gaussian(x,z,cx,cz,sx,sz,amplitude)
+	local dx=(x-cx)/sx
+	local dz=(z-cz)/sz
+	return amplitude*math.exp(-0.5*(dx*dx+dz*dz))
 end
 
--- Caminhos de pedra entre os bairros.
-local roads = folder("Caminhos")
-local function path(a, b, width, color)
-	local delta = b - a
-	local p = part(roads, "Caminho de pedra", Vector3.new(width, 0.8, delta.Magnitude), CFrame.lookAt((a + b) / 2, b), color or Color3.fromRGB(166, 155, 128), Enum.Material.Cobblestone)
-	return p
+local function coastRadius(angle)
+	return 690
+		+ 34*math.sin(angle*2+0.55)
+		+ 23*math.sin(angle*3-1.1)
+		+ 17*math.cos(angle*5+0.4)
 end
-local roadPoints = {
-	Vector3.new(0, 26, 375), Vector3.new(0, 26, 275), Vector3.new(0, 26, 175),
-	Vector3.new(0, 26, 65), Vector3.new(-65, 26, -25), Vector3.new(-175, 26, -105),
-	Vector3.new(-220, 26, -235), Vector3.new(0, 26, -265), Vector3.new(180, 26, -160),
-	Vector3.new(290, 26, -45), Vector3.new(210, 26, 95), Vector3.new(70, 26, 150)
+
+local function groundHeight(x,z)
+	local angle=math.atan2(z,x)
+	local radius=math.sqrt(x*x+z*z)
+	local edge=coastRadius(angle)
+	local coastBlend=math.clamp((edge-radius)/115,0,1)
+	local base=13+coastBlend*8
+	local hills=
+		gaussian(x,z,0,75,185,170,12)
+		+gaussian(x,z,-80,-455,220,190,62)
+		+gaussian(x,z,315,-300,210,190,34)
+		+gaussian(x,z,495,-20,145,260,88)
+		+gaussian(x,z,-350,250,180,150,8)
+	local ridge=math.max(0,1-math.abs(x-500)/145)*math.max(0,1-math.abs(z+20)/310)*28
+	local undulation=2.4*math.sin(x/83)*math.cos(z/107)+1.4*math.sin((x+z)/49)
+	return math.max(7,base+hills+ridge+undulation)
+end
+
+local CELL=40
+for x=-720,720,CELL do
+	for z=-720,720,CELL do
+		local radius=math.sqrt(x*x+z*z)
+		local edge=coastRadius(math.atan2(z,x))
+		local isMain=radius<=edge
+		local islandDx=x-220
+		local islandDz=z-815
+		local isOffshore=(islandDx*islandDx+islandDz*islandDz)<=112*112
+		if isMain or isOffshore then
+			local h
+			if isOffshore then
+				h=12+gaussian(x,z,220,815,75,75,13)+2*math.sin(x/21)*math.cos(z/19)
+			else
+				h=groundHeight(x,z)
+			end
+			local material=Enum.Material.Grass
+			if isOffshore then material=Enum.Material.Rock
+			elseif h>82 then material=Enum.Material.Rock
+			elseif h<25 or radius>edge-78 then material=Enum.Material.Sand
+			elseif h<36 then material=Enum.Material.Ground end
+			local height=h+58
+			terrain:FillBlock(CFrame.new(x,h/2-29,z),Vector3.new(CELL+2,height,CELL+2),material)
+			if not isOffshore and radius>edge-46 then
+				terrain:FillBlock(CFrame.new(x,h/2-27,z),Vector3.new(CELL+3,h+54,CELL+3),Enum.Material.Sand)
+			end
+		end
+	end
+end
+
+-- Lago elevado no nordeste e rio sinuoso até a costa sul.
+local lakeCenter=Vector3.new(315,groundHeight(315,-300)-4,-300)
+terrain:FillBall(lakeCenter-Vector3.new(0,15,0),76,Enum.Material.Air)
+terrain:FillBall(lakeCenter-Vector3.new(0,23,0),69,Enum.Material.Water)
+local riverPoints={
+	Vector3.new(285,groundHeight(285,-245)-5,-245),
+	Vector3.new(255,groundHeight(255,-160)-5,-160),
+	Vector3.new(210,groundHeight(210,-75)-5,-75),
+	Vector3.new(160,groundHeight(160,20)-5,20),
+	Vector3.new(120,groundHeight(120,115)-5,115),
+	Vector3.new(88,groundHeight(88,210)-5,210),
+	Vector3.new(52,groundHeight(52,305)-5,305),
+	Vector3.new(20,groundHeight(20,405)-5,405),
+	Vector3.new(0,groundHeight(0,520)-5,520)
 }
-for i = 1, #roadPoints - 1 do path(roadPoints[i], roadPoints[i + 1], 13) end
-path(Vector3.new(-80, 26, 45), Vector3.new(-145, 26, 180), 9)
-path(Vector3.new(75, 26, 150), Vector3.new(175, 26, 245), 9)
-path(Vector3.new(0, 26, -265), Vector3.new(0, 26, -365), 10)
-
--- Vegetação variada.
-local vegetation = folder("Vegetacao")
-local function makeTree(x, z, scale, variant)
-	local radialDistance = math.sqrt(x*x + z*z)
-	local groundY = radialDistance > 450 and 14 or (radialDistance > 425 and 19 or 25)
-	local trunkHeight = 12 * scale
-	local trunk = cylinder(vegetation, "Tronco", Vector3.new(x, groundY + trunkHeight / 2, z), 2.4 * scale, trunkHeight, Color3.fromRGB(105, 72, 47), Enum.Material.Wood)
-	trunk.CFrame *= CFrame.Angles(0, 0, rng:NextNumber(-0.08, 0.08))
-	local palettes = {
-		{Color3.fromRGB(53, 119, 75), Color3.fromRGB(78, 145, 82), Color3.fromRGB(104, 156, 91)},
-		{Color3.fromRGB(42, 104, 91), Color3.fromRGB(59, 132, 104), Color3.fromRGB(90, 153, 111)},
-		{Color3.fromRGB(89, 126, 64), Color3.fromRGB(120, 150, 75), Color3.fromRGB(151, 165, 87)}
-	}
-	local palette = palettes[variant or rng:NextInteger(1, #palettes)]
-	local crownY = groundY + trunkHeight + 3 * scale
-	for i = 1, 3 do
-		local offset = Vector3.new(rng:NextNumber(-3, 3), (i - 2) * 2.8 * scale, rng:NextNumber(-3, 3))
-		ball(vegetation, "Copa", Vector3.new(x, crownY, z) + offset, Vector3.new(10, 9, 10) * scale, palette[i], Enum.Material.Grass)
-	end
-	if rng:NextNumber() < 0.26 then
-		local fruit = ball(vegetation, "Frutos", Vector3.new(x + 2 * scale, crownY + 1.5 * scale, z), Vector3.new(1.5, 1.5, 1.5) * scale, Color3.fromRGB(227, 151, 72), Enum.Material.Neon)
-		fruit.Transparency = 0.12
+for i=1,#riverPoints-1 do
+	local a,b=riverPoints[i],riverPoints[i+1]
+	local distance=(b-a).Magnitude
+	local steps=math.max(2,math.ceil(distance/22))
+	for n=0,steps do
+		local p=a:Lerp(b,n/steps)
+		terrain:FillBall(p,13,Enum.Material.Air)
+		terrain:FillBall(p-Vector3.new(0,7,0),10,Enum.Material.Water)
 	end
 end
 
-local treePositions = {
-	{-360,-310,1.25},{-315,-355,1.1},{-260,-345,1.25},{-210,-370,1.1},{-130,-360,1.2},
-	{110,-360,1.2},{180,-350,1.15},{250,-320,1.2},{340,-270,1.3},{370,-190,1.1},
-	{-380,-170,1.2},{-350,-70,1.35},{-365,60,1.25},{-320,150,1.1},{-280,240,1.2},
-	{-210,310,1.25},{-130,360,1.15},{-45,350,1.1},{85,350,1.3},{180,320,1.2},
-	{275,265,1.15},{355,190,1.3},{370,95,1.1},{310,160,1.2},{-300,285,1.15},
-	{-240,190,1.1},{-345,-260,1.2},{260,-245,1.25},{-185,-250,1.1},{195,-255,1.15}
+-- Queda principal e pequenos cursos d'água em degraus naturais.
+local waterFeatures=folder("Hidrografia")
+local function waterSheet(name,a,b,width,transparency)
+	local delta=b-a
+	local sheet=part(waterFeatures,name,Vector3.new(width,delta.Magnitude,width),CFrame.lookAt((a+b)/2,b)*CFrame.Angles(math.rad(90),0,0),Color3.fromRGB(91,177,194),Enum.Material.Glass,{transparency=transparency or 0.22,canCollide=false,castShadow=false})
+	return sheet
+end
+waterSheet("Cortina da cachoeira",Vector3.new(315,groundHeight(315,-300)-6,-300),Vector3.new(315,groundHeight(315,-300)-47,-300),28,0.18)
+for i=1,3 do
+	local stream=part(waterFeatures,"Pequena queda d'agua",Vector3.new(7,15,2),CFrame.new(270-i*18,groundHeight(270-i*18,-220)-8,-220+i*12),Color3.fromRGB(105,181,192),Enum.Material.Glass,{transparency=0.3,canCollide=false})
+end
+
+-- Estradas e trilhas acompanham as alturas do relevo.
+local roads=folder("Caminhos")
+local function path(a,b,width,color)
+	local delta=b-a
+	return part(roads,"Caminho de pedra",Vector3.new(width,0.9,delta.Magnitude),CFrame.lookAt((a+b)/2,b),color or Color3.fromRGB(166,155,128),Enum.Material.Cobblestone)
+end
+local function groundPoint(x,z,offset)
+	return Vector3.new(x,groundHeight(x,z)+(offset or 1),z)
+end
+local roadPoints={
+	groundPoint(0,650),groundPoint(0,500),groundPoint(15,390),groundPoint(20,280),
+	groundPoint(0,185),groundPoint(-45,90),groundPoint(-125,15),groundPoint(-220,-95),
+	groundPoint(-300,-230),groundPoint(-160,-390),groundPoint(0,-485),
+	groundPoint(170,-400),groundPoint(300,-300),groundPoint(430,-180),
+	groundPoint(510,-30),groundPoint(430,130),groundPoint(250,190)
 }
-for _, data in ipairs(treePositions) do makeTree(data[1], data[2], data[3]) end
-for i = 1, 18 do
-	local angle = rng:NextNumber(0, math.pi * 2)
-	local radius = rng:NextNumber(260, 390)
-	local x, z = math.cos(angle) * radius, math.sin(angle) * radius
-	if math.abs(x) > 115 or math.abs(z) > 115 then makeTree(x, z, rng:NextNumber(0.78, 1.08)) end
-end
+for i=1,#roadPoints-1 do path(roadPoints[i],roadPoints[i+1],i<5 and 15 or 9) end
+path(groundPoint(-45,90),groundPoint(-360,280),9)
+path(groundPoint(250,190),groundPoint(400,300),7)
+path(groundPoint(300,-300),groundPoint(480,-420),7)
+path(groundPoint(510,-30),groundPoint(585,80),6)
+path(groundPoint(0,-485),groundPoint(-120,-610),6)
 
--- Arbustos, flores, cogumelos e pedras pequenas.
-for i = 1, 62 do
-	local angle = rng:NextNumber(0, math.pi * 2)
-	local radius = rng:NextNumber(150, 410)
-	local x, z = math.cos(angle) * radius, math.sin(angle) * radius
-	local s = rng:NextNumber(2.5, 5.5)
-	ball(vegetation, "Arbusto", Vector3.new(x, 26, z), Vector3.new(s * 1.5, s, s), Color3.fromRGB(rng:NextInteger(48, 83), rng:NextInteger(105, 143), rng:NextInteger(57, 91)), Enum.Material.Grass)
-	if i % 3 == 0 then
-		ball(vegetation, "Flor silvestre", Vector3.new(x + 2, 27, z + 1), Vector3.new(1.3, 1.3, 1.3), Color3.fromRGB(245, 203, 119), Enum.Material.Neon)
+-- Vegetação regional: mata úmida no nordeste, bosques no norte e vegetação costeira.
+local vegetation=folder("Vegetacao")
+local palettes={
+	{Color3.fromRGB(37,93,67),Color3.fromRGB(52,119,76),Color3.fromRGB(81,139,86)},
+	{Color3.fromRGB(44,104,91),Color3.fromRGB(61,132,104),Color3.fromRGB(91,151,112)},
+	{Color3.fromRGB(91,119,62),Color3.fromRGB(119,146,73),Color3.fromRGB(148,160,88)},
+	{Color3.fromRGB(55,100,73),Color3.fromRGB(74,126,83),Color3.fromRGB(104,145,93)}
+}
+local function makeTree(x,z,scale,variant)
+	local y=groundHeight(x,z)
+	local trunkHeight=13*scale
+	local trunk=cylinder(vegetation,"Tronco",Vector3.new(x,y+trunkHeight/2,z),2.1*scale,trunkHeight,Color3.fromRGB(100,69,46),Enum.Material.Wood)
+	trunk.CFrame*=CFrame.Angles(0,0,rng:NextNumber(-0.07,0.07))
+	local palette=palettes[variant or rng:NextInteger(1,#palettes)]
+	local crownY=y+trunkHeight+2.5*scale
+	for i=1,3 do
+		local offset=Vector3.new(rng:NextNumber(-2.5,2.5),(i-2)*2.5*scale,rng:NextNumber(-2.5,2.5))
+		ball(vegetation,"Copa",Vector3.new(x,crownY,z)+offset,Vector3.new(9,8,9)*scale,palette[i],Enum.Material.Grass)
 	end
 end
 
--- Iluminação pública e sinalização.
-local props = folder("Detalhes")
-local function streetLamp(pos, warm)
-	local pole = cylinder(props, "Poste", pos + Vector3.new(0, 6, 0), 1, 12, Color3.fromRGB(56, 63, 63), Enum.Material.Metal)
-	local cap = block(props, "Lanterna", pos + Vector3.new(0, 12.5, 0), Vector3.new(2.5, 2.5, 2.5), Color3.fromRGB(71, 78, 78), Enum.Material.Metal)
-	local glass = ball(props, "Luz", pos + Vector3.new(0, 12, 0), Vector3.new(1.4, 1.4, 1.4), warm or Color3.fromRGB(255, 214, 139), Enum.Material.Neon)
-	addLight(glass, warm or Color3.fromRGB(255, 214, 139), 1.8, 22)
+local treePositions={
+	{-520,-350,1.25},{-450,-420,1.1},{-350,-490,1.25},{-230,-540,1.1},{-100,-560,1.2},
+	{90,-540,1.2},{180,-500,1.15},{250,-430,1.2},{350,-390,1.3},{410,-320,1.1},
+	{430,-220,1.2},{380,-130,1.35},{-520,-100,1.25},{-450,30,1.1},{-430,180,1.2},
+	{-500,340,1.15},{-360,420,1.2},{-220,480,1.15},{120,480,1.1},{250,420,1.25},
+	{360,330,1.2},{440,250,1.15},{570,160,1.3},{580,-120,1.1},{-300,-300,1.2},
+	{-250,-230,1.1},{300,-250,1.25},{350,-190,1.15},{-170,310,1.1},{180,280,1.15}
+}
+for _,data in ipairs(treePositions) do makeTree(data[1],data[2],data[3]) end
+for i=1,105 do
+	local angle=rng:NextNumber(0,math.pi*2)
+	local radius=rng:NextNumber(250,610)
+	local x,z=math.cos(angle)*radius,math.sin(angle)*radius
+	local inSettlement=(math.abs(x)<155 and z> -20 and z<260) or (math.abs(x)<95 and z>360)
+	local inLake=math.abs(x-315)<105 and math.abs(z+300)<105
+	if not inSettlement and not inLake and math.sqrt(x*x+z*z)<coastRadius(angle)-28 then
+		makeTree(x,z,rng:NextNumber(0.72,1.18))
+	end
 end
-for _, pos in ipairs({
-	Vector3.new(-35,26,75),Vector3.new(35,26,75),Vector3.new(-35,26,145),Vector3.new(35,26,145),
-	Vector3.new(-115,26,10),Vector3.new(115,26,10),Vector3.new(-10,26,265),Vector3.new(10,26,265),
-	Vector3.new(250,26,-60),Vector3.new(-210,26,-120),Vector3.new(0,26,-300)
+
+for i=1,190 do
+	local angle=rng:NextNumber(0,math.pi*2)
+	local radius=rng:NextNumber(120,650)
+	local x,z=math.cos(angle)*radius,math.sin(angle)*radius
+	if math.sqrt(x*x+z*z)<coastRadius(angle)-18 then
+		local y=groundHeight(x,z)
+		local s=rng:NextNumber(2,5)
+		ball(vegetation,"Arbusto",Vector3.new(x,y+s*0.25,z),Vector3.new(s*1.5,s,s),Color3.fromRGB(rng:NextInteger(43,82),rng:NextInteger(95,137),rng:NextInteger(54,88)),Enum.Material.Grass)
+		if i%4==0 then
+			ball(vegetation,"Flor silvestre",Vector3.new(x+1,y+1.2,z+1),Vector3.new(1.1,1.1,1.1),Color3.fromRGB(231,190,119),Enum.Material.SmoothPlastic)
+		end
+	end
+end
+
+-- Afloramentos, praias rochosas e enseadas.
+local coastFolder=folder("Costa")
+for i=1,72 do
+	local angle=math.pi*2*i/72
+	local radius=coastRadius(angle)
+	local x,z=math.cos(angle)*radius,math.sin(angle)*radius
+	local size=rng:NextNumber(14,32)
+	local rock=ball(coastFolder,"Rocha costeira",Vector3.new(x,groundHeight(x,z)-2,z),Vector3.new(size,size*rng:NextNumber(0.55,1.2),size*0.8),Color3.fromRGB(91,98,94),Enum.Material.Rock)
+	rock.CFrame*=CFrame.Angles(rng:NextNumber(-0.25,0.25),rng:NextNumber(0,math.pi),rng:NextNumber(-0.2,0.2))
+end
+
+-- Ilha secundária com praia rochosa e ruína no topo.
+local secondary=folder("IlhaSecundaria")
+local ruinBase=Vector3.new(220,groundHeight(220,815)+4,815)
+cylinder(secondary,"Plataforma de pedra antiga",ruinBase,48,5,Color3.fromRGB(105,105,94),Enum.Material.Rock)
+block(secondary,"Ruina antiga",ruinBase+Vector3.new(0,9,0),Vector3.new(20,18,16),Color3.fromRGB(123,119,103),Enum.Material.Slate)
+for side=-1,1,2 do
+	block(secondary,"Pilar da ruina",ruinBase+Vector3.new(side*13,8,0),Vector3.new(3,16,3),Color3.fromRGB(139,132,111),Enum.Material.Slate)
+end
+
+-- Iluminação, sinalização e referências ambientais.
+local props=folder("Detalhes")
+local function streetLamp(pos,warm)
+	local pole=cylinder(props,"Poste",pos+Vector3.new(0,6,0),1,12,Color3.fromRGB(56,63,63),Enum.Material.Metal)
+	local cap=block(props,"Lanterna",pos+Vector3.new(0,12.5,0),Vector3.new(2.5,2.5,2.5),Color3.fromRGB(71,78,78),Enum.Material.Metal)
+	local glass=ball(props,"Luz",pos+Vector3.new(0,12,0),Vector3.new(1.4,1.4,1.4),warm or Color3.fromRGB(255,214,139),Enum.Material.Neon)
+	addLight(glass,warm or Color3.fromRGB(255,214,139),1.8,22)
+end
+for _,pos in ipairs({
+	groundPoint(-35,75,4),groundPoint(35,75,4),groundPoint(-35,145,4),groundPoint(35,145,4),
+	groundPoint(-115,10,4),groundPoint(115,10,4),groundPoint(-10,265,4),groundPoint(10,265,4),
+	groundPoint(250,-60,4),groundPoint(-210,-120,4),groundPoint(0,-300,4)
 }) do streetLamp(pos) end
 
 -- Casas completas com paredes, telhado, janelas e mobiliário interno.
@@ -842,4 +957,4 @@ for i=1,4 do
 	end
 end
 
-print("[Ilha do Horizonte] Mapa criado: ilha de 990 studs, porto, vila, farol, floresta, ruinas, gruta, NPCs, missoes e inimigos.")
+print("[Ilha do Horizonte] Etapa 1: terreno irregular de 1.500 studs, biomas, lago, cachoeira, rio, trilhas, costa e ilha secundária gerados.")
