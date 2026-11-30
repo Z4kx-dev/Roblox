@@ -22,6 +22,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Inspect Prisma3D animation projects
+        run: python3 tools/inspect_prisma.py
+
+      - name: Upload Prisma3D inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: prisma-inspection
+          path: prisma-inspection/
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
 
