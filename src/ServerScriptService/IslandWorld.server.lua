@@ -305,38 +305,38 @@ addLight(plaza:FindFirstChild("Orbe da fonte"), Color3.fromRGB(108, 205, 235), 1
 local dock = folder("Porto", buildings)
 local dockZ = 438
 for i = 0, 13 do
-	block(dock, "Tabua do cais", Vector3.new(0, 18, 285 + i*12), Vector3.new(34, 2, 11.5), Color3.fromRGB(126, 88, 57), Enum.Material.WoodPlanks)
+	block(dock, "Tabua do cais", Vector3.new(0, 27, 390 + i*12), Vector3.new(34, 2, 11.5), Color3.fromRGB(126, 88, 57), Enum.Material.WoodPlanks)
 end
 for x = -15, 15, 10 do
-	for z = 290, 440, 30 do
-		cylinder(dock, "Pilar do cais", Vector3.new(x, 8, z), 2.5, 25, Color3.fromRGB(91, 65, 46), Enum.Material.Wood)
+	for z = 405, 555, 30 do
+		cylinder(dock, "Pilar do cais", Vector3.new(x, 13.5, z), 2.5, 29, Color3.fromRGB(91, 65, 46), Enum.Material.Wood)
 	end
 end
 for side = -1, 1, 2 do
-	for z = 305, 430, 25 do
-		block(dock, "Mourao", Vector3.new(side*16, 23, z), Vector3.new(2.5, 10, 2.5), Color3.fromRGB(99, 69, 47), Enum.Material.Wood)
-		ball(dock, "Topo do mourao", Vector3.new(side*16, 28, z), Vector3.new(3,2,3), Color3.fromRGB(142, 103, 69), Enum.Material.Wood)
+	for z = 405, 555, 25 do
+		block(dock, "Mourao", Vector3.new(side*16, 32, z), Vector3.new(2.5, 10, 2.5), Color3.fromRGB(99, 69, 47), Enum.Material.Wood)
+		ball(dock, "Topo do mourao", Vector3.new(side*16, 37, z), Vector3.new(3,2,3), Color3.fromRGB(142, 103, 69), Enum.Material.Wood)
 	end
 end
-beamBetween(dock, "Cabo do cais", Vector3.new(-16,27,310), Vector3.new(-16,27,430), 0.45, Color3.fromRGB(194, 177, 135), Enum.Material.Rope)
-beamBetween(dock, "Cabo do cais", Vector3.new(16,27,310), Vector3.new(16,27,430), 0.45, Color3.fromRGB(194, 177, 135), Enum.Material.Rope)
+beamBetween(dock, "Cabo do cais", Vector3.new(-16,36,415), Vector3.new(-16,36,545), 0.45, Color3.fromRGB(194, 177, 135), Enum.Material.Fabric)
+beamBetween(dock, "Cabo do cais", Vector3.new(16,36,415), Vector3.new(16,36,545), 0.45, Color3.fromRGB(194, 177, 135), Enum.Material.Fabric)
 -- Guindaste de carga.
-block(dock, "Guindaste vertical", Vector3.new(-27, 38, 340), Vector3.new(3, 28, 3), Color3.fromRGB(95, 66, 45), Enum.Material.Wood)
-beamBetween(dock, "Braco do guindaste", Vector3.new(-27,50,340), Vector3.new(-2,50,340), 2.5, Color3.fromRGB(95,66,45), Enum.Material.Wood)
-beamBetween(dock, "Corda do guindaste", Vector3.new(-2,49,340), Vector3.new(-2,30,340), 0.35, Color3.fromRGB(198,178,136), Enum.Material.Rope)
-block(dock, "Caixa de carga", Vector3.new(-2,28,340), Vector3.new(7,5,7), Color3.fromRGB(135,92,54), Enum.Material.WoodPlanks)
+block(dock, "Guindaste vertical", Vector3.new(-27, 47, 455), Vector3.new(3, 28, 3), Color3.fromRGB(95, 66, 45), Enum.Material.Wood)
+beamBetween(dock, "Braco do guindaste", Vector3.new(-27,59,455), Vector3.new(-2,59,455), 2.5, Color3.fromRGB(95,66,45), Enum.Material.Wood)
+beamBetween(dock, "Corda do guindaste", Vector3.new(-2,58,455), Vector3.new(-2,39,455), 0.35, Color3.fromRGB(198,178,136), Enum.Material.Fabric)
+block(dock, "Caixa de carga", Vector3.new(-2,37,455), Vector3.new(7,5,7), Color3.fromRGB(135,92,54), Enum.Material.WoodPlanks)
 -- Barco de pesca.
 local boat = folder("Barco de pesca", dock)
-block(boat, "Casco", Vector3.new(44, 13, 368), Vector3.new(18, 5, 42), Color3.fromRGB(105, 67, 48), Enum.Material.Wood)
-block(boat, "Convés", Vector3.new(44, 16, 368), Vector3.new(16, 1, 36), Color3.fromRGB(153, 112, 72), Enum.Material.WoodPlanks)
-block(boat, "Cabine", Vector3.new(44, 21, 361), Vector3.new(10, 9, 12), Color3.fromRGB(184, 160, 118), Enum.Material.WoodPlanks)
-block(boat, "Mastro", Vector3.new(44, 34, 378), Vector3.new(1.4, 30, 1.4), Color3.fromRGB(96, 68, 45), Enum.Material.Wood)
-block(boat, "Vela", Vector3.new(44, 36, 378), Vector3.new(13, 16, 0.5), Color3.fromRGB(226, 219, 187), Enum.Material.Fabric)
+block(boat, "Casco", Vector3.new(44, 21, 520), Vector3.new(18, 5, 42), Color3.fromRGB(105, 67, 48), Enum.Material.Wood)
+block(boat, "Convés", Vector3.new(44, 24, 520), Vector3.new(16, 1, 36), Color3.fromRGB(153, 112, 72), Enum.Material.WoodPlanks)
+block(boat, "Cabine", Vector3.new(44, 29, 513), Vector3.new(10, 9, 12), Color3.fromRGB(184, 160, 118), Enum.Material.WoodPlanks)
+block(boat, "Mastro", Vector3.new(44, 42, 530), Vector3.new(1.4, 30, 1.4), Color3.fromRGB(96, 68, 45), Enum.Material.Wood)
+block(boat, "Vela", Vector3.new(44, 44, 530), Vector3.new(13, 16, 0.5), Color3.fromRGB(226, 219, 187), Enum.Material.Fabric)
 -- Bóias e redes.
 for i = 1, 8 do
 	local x = rng:NextNumber(-22, 22)
-	local z = rng:NextNumber(315, 435)
-	ball(dock, "Boia", Vector3.new(x, 20, z), Vector3.new(3,3,3), i%2==0 and Color3.fromRGB(208,89,65) or Color3.fromRGB(232,220,174), Enum.Material.SmoothPlastic)
+	local z = rng:NextNumber(430, 560)
+	ball(dock, "Boia", Vector3.new(x, 29, z), Vector3.new(3,3,3), i%2==0 and Color3.fromRGB(208,89,65) or Color3.fromRGB(232,220,174), Enum.Material.SmoothPlastic)
 end
 
 -- Farol no promontório leste.
@@ -508,7 +508,7 @@ local function createVillager(def)
 		block(model,"Chapeu",Vector3.new(x,y+10.1,z),Vector3.new(3.6,0.55,2.8),Color3.fromRGB(43,54,68),Enum.Material.Fabric)
 		block(model,"Emblema",Vector3.new(x,y+10.42,z+0.2),Vector3.new(0.8,0.18,0.4),Color3.fromRGB(220,183,91),Enum.Material.Metal)
 	elseif def.kind=="smith" then
-		block(model,"Avental",Vector3.new(x,y+4.8,z+0.9),Vector3.new(2.2,3.2,0.25),Color3.fromRGB(68,65,59),Enum.Material.Leather)
+		block(model,"Avental",Vector3.new(x,y+4.8,z+0.9),Vector3.new(2.2,3.2,0.25),Color3.fromRGB(68,65,59),Enum.Material.Fabric)
 	elseif def.kind=="guard" then
 		block(model,"Elmo",Vector3.new(x,y+9.5,z),Vector3.new(2.8,1.1,2.5),Color3.fromRGB(104,117,108),Enum.Material.Metal)
 	end
