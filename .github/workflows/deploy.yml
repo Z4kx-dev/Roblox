@@ -64,6 +64,15 @@ jobs:
             git push origin HEAD:main
           fi
 
+      - name: Validate Luau syntax
+        run: |
+          curl -fsSL https://github.com/luau-lang/luau/releases/download/0.748/luau-ubuntu.zip -o /tmp/luau.zip
+          mkdir -p /tmp/luau
+          unzip -q /tmp/luau.zip -d /tmp/luau
+          find src -type f -name '*.lua' -print0 | while IFS= read -r -d '' file; do
+            /tmp/luau/luau-compile "$file" >/dev/null
+          done
+
       - name: Install Rojo
         run: |
           curl --fail --silent --show-error --location \
