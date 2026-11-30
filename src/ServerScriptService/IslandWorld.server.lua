@@ -806,6 +806,7 @@ local function setNpcPath(record)
 	if not record or not record.root or not record.root.Parent or not record.goal then return end
 	record.pathWaypoints=nil
 	record.pathIndex=nil
+	record.pathBlocked=true
 	local pathObject=PathfindingService:CreatePath({AgentRadius=2,AgentHeight=8,AgentCanJump=false,WaypointSpacing=7})
 	local ok=pcall(function() pathObject:ComputeAsync(record.root.Position,record.goal) end)
 	if ok and pathObject.Status==Enum.PathStatus.Success then
@@ -813,6 +814,7 @@ local function setNpcPath(record)
 		if #waypoints>1 then
 			record.pathWaypoints=waypoints
 			record.pathIndex=2
+			record.pathBlocked=false
 		end
 	end
 end
@@ -1075,8 +1077,8 @@ task.spawn(function()
 				end
 				if now>=record.nextDecision then chooseNpcGoal(record,hour) end
 				local current=record.root.Position
-				local target=record.goal
-				if record.pathWaypoints and record.pathIndex then
+				local target=record.pathBlocked and current or record.goal
+				if not record.pathBlocked and record.pathWaypoints and record.pathIndex then
 					local waypoint=record.pathWaypoints[record.pathIndex]
 					if waypoint then
 						target=waypoint.Position+Vector3.new(0,4,0)
@@ -1154,12 +1156,13 @@ local function animalPiece(model,name,pos,size,color,material,shape)
 	return block(model,name,pos,size,color,material,nil,{canCollide=false,canTouch=false,canQuery=false})
 end
 local function setAnimalPath(animal)
-	if animal.behavior=="fly" or animal.behavior=="swim" then animal.pathWaypoints=nil animal.pathIndex=nil return end
+	if animal.behavior=="fly" or animal.behavior=="swim" then animal.pathWaypoints=nil animal.pathIndex=nil animal.pathBlocked=false return end
+	animal.pathBlocked=true
 	local pathObject=PathfindingService:CreatePath({AgentRadius=1.5,AgentHeight=5,AgentCanJump=false,WaypointSpacing=5})
 	local ok=pcall(function() pathObject:ComputeAsync(animal.root.Position,animal.goal) end)
 	if ok and pathObject.Status==Enum.PathStatus.Success then
 		local waypoints=pathObject:GetWaypoints()
-		if #waypoints>1 then animal.pathWaypoints=waypoints animal.pathIndex=2 return end
+		if #waypoints>1 then animal.pathWaypoints=waypoints animal.pathIndex=2 animal.pathBlocked=false return end
 	end
 	animal.pathWaypoints=nil
 	animal.pathIndex=nil
@@ -1298,8 +1301,8 @@ task.spawn(function()
 					end
 				end
 				local current=animal.root.Position
-				local target=animal.goal
-				if animal.pathWaypoints and animal.pathIndex then
+				local target=animal.pathBlocked and current or animal.goal
+				if not animal.pathBlocked and animal.pathWaypoints and animal.pathIndex then
 					local waypoint=animal.pathWaypoints[animal.pathIndex]
 					if waypoint then
 						target=waypoint.Position+Vector3.new(0,3*animal.scale,0)
