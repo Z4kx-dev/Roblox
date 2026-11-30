@@ -817,7 +817,8 @@ local npcDefinitions={
 	{name="Lia",role="Mensageira",kind="courier",faction="Moradores da Vila",personality="curiosa",coat=Color3.fromRGB(171,119,82),skin=Color3.fromRGB(229,188,151),hair=Color3.fromRGB(120,78,53),pos=point(12,190),home=point(35,215),work=point(-25,145),social=point(0,75),workStart=7,workEnd=20,walkSpeed=5.2,dialog="Levo recados entre os bairros. Às vezes a mensagem muda antes de chegar.",rumors={"A Capitania recebeu uma carta sem remetente ontem à noite."}},
 	{name="Davi",role="Tratador de Animais",kind="rancher",faction="Comunidade Rural",personality="cuidadoso",coat=Color3.fromRGB(127,111,77),skin=Color3.fromRGB(194,146,108),hair=Color3.fromRGB(85,65,46),pos=point(45,-470),home=point(20,-440),work=point(70,-500),social=point(45,-470),workStart=5,workEnd=18,walkSpeed=3.1,dialog="Animal não é ferramenta. Se aprende a observar, ele mostra do que precisa.",rumors={"As ovelhas ficam inquietas quando os corsários se aproximam."}},
 	{name="Mina",role="Aprendiz da Ferraria",kind="apprentice",faction="Ofício dos Ferreiros",personality="ambiciosa",coat=Color3.fromRGB(139,104,76),skin=Color3.fromRGB(222,177,141),hair=Color3.fromRGB(93,56,43),pos=point(-105,78),home=point(-125,95),work=point(-65,95),social=point(0,75),workStart=8,workEnd=18,walkSpeed=3.4,dialog="Tav diz que tenho pressa demais. Um dia vou provar que consigo forjar minha própria lâmina.",rumors={"O ferreiro guarda um molde antigo que não deixa ninguém tocar."}},
-	{name="Baltasar",role="Vigia do Porto",kind="guard",faction="Vigias da Costa",personality="observador",coat=Color3.fromRGB(75,91,87),skin=Color3.fromRGB(184,139,104),hair=Color3.fromRGB(70,57,45),pos=point(235,85),home=point(255,110),work=point(205,105),social=point(0,75),workStart=14,workEnd=2,walkSpeed=4.0,dialog="Não existe porto seguro sem alguém prestando atenção.",rumors={"Dois barcos saíram sem registrar destino. Isso não é normal."}}
+	{name="Baltasar",role="Vigia do Porto",kind="guard",faction="Vigias da Costa",personality="observador",coat=Color3.fromRGB(75,91,87),skin=Color3.fromRGB(184,139,104),hair=Color3.fromRGB(70,57,45),pos=point(235,85),home=point(255,110),work=point(205,105),social=point(0,75),workStart=14,workEnd=2,walkSpeed=4.0,dialog="Não existe porto seguro sem alguém prestando atenção.",rumors={"Dois barcos saíram sem registrar destino. Isso não é normal."}},
+	{name="Noa",role="Coletora de Conchas",kind="shellkeeper",faction="Comunidade dos Pescadores",personality="tímida",coat=Color3.fromRGB(139,151,145),skin=Color3.fromRGB(224,185,149),hair=Color3.fromRGB(91,65,53),pos=point(-440,315),home=point(-460,330),work=point(-425,350),social=point(-365,260),workStart=7,workEnd=16,walkSpeed=2.9,dialog="Cada concha guarda o desenho de uma maré. Algumas vêm de lugares que ninguém conhece.",rumors={"Encontrei uma concha negra na praia. A água ao redor estava morna, mesmo de madrugada."}}
 }
 local npcRecords={}
 local factionNames={"Conselho do Porto","Guilda dos Cartógrafos","Vigias da Costa","Ofício dos Ferreiros","Comunidade dos Pescadores","Liga dos Mercadores","Comunidade Rural","Construtores do Porto","Escola da Maré Serena","Erveiros da Floresta","Moradores da Vila"}
@@ -894,6 +895,7 @@ local function createVillager(def,index)
 	bubble.TextColor3=Color3.fromRGB(250,239,211)
 	bubble.TextStrokeTransparency=1
 	bubble.TextScaled=true
+	bubble.Visible=false
 	bubble.TextWrapped=true
 	bubble.Font=Enum.Font.Gotham
 	bubble.Parent=bubbleGui
