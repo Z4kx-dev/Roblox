@@ -6,9 +6,9 @@ local Lighting=game:GetService("Lighting")
 local StarterPlayer=game:GetService("StarterPlayer")
 local Config=require(ReplicatedStorage:WaitForChild("KorczakConfig"))
 if Config.RuntimeMode~="Lobby" then return end
-local Profiles=require(script.Parent:WaitForChild("KorczakWorldProfileService"))
-local Gameplay=require(script.Parent:WaitForChild("KorczakGameplayService"))
 Players.CharacterAutoLoads=false
+Players.RespawnTime=5
+pcall(function() StarterPlayer.CharacterRigType=Enum.HumanoidRigType.R15 end)
 Players.RespawnTime=5
 pcall(function() StarterPlayer.CharacterRigType=Enum.HumanoidRigType.R15 end)
 local function remote(name,class)
@@ -26,6 +26,8 @@ local feedback=remote("LobbyActionFeedback","RemoteEvent")
 local gameplayAction=remote("KorczakGameplayAction","RemoteEvent")
 local getCatalog=remote("KorczakGetCatalog","RemoteFunction")
 local rotateAvatar=remote("LobbyRotateAvatar","RemoteEvent")
+local Profiles=require(script.Parent:WaitForChild("KorczakWorldProfileService"))
+local Gameplay=require(script.Parent:WaitForChild("KorczakGameplayService"))
 local function part(parent,name,size,cf,color,material,shape)
  local p=Instance.new("Part"); p.Name=name; p.Size=size; p.CFrame=cf; p.Anchored=true
  p.CanCollide=true; p.CanTouch=false; p.Material=material; p.Color=color
@@ -62,12 +64,16 @@ end
 buildStage()
 local function freezeAvatar(player,character)
  local humanoid=character:WaitForChild("Humanoid",15); if not humanoid then return end
+ humanoid.WalkSpeed=0; humanoid.JumpPower=0; humanoid.JumpHeight=0; humanoid.AutoRotate=false
  humanoid.DisplayDistanceType=Enum.HumanoidDisplayDistanceType.None
  humanoid.HealthDisplayType=Enum.HumanoidHealthDisplayType.AlwaysOff
  humanoid.WalkSpeed=0; humanoid.JumpPower=0; humanoid.JumpHeight=0; humanoid.AutoRotate=false
  humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping,false)
  local root=character:WaitForChild("HumanoidRootPart",15); if not root then return end
  root.Anchored=true
+ pcall(function() humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping,false) end)
+ pcall(function() humanoid:SetStateEnabled(Enum.HumanoidStateType.Climbing,false) end)
+ pcall(function() humanoid:SetStateEnabled(Enum.HumanoidStateType.Swimming,false) end)
  root.CFrame=CFrame.lookAt(Vector3.new(0,4.15,0),Vector3.new(0,4.15,10))
  character:SetAttribute("KorczakLobbyAvatar",true); player:SetAttribute("LobbyMode",true)
 end
