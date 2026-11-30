@@ -985,6 +985,20 @@ local function chooseNpcGoal(record,hour)
 	if record.label then record.label.Text=def.name.."\n"..def.role.."\n"..record.model:GetAttribute("CurrentTask") end
 	record.nextDecision=os.clock()+rng:NextNumber(28,58)
 end
+local function nearestIslandThreat(position,maxDistance)
+	local enemies=island:FindFirstChild("Inimigos")
+	if not enemies then return nil,nil end
+	local nearest,distance
+	for _,enemy in ipairs(enemies:GetChildren()) do
+		local humanoid=enemy:FindFirstChildOfClass("Humanoid")
+		local root=enemy:FindFirstChild("HumanoidRootPart")
+		if humanoid and humanoid.Health>0 and root then
+			local d=(root.Position-position).Magnitude
+			if d<maxDistance and (not distance or d<distance) then nearest,distance=enemy,d end
+		end
+	end
+	return nearest,distance
+end
 local routineClock=0
 task.spawn(function()
 	while island.Parent do
@@ -992,6 +1006,32 @@ task.spawn(function()
 		local hour=Lighting.ClockTime
 		for _,record in ipairs(npcRecords) do
 			if record.model.Parent and record.root.Parent then
+				if now>=(record.nextThreatCheck or 0) then
+					record.nextThreatCheck=now+3.5
+					local threat,distance=nearestIslandThreat(record.root.Position,record.def.kind=="guard" and 78 or 48)
+					if threat and now-(record.lastThreat or 0)>18 then
+						record.lastThreat=now
+						local threatRoot=threat:FindFirstChild("HumanoidRootPart")
+						if record.def.kind=="guard" and threatRoot then
+							local away=record.root.Position-threatRoot.Position
+							if away.Magnitude<0.1 then away=Vector3.new(1,0,0) end
+							local intercept=threatRoot.Position+away.Unit*16
+							record.goal=Vector3.new(intercept.X,groundHeight(intercept.X,intercept.Z)+4,intercept.Z)
+							record.state="responding"
+							record.model:SetAttribute("DailyState","responding")
+							record.model:SetAttribute("CurrentTask","Respondendo a uma ameaça")
+							npcSpeech(record,"Corsários! Fiquem alertas!",4)
+						else
+							local shelter=record.def.home
+							record.goal=shelter+Vector3.new(0,4,0)
+							record.state="seeking_shelter"
+							record.model:SetAttribute("DailyState","seeking_shelter")
+							record.model:SetAttribute("CurrentTask","Procurando abrigo")
+							npcSpeech(record,"Há perigo por perto. Vou me abrigar!",3)
+						end
+						record.nextDecision=now+14
+					end
+				end
 				if now>=record.nextDecision then chooseNpcGoal(record,hour) end
 				local current=record.root.Position
 				local delta=record.goal-current
