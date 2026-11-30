@@ -6,6 +6,7 @@ local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
+local PathfindingService = game:GetService("PathfindingService")
 local TweenService = game:GetService("TweenService")
 
 local ISLAND_NAME = "IlhaDoHorizonte"
@@ -182,6 +183,10 @@ local function groundHeight(x,z)
 	return math.max(7,base+hills+ridge+undulation)
 end
 
+local function secondaryGroundHeight(x,z)
+	return 12+gaussian(x,z,220,815,75,75,13)+2*math.sin(x/21)*math.cos(z/19)
+end
+
 local CELL=40
 for x=-800,800,CELL do
 	for z=-720,920,CELL do
@@ -194,7 +199,7 @@ for x=-800,800,CELL do
 		if isMain or isOffshore then
 			local h
 			if isOffshore then
-				h=12+gaussian(x,z,220,815,75,75,13)+2*math.sin(x/21)*math.cos(z/19)
+				h=secondaryGroundHeight(x,z)
 			else
 				h=groundHeight(x,z)
 			end
@@ -213,9 +218,11 @@ for x=-800,800,CELL do
 end
 
 -- Lago elevado no nordeste e rio sinuoso até a costa sul.
-local lakeCenter=Vector3.new(315,groundHeight(315,-300)-4,-300)
-terrain:FillBall(lakeCenter-Vector3.new(0,15,0),76,Enum.Material.Air)
-terrain:FillBall(lakeCenter-Vector3.new(0,23,0),69,Enum.Material.Water)
+local lakeGround=groundHeight(315,-300)
+local lakeCenter=Vector3.new(315,lakeGround,-300)
+-- Escava uma bacia ampla e mantém a lâmina d'água abaixo da borda natural.
+terrain:FillBall(lakeCenter-Vector3.new(0,40,0),76,Enum.Material.Air)
+terrain:FillBall(lakeCenter-Vector3.new(0,65,0),69,Enum.Material.Water)
 local riverPoints={
 	Vector3.new(285,groundHeight(285,-245)-5,-245),
 	Vector3.new(255,groundHeight(255,-160)-5,-160),
@@ -225,7 +232,9 @@ local riverPoints={
 	Vector3.new(88,groundHeight(88,210)-5,210),
 	Vector3.new(52,groundHeight(52,305)-5,305),
 	Vector3.new(20,groundHeight(20,405)-5,405),
-	Vector3.new(0,groundHeight(0,520)-5,520)
+	Vector3.new(0,groundHeight(0,520)-5,520),
+	Vector3.new(0,groundHeight(0,640)-5,640),
+	Vector3.new(0,groundHeight(0,690)-5,690)
 }
 for i=1,#riverPoints-1 do
 	local a,b=riverPoints[i],riverPoints[i+1]
@@ -245,7 +254,7 @@ local function waterSheet(name,a,b,width,transparency)
 	local sheet=part(waterFeatures,name,Vector3.new(width,delta.Magnitude,width),CFrame.lookAt((a+b)/2,b)*CFrame.Angles(math.rad(90),0,0),Color3.fromRGB(91,177,194),Enum.Material.Glass,{transparency=transparency or 0.22,canCollide=false,castShadow=false})
 	return sheet
 end
-waterSheet("Cortina da cachoeira",Vector3.new(315,groundHeight(315,-300)-6,-300),Vector3.new(315,groundHeight(315,-300)-47,-300),28,0.18)
+waterSheet("Cortina da cachoeira",Vector3.new(315,lakeGround+3,-300),Vector3.new(315,groundHeight(315,-300)-47,-300),28,0.18)
 for i=1,3 do
 	local stream=part(waterFeatures,"Pequena queda d'agua",Vector3.new(7,15,2),CFrame.new(270-i*18,groundHeight(270-i*18,-220)-8,-220+i*12),Color3.fromRGB(105,181,192),Enum.Material.Glass,{transparency=0.3,canCollide=false})
 end
@@ -307,7 +316,10 @@ for i=1,105 do
 	local angle=rng:NextNumber(0,math.pi*2)
 	local radius=rng:NextNumber(250,610)
 	local x,z=math.cos(angle)*radius,math.sin(angle)*radius
-	local inSettlement=(math.abs(x)<155 and z> -20 and z<260) or (math.abs(x)<95 and z>360)
+	local inSettlement=(math.abs(x)<220 and z> -50 and z<290)
+		or (math.abs(x)<210 and z>330 and z<565)
+		or (x> -525 and x< -280 and z>170 and z<390)
+		or (x> -170 and x<145 and z> -575 and z< -405)
 	local inLake=math.abs(x-315)<105 and math.abs(z+300)<105
 	if not inSettlement and not inLake and math.sqrt(x*x+z*z)<coastRadius(angle)-28 then
 		makeTree(x,z,rng:NextNumber(0.72,1.18))
@@ -318,7 +330,11 @@ for i=1,190 do
 	local angle=rng:NextNumber(0,math.pi*2)
 	local radius=rng:NextNumber(120,650)
 	local x,z=math.cos(angle)*radius,math.sin(angle)*radius
-	if math.sqrt(x*x+z*z)<coastRadius(angle)-18 then
+	local inSettlement=(math.abs(x)<220 and z> -50 and z<290)
+		or (math.abs(x)<210 and z>330 and z<565)
+		or (x> -525 and x< -280 and z>170 and z<390)
+		or (x> -170 and x<145 and z> -575 and z< -405)
+	if not inSettlement and not (math.abs(x-315)<105 and math.abs(z+300)<105) and math.sqrt(x*x+z*z)<coastRadius(angle)-18 then
 		local y=groundHeight(x,z)
 		local s=rng:NextNumber(2,5)
 		ball(vegetation,"Arbusto",Vector3.new(x,y+s*0.25,z),Vector3.new(s*1.5,s,s),Color3.fromRGB(rng:NextInteger(43,82),rng:NextInteger(95,137),rng:NextInteger(54,88)),Enum.Material.Grass)
@@ -341,7 +357,7 @@ end
 
 -- Ilha secundária com praia rochosa e ruína no topo.
 local secondary=folder("IlhaSecundaria")
-local ruinBase=Vector3.new(220,groundHeight(220,815)+4,815)
+local ruinBase=Vector3.new(220,secondaryGroundHeight(220,815)+2.5,815)
 cylinder(secondary,"Plataforma de pedra antiga",ruinBase,48,5,Color3.fromRGB(105,105,94),Enum.Material.Rock)
 block(secondary,"Ruina antiga",ruinBase+Vector3.new(0,9,0),Vector3.new(20,18,16),Color3.fromRGB(123,119,103),Enum.Material.Slate)
 for side=-1,1,2 do
@@ -782,6 +798,21 @@ local socialFolder=folder("VidaSocial")
 local function point(x,z,offset)
 	return Vector3.new(x,groundHeight(x,z)+(offset or 0),z)
 end
+
+local function setNpcPath(record)
+	if not record or not record.root or not record.root.Parent or not record.goal then return end
+	record.pathWaypoints=nil
+	record.pathIndex=nil
+	local pathObject=PathfindingService:CreatePath({AgentRadius=2,AgentHeight=8,AgentCanJump=false,WaypointSpacing=7})
+	local ok=pcall(function() pathObject:ComputeAsync(record.root.Position,record.goal) end)
+	if ok and pathObject.Status==Enum.PathStatus.Success then
+		local waypoints=pathObject:GetWaypoints()
+		if #waypoints>1 then
+			record.pathWaypoints=waypoints
+			record.pathIndex=2
+		end
+	end
+end
 local function insideShift(hour,first,last)
 	if first==last then return true end
 	if first<last then return hour>=first and hour<last end
@@ -981,6 +1012,7 @@ local function chooseNpcGoal(record,hour)
 	local target=points[rng:NextInteger(1,#points)] or def.pos
 	local wander=Vector3.new(rng:NextNumber(-7,7),0,rng:NextNumber(-7,7))
 	record.goal=target+wander+Vector3.new(0,4,0)
+	setNpcPath(record)
 	record.state=state
 	record.model:SetAttribute("DailyState",state)
 	record.model:SetAttribute("CurrentTask",state=="working" and def.role or (state=="resting" and "Descansando" or (state=="patrolling" and "Patrulhando" or "Convivendo")))
@@ -1019,6 +1051,7 @@ task.spawn(function()
 							if away.Magnitude<0.1 then away=Vector3.new(1,0,0) end
 							local intercept=threatRoot.Position+away.Unit*16
 							record.goal=Vector3.new(intercept.X,groundHeight(intercept.X,intercept.Z)+4,intercept.Z)
+							setNpcPath(record)
 							record.state="responding"
 							record.model:SetAttribute("DailyState","responding")
 							record.model:SetAttribute("CurrentTask","Respondendo a uma ameaça")
@@ -1027,6 +1060,7 @@ task.spawn(function()
 						else
 							local shelter=record.def.home
 							record.goal=shelter+Vector3.new(0,4,0)
+							setNpcPath(record)
 							record.state="seeking_shelter"
 							record.model:SetAttribute("DailyState","seeking_shelter")
 							record.model:SetAttribute("CurrentTask","Procurando abrigo")
@@ -1038,7 +1072,19 @@ task.spawn(function()
 				end
 				if now>=record.nextDecision then chooseNpcGoal(record,hour) end
 				local current=record.root.Position
-				local delta=record.goal-current
+				local target=record.goal
+				if record.pathWaypoints and record.pathIndex then
+					local waypoint=record.pathWaypoints[record.pathIndex]
+					if waypoint then
+						target=waypoint.Position+Vector3.new(0,4,0)
+						if (target-current).Magnitude<3 then
+							record.pathIndex+=1
+							waypoint=record.pathWaypoints[record.pathIndex]
+							target=waypoint and (waypoint.Position+Vector3.new(0,4,0)) or record.goal
+						end
+					end
+				end
+				local delta=target-current
 				local distance=delta.Magnitude
 				if distance>1.5 then
 					local step=math.min(distance,(record.def.walkSpeed or 3.2)*0.25)
@@ -1250,8 +1296,11 @@ end)
 -- Fragmentos de mapa espalhados em locais de exploração.
 local fragments = folder("FragmentosDoMapa")
 local fragmentPositions = {
-	Vector3.new(-220,28,-120),Vector3.new(210,28,245),Vector3.new(-350,28,75),
-	Vector3.new(250,28,-260),Vector3.new(0,28,-365)
+	Vector3.new(-220,groundHeight(-220,-120)+1,-120),
+	Vector3.new(210,groundHeight(210,245)+1,245),
+	Vector3.new(-350,groundHeight(-350,75)+1,75),
+	Vector3.new(250,groundHeight(250,-260)+1,-260),
+	Vector3.new(0,groundHeight(0,-365)+1,-365)
 }
 for i,pos in ipairs(fragmentPositions) do
 	local fragment = ball(fragments,"Fragmento "..i,pos+Vector3.new(0,2,0),Vector3.new(2.4,0.6,3.4),Color3.fromRGB(232,205,135),Enum.Material.Neon)
