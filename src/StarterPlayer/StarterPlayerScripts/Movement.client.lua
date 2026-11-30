@@ -1026,7 +1026,10 @@ RunService.PreSimulation:Connect(function()
                     end
                 end
 
-                local guardStartTime = targetCharacter:GetAttribute("CombatPoseStartTime") or serverNow
+                local guardStartTime = targetCharacter:GetAttribute("CombatPoseStartTime")
+                if not guardStartTime or guardStartTime <= 0 then
+                    guardStartTime = serverNow
+                end
                 local guardAlpha = smoothstep((serverNow - guardStartTime) / 1.5)
 
                 for jointName, guardTransform in pairs(COMBAT_GUARD_POSE) do
