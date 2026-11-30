@@ -776,10 +776,10 @@ local npcFolder = folder("Habitantes")
 local npcDefinitions = {
 	{name="Capita Mara",role="Capitã do Porto",pos=Vector3.new(0,groundHeight(0,350),350),coat=Color3.fromRGB(54,83,104),skin=Color3.fromRGB(224,181,145),hair=Color3.fromRGB(72,47,37),quest="Maré de Problemas",dialog="Os corsários da névoa estão rondando a costa. A vila precisa de ajuda.",action="Conversar",kind="captain"},
 	{name="Nilo",role="Cartógrafo",pos=Vector3.new(-72,groundHeight(-72,-52),-52),coat=Color3.fromRGB(76,119,121),skin=Color3.fromRGB(190,143,105),hair=Color3.fromRGB(49,54,50),quest="Pedaços do Mapa",dialog="Meu mapa se partiu durante a tempestade. Encontre os cinco fragmentos perdidos.",action="Conversar",kind="map"},
-	{name="Dona Bruma",role="Guardiã do Farol",pos=Vector3.new(500,groundHeight(500,-30),-30),coat=Color3.fromRGB(125,112,83),skin=Color3.fromRGB(211,177,145),hair=Color3.fromRGB(184,185,177),quest="Luz para os Navegantes",dialog="Três cristais da gruta podem reacender o farol. Traga-os até mim.",action="Conversar",kind="light"},
+	{name="Dona Bruma",role="Guardiã do Farol",pos=Vector3.new(550,groundHeight(550,10),10),coat=Color3.fromRGB(125,112,83),skin=Color3.fromRGB(211,177,145),hair=Color3.fromRGB(184,185,177),quest="Luz para os Navegantes",dialog="Três cristais da gruta podem reacender o farol. Traga-os até mim.",action="Conversar",kind="light"},
 	{name="Tav",role="Ferreiro",pos=Vector3.new(-82,groundHeight(-82,105),105),coat=Color3.fromRGB(93,87,78),skin=Color3.fromRGB(176,126,91),hair=Color3.fromRGB(54,48,42),dialog="O metal daqui guarda histórias. Um dia vou forjar algo digno de outro mundo.",action="Conversar",kind="smith"},
 	{name="Luma",role="Pescadora",pos=Vector3.new(83,groundHeight(83,-75),-75),coat=Color3.fromRGB(91,125,136),skin=Color3.fromRGB(224,183,145),hair=Color3.fromRGB(135,83,52),dialog="Dizem que há uma estrela caída no fundo da lagoa. Eu acredito.",action="Conversar",kind="fisher"},
-	{name="Vigia Orin",role="Sentinela das Ruínas",pos=Vector3.new(0,groundHeight(0,-315),-315),coat=Color3.fromRGB(84,99,87),skin=Color3.fromRGB(173,132,101),hair=Color3.fromRGB(63,57,47),dialog="As ruínas não são antigas. Elas são anteriores ao próprio mapa.",action="Conversar",kind="guard"}
+	{name="Vigia Orin",role="Sentinela das Ruínas",pos=Vector3.new(50,groundHeight(50,-315)+4.1,-315),coat=Color3.fromRGB(84,99,87),skin=Color3.fromRGB(173,132,101),hair=Color3.fromRGB(63,57,47),dialog="As ruínas não são antigas. Elas são anteriores ao próprio mapa.",action="Conversar",kind="guard"}
 }
 
 local function createVillager(def)
