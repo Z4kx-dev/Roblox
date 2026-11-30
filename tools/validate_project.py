@@ -42,12 +42,12 @@ hud = (ROOT / "src/StarterPlayer/StarterPlayerScripts/IslandHUD.client.lua").rea
 readme = (ROOT / "README.md").read_text(encoding="utf-8")
 
 fragment_block = re.search(
-    r"local fragmentPositions\\s*=\\s*{(.*?)\\n}",
+    r"local fragmentPositions\s*=\s*{(.*?)\n}",
     world,
     flags=re.DOTALL,
 )
 river_block = re.search(
-    r"local riverPoints\\s*=\\s*{(.*?)\\n}",
+    r"local riverPoints\s*=\s*{(.*?)\n}",
     world,
     flags=re.DOTALL,
 )
