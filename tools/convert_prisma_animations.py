@@ -194,7 +194,7 @@ def main():
             if any(channels):
                 joints.setdefault(joint_name, {})[property_key] = channels
 
-        curve_count = sum(len(properties) for properties in joints.values())
+        curve_count = sum(len(channels) for properties in joints.values() for channels in properties.values())
         key_count = sum(len(channel) for properties in joints.values()
                         for channels in properties.values() for channel in channels)
         if len(joints) < 12 or curve_count < 60 or key_count < 100:
