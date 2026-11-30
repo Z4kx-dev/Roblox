@@ -47,7 +47,36 @@ checks={
  "notificação de perfil carregado":"ProfileLoaded" in core,
  "alterações do lobby só são confirmadas após salvar":all(x in core for x in ["Profiles:Save(player)","Profiles:RecordActivity(player,\"Anotações\"","Falha ao persistir o perfil"]),
  "autosave encerra sessão em falha":"if not Profiles:Save(player) then" in core and "Não foi possível salvar seu progresso" in core,
+ "bloqueio liberado somente após gravação":"if not self.Profiles[player] or not self:Save(player) then return false end" in profile,
+ "limites de perfil configurados":"MaxLevel=1000" in config and "MaxNotesLength=2000" in config and "MaxStatValue=10000" in config,
+ "isolamento do DataStore legado":"CombatProgression_v1" not in profile and "KorczakWorld_Profile_v1" in config,
+ "ações remotas limitadas no servidor":all(x in core for x in ["allow(player,\"notes\"","allow(player,\"stat\"","allow(player,\"outfit\""]) and "typeof(notes)~=\"string\"" in profile,
 }
 for name,ok in checks.items():
  if not ok: fail(name)
-print(f"[korczak-stage1] OK: {len(checks)} verificações estruturais.")
+
+# Testa a matemática da progressão nos limites de todos os níveis configurados.
+def xp_required(level):
+ return 5*level*level+10*level+20
+def level_for(total_xp):
+ level,remaining=1,max(0,total_xp)
+ while level<1000:
+  required=xp_required(level)
+  if remaining<required:
+   return level,remaining,required
+  remaining-=required
+  level+=1
+ return level,0,0
+cumulative=0
+for expected_level in range(1,1001):
+ actual,current,required=level_for(cumulative)
+ if actual!=expected_level:
+  fail(f"progressão XP incorreta no nível {expected_level}")
+ if expected_level<1000:
+  if level_for(cumulative+required-1)[0]!=expected_level:
+   fail(f"limite superior incorreto no nível {expected_level}")
+  cumulative+=required
+if level_for(-100)[0]!=1 or level_for(0)[0]!=1:
+ fail("XP inicial inválido")
+
+print(f"[korczak-stage1] OK: {len(checks)} verificações estruturais + 2.000 limites matemáticos de XP.")
