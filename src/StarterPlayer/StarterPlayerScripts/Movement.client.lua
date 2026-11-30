@@ -987,8 +987,9 @@ local SOURCE_JOINT_FOR_MOTOR = {
 
 local function getAttackDelta(clip, motorName, time)
     if motorName == "Root" then
-        return getSourceDelta(clip, "ModelRoot", time)
-            * getSourceDelta(clip, "Root", time)
+        -- Only the skeletal Root/LowerTorso bones map to Motor6D.
+        -- The Prisma scene object's transform is not a Roblox body joint.
+        return getSourceDelta(clip, "Root", time)
             * getSourceDelta(clip, "LowerTorso", time)
     end
 
