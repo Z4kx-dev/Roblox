@@ -45,3 +45,5 @@ Nunca coloque a chave de API diretamente nos arquivos do projeto.
 - The punch motion is currently procedural; the FBX files in the repository are source assets and are not yet imported Roblox animation assets.
 
 Combat combo timing updated: one activation plays punch 1 (0.30s), punch 2 (0.30s), then returns to guard (0.40s). [publish]
+
+Combat controls: each click triggers one punch. First click = punch 1 (1.00s); second click = punch 2 (1.00s). While the Combat tool is equipped, combat poses replace locomotion poses. During a punch, the guard layer is suspended and the full-body punch pose takes control, then guard resumes at the end. [publish]
