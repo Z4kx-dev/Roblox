@@ -31,11 +31,13 @@ checks={
  "perfil com XP, atributos e notas":"totalXP" in profile and "statPoints" in profile and "function Service:UpdateNotes" in profile,
  "distribuição de atributos no servidor":"function Service:AllocateStat" in profile and "allocateStat.OnServerEvent" in core,
  "avatar R15 imobilizado":"CharacterAutoLoads=false" in core and "root.Anchored=true" in core and "CharacterRigType" in core,
+ "pedestal cilíndrico orientado corretamente":"CFrame.Angles(0,0,math.rad(90))" in core and "AvatarPedestal" in core,
  "roupas persistentes":"function Service:ApplyOutfit" in profile and "shirtAssetId" in profile and "pantsAssetId" in profile,
  "cinco áreas do lobby":all(x in client for x in ["Personagem","Inventário","Anotações","Objetivos","Missões"]),
  "câmera de apresentação":"CameraType.Scriptable" in client and "RenderStepped" in client,
  "layout responsivo":"ViewportSize" in client and "local function layout()" in client,
  "remotes de perfil":all(x in core for x in ["LobbyGetProfile","LobbySaveNotes","LobbyAllocateStat","LobbyApplyOutfit"]),
+ "notificação de perfil carregado":"ProfileLoaded" in core,
 }
 for name,ok in checks.items():
  if not ok: fail(name)
