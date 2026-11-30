@@ -118,7 +118,7 @@ local function saveProgression(player)
 	local ok, err = pcall(function()
 		progressionStore:UpdateAsync("u_" .. player.UserId, function(previous)
 			previous = typeof(previous) == "table" and previous or {}
-			previous.totalXP = totalXP
+			previous.totalXP = math.max(tonumber(previous.totalXP) or 0, totalXP)
 			previous.updatedAt = os.time()
 			return previous
 		end)
