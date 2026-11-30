@@ -92,8 +92,32 @@ local function refreshProgressionAttributes(player, totalXP)
 	return level
 end
 
+-- Perfil persistente: XP, economia, missões, exploração, reputação e relações.
+local PERSISTED_EXACT = {
+	Gold = true,
+	IslandDiscoveries = true,
+	IslandHerbs = true,
+	IslandSalvage = true,
+}
+local PERSISTED_PREFIXES = {
+	"IslandQuest_",
+	"IslandContract_",
+	"IslandClaim_",
+	"IslandRegion_",
+	"FactionRep_",
+	"NPCRelation_",
+}
+local function isPersistedAttribute(name)
+	if PERSISTED_EXACT[name] then return true end
+	for _, prefix in ipairs(PERSISTED_PREFIXES) do
+		if string.sub(name, 1, #prefix) == prefix then return true end
+	end
+	return false
+end
+
 local function loadProgression(player)
 	player:SetAttribute("ProgressionLoaded", false)
+	player:SetAttribute("ProfileReady", false)
 	local totalXP = 0
 	local success, data
 	for attempt = 1, 3 do
@@ -106,12 +130,29 @@ local function loadProgression(player)
 	if success then
 		if typeof(data) == "table" then
 			totalXP = math.max(0, math.floor(tonumber(data.totalXP) or 0))
+			local savedAttributes = typeof(data.attributes) == "table" and data.attributes or {}
+			for name, value in pairs(savedAttributes) do
+				if typeof(name) == "string" and #name <= 100 and isPersistedAttribute(name) then
+					local valueType = typeof(value)
+					if valueType == "boolean" or valueType == "string" then
+						if valueType ~= "string" or #value <= 1000 then
+							player:SetAttribute(name, value)
+						end
+					elseif valueType == "number" and value == value and math.abs(value) < 1000000000000 then
+						player:SetAttribute(name, value)
+					end
+				end
+			end
 		end
+		refreshProgressionAttributes(player, totalXP)
 		player:SetAttribute("ProgressionLoaded", true)
 	else
+		refreshProgressionAttributes(player, totalXP)
 		warn("[Progressao] Nao foi possivel carregar os dados de " .. player.UserId .. ": " .. tostring(data))
 	end
-	refreshProgressionAttributes(player, totalXP)
+	-- A falha temporaria de DataStore nao bloqueia o jogo; apenas impede salvar
+	-- sobre um perfil que nao foi carregado com seguranca.
+	player:SetAttribute("ProfileReady", true)
 end
 
 local function saveProgression(player)
@@ -119,16 +160,34 @@ local function saveProgression(player)
 		return
 	end
 	local totalXP = math.max(0, math.floor(player:GetAttribute("TotalExperience") or 0))
+	local snapshot = {}
+	for name, value in pairs(player:GetAttributes()) do
+		if isPersistedAttribute(name) then
+			local valueType = typeof(value)
+			if valueType == "boolean" then
+				snapshot[name] = value
+			elseif valueType == "number" and value == value and math.abs(value) < 1000000000000 then
+				snapshot[name] = name == "Gold" and math.max(0, math.floor(value)) or value
+			elseif valueType == "string" and #value <= 1000 then
+				snapshot[name] = value
+			end
+		end
+	end
 	local ok, err = pcall(function()
 		progressionStore:UpdateAsync("u_" .. player.UserId, function(previous)
 			previous = typeof(previous) == "table" and previous or {}
 			previous.totalXP = math.max(tonumber(previous.totalXP) or 0, totalXP)
+			local attributes = typeof(previous.attributes) == "table" and previous.attributes or {}
+			for name, value in pairs(snapshot) do
+				attributes[name] = value
+			end
+			previous.attributes = attributes
 			previous.updatedAt = os.time()
 			return previous
 		end)
 	end)
 	if not ok then
-		warn("[Progressao] Falha ao salvar dados de " .. player.UserId .. ": " .. tostring(err))
+		warn("[Perfil] Falha ao salvar dados de " .. player.UserId .. ": " .. tostring(err))
 	end
 end
 
@@ -448,6 +507,7 @@ attackEvent.OnServerEvent:Connect(function(player)
 	if not character or character:GetAttribute("CombatPoseActive") ~= true then
 		return
 	end
+	if player:GetAttribute("ProfileReady") ~= true then return end
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local equippedAt = character:GetAttribute("CombatPoseStartTime") or 0
 	if not humanoid or humanoid.Health <= 0 or not hasCombatEquipped(character) then
@@ -650,6 +710,7 @@ local function setupPlayer(player)
 	initializedPlayers[player] = true
 
 	player:SetAttribute("LifeState", "ALIVE")
+	player:SetAttribute("ProfileReady", false)
 	player:SetAttribute("MaxHealth", MAX_CHARACTER_HEALTH)
 	player:SetAttribute("Health", MAX_CHARACTER_HEALTH)
 	player:SetAttribute("DiedAt", 0)
