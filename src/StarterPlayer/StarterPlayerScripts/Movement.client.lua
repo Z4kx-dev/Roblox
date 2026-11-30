@@ -15,7 +15,7 @@ local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
 
 local player = Players.LocalPlayer
-local PrismaAnimationData = require(script.Parent:WaitForChild("CombatAnimationData"))
+local PrismaAnimationData = require(script.Parent:WaitForChild("PrismaAnimationData"))
 
 local function isAnimatableJoint(item)
     return item:IsA("Motor6D") or item:IsA("AnimationConstraint")
@@ -934,7 +934,7 @@ local function renderCombatCharacter(targetCharacter, serverNow)
     end
 
     local joints = getCombatJoints(targetCharacter)
-    local entryClip = CombatAnimationData.combate
+    local entryClip = PrismaAnimationData.combate
     local entryStartTime = targetCharacter:GetAttribute("CombatPoseStartTime") or serverNow
     if entryStartTime <= 0 then
         entryStartTime = serverNow
@@ -945,9 +945,9 @@ local function renderCombatCharacter(targetCharacter, serverNow)
     local attackElapsed = 0
     if targetCharacter:GetAttribute("CombatAttackActive") == true then
         local attackIndex = targetCharacter:GetAttribute("CombatAttackIndex") or 1
-        attackClip = attackIndex == 1 and CombatAnimationData.jab
-            or attackIndex == 2 and CombatAnimationData.direto
-            or CombatAnimationData.chute
+        attackClip = attackIndex == 1 and PrismaAnimationData.jab
+            or attackIndex == 2 and PrismaAnimationData.direto
+            or PrismaAnimationData.chute
         local startTime = targetCharacter:GetAttribute("CombatAttackStartTime") or 0
         if startTime > 0 then
             attackElapsed = math.max(0, serverNow - startTime)
