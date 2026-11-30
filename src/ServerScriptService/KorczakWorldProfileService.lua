@@ -6,7 +6,7 @@ local ReplicatedStorage=game:GetService("ReplicatedStorage")
 local Config=require(ReplicatedStorage:WaitForChild("KorczakConfig"))
 local Store=DataStoreService:GetDataStore(Config.WorldDataStore)
 local OWNER=game.JobId~="" and game.JobId or HttpService:GenerateGUID(false)
-local Service={Profiles=setmetatable({}, {__mode="k"})}
+local Service={Profiles=setmetatable({}, {__mode="k"}),Saving=setmetatable({}, {__mode="k"})}
 
 local function integer(value,min,max,default)
  local n=tonumber(value)
@@ -85,6 +85,16 @@ local function cloneRecords(records)
  for _,entry in ipairs(records or {}) do table.insert(result,table.clone(entry)) end
  return result
 end
+local function validPositiveInteger(value,maximum)
+ local n=tonumber(value)
+ if not n or n~=n or n==math.huge or n==-math.huge or n<1 or n>maximum or n%1~=0 then return nil end
+ return n
+end
+local function validAssetId(value)
+ local n=tonumber(value)
+ if not n or n~=n or n==math.huge or n==-math.huge or n<0 or n>2147483647 or n%1~=0 then return nil end
+ return n
+end
 local function defaults()
  local stats={}
  for _,def in ipairs(Config.StatDefinitions) do stats[def.key]=1 end
@@ -99,13 +109,20 @@ local function normalize(data,userId)
   end
  end
  local notes=typeof(data.notes)=="string" and string.sub(data.notes,1,Config.MaxNotesLength) or ""
+ local inventory=sanitizeInventory(data.inventory)
+ local equipment=sanitizeEquipment(data.equipment)
+ for slot,itemId in pairs(equipment) do
+  local exists=false
+  for _,item in ipairs(inventory) do if item.itemId==itemId then exists=true break end end
+  if not exists then equipment[slot]=nil end
+ end
  return {
   schemaVersion=Config.ProfileSchemaVersion,worldId=Config.GameId,userId=userId,
   totalXP=integer(data.totalXP,0,9007199254740000,0),
   statPoints=integer(data.statPoints,0,1000000,0),stats=stats,notes=notes,
   shirtAssetId=integer(data.shirtAssetId,0,2147483647,0),
   pantsAssetId=integer(data.pantsAssetId,0,2147483647,0),
-  inventory=sanitizeInventory(data.inventory),equipment=sanitizeEquipment(data.equipment),
+  inventory=inventory,equipment=equipment,
   objectives=sanitizeProgressList(data.objectives),missions=sanitizeProgressList(data.missions),
   history=sanitizeHistory(data.history),
   createdAt=integer(data.createdAt,0,9007199254740000,os.time()),
@@ -177,9 +194,12 @@ function Service:Load(player)
  return true
 end
 function Service:Save(player)
+ while self.Saving[player] do task.wait(.05) end
  local p=self.Profiles[player]
  if not p then return false end
+ self.Saving[player]=true
  local s=normalize(p,player.UserId)
+ local saved=false
  for attempt=1,3 do
   local ok,result=pcall(function()
    return Store:UpdateAsync("u_"..player.UserId,function(previous)
@@ -195,10 +215,14 @@ function Service:Save(player)
     return previous
    end)
   end)
-  if ok and typeof(result)=="table" and typeof(result.sessionLock)=="table" and result.sessionLock.jobId==OWNER then return true end
+  if ok and typeof(result)=="table" and typeof(result.sessionLock)=="table" and result.sessionLock.jobId==OWNER then
+   saved=true
+   break
+  end
   task.wait(attempt*1.5)
  end
- return false
+ self.Saving[player]=nil
+ return saved
 end
 function Service:Renew(player)
  if not self.Profiles[player] then return false end
@@ -248,8 +272,8 @@ function Service:AllocateStat(player,key)
 end
 function Service:AddExperience(player,amount)
  local p=self.Profiles[player]
- amount=integer(amount,1,1000000000,0)
- if not p or amount<=0 then return false end
+ amount=validPositiveInteger(amount,1000000000)
+ if not p or not amount then return false end
  local oldLevel=levelFor(p.totalXP)
  p.totalXP+=amount
  local newLevel=levelFor(p.totalXP)
@@ -274,7 +298,8 @@ end
 function Service:AddItem(player,item)
  local p=self.Profiles[player]
  if not p or typeof(item)~="table" or typeof(item.itemId)~="string" or #item.itemId<1 or #item.itemId>80 then return false end
- local quantity=integer(item.quantity,1,9999,1)
+ local quantity=validPositiveInteger(item.quantity or 1,9999)
+ if not quantity then return false end
  for _,existing in ipairs(p.inventory) do
   if existing.itemId==item.itemId then
    existing.quantity=math.min(9999,existing.quantity+quantity)
@@ -291,12 +316,16 @@ end
 function Service:RemoveItem(player,itemId,quantity)
  local p=self.Profiles[player]
  if not p or typeof(itemId)~="string" then return false end
- quantity=integer(quantity,1,9999,1)
+ quantity=validPositiveInteger(quantity or 1,9999)
+ if not quantity then return false end
  for index,item in ipairs(p.inventory) do
   if item.itemId==itemId then
    if item.quantity<quantity then return false end
    item.quantity-=quantity
-   if item.quantity<=0 then table.remove(p.inventory,index) end
+   if item.quantity<=0 then
+    table.remove(p.inventory,index)
+    for slot,equippedId in pairs(p.equipment) do if equippedId==itemId then p.equipment[slot]=nil end end
+   end
    self:RecordActivity(player,"Inventário","Removeu "..item.name.." x"..quantity)
    return true
   end
@@ -346,8 +375,8 @@ end
 function Service:ApplyOutfit(player,shirtId,pantsId)
  local p=self.Profiles[player]
  if not p then return false,"Perfil indisponível." end
- shirtId=integer(shirtId,0,2147483647,-1); pantsId=integer(pantsId,0,2147483647,-1)
- if shirtId<0 or pantsId<0 then return false,"IDs numéricos inválidos." end
+ shirtId=validAssetId(shirtId); pantsId=validAssetId(pantsId)
+ if shirtId==nil or pantsId==nil then return false,"IDs numéricos inteiros não negativos são obrigatórios." end
  local character=player.Character
  local humanoid=character and character:FindFirstChildOfClass("Humanoid")
  if not humanoid then return false,"Personagem indisponível." end
