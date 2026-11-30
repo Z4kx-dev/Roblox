@@ -488,8 +488,7 @@ local function addCommonBody(pose, torsoX, torsoZ, headX, rootY)
 end
 
 -- DASH ANIMATION: imported from Dash.prisma -------------------------------
--- The source clip is sampled at its original keyframe times and Hermite
--- tangents. The impulse duration remains separate from the 1-second animation.
+-- The complete authored clip is retimed to exactly match the movement burst.
 
 local DASH_SOURCE_FOR_MOTOR = {
     Root = "Root",
@@ -953,7 +952,7 @@ local function getAttackDelta(clip, motorName, time)
 end
 
 local function renderCombatCharacter(targetCharacter, serverNow)
-    local dashDuration = PrismaAnimationData.dash.duration
+    local dashDuration = DASH_DURATION
     local dashStart = targetCharacter:GetAttribute("DashAnimationStartTime") or 0
     local dashElapsed = serverNow - dashStart
     local direction = targetCharacter:GetAttribute("DashAnimationDirection")
