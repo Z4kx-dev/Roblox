@@ -494,7 +494,7 @@ local function buildBuilding(cfg)
 		for i=1,3 do block(model,"Barra de metal",Vector3.new(cx-width*0.25+i*3,y+3.6,cz+depth*0.25),Vector3.new(5,0.55,0.8),Color3.fromRGB(120,127,128),Enum.Material.Metal) end
 	elseif cfg.kind=="cartographer" then
 		addTable(model,Vector3.new(cx,y+0.5,cz+depth*0.08),wood)
-		block(model,"Mapa aberto",Vector3.new(cx,y+3.7,cz+depth*0.08),Vector3.new(6,0.18,4),Color3.fromRGB(207,185,137),Enum.Material.Paper)
+		block(model,"Mapa aberto",Vector3.new(cx,y+3.7,cz+depth*0.08),Vector3.new(6,0.18,4),Color3.fromRGB(207,185,137),Enum.Material.Fabric)
 		for i=1,3 do block(model,"Estante de mapas",Vector3.new(cx-width*0.36+(i-1)*5,y+height*0.43,cz-depth*0.4),Vector3.new(4,7,2),wood,Enum.Material.WoodPlanks) end
 		for i=1,4 do cylinder(model,"Rolo de pergaminho",Vector3.new(cx-width*0.3+i*3,y+4.3,cz+depth*0.1),0.8,4,Color3.fromRGB(216,197,153),Enum.Material.Fabric) end
 	elseif cfg.kind=="fisher" then
@@ -506,7 +506,7 @@ local function buildBuilding(cfg)
 		block(model,"Rede pendurada",Vector3.new(cx,y+height*0.62,cz+depth*0.43),Vector3.new(width*0.55,4,0.3),Color3.fromRGB(175,157,119),Enum.Material.Fabric)
 	elseif cfg.kind=="warehouse" or cfg.kind=="barn" then
 		for i=1,6 do addCrate(model,Vector3.new(cx-width*0.34+(i%3)*width*0.3,y+0.5,cz-depth*0.22+math.floor((i-1)/3)*7),i%2==0 and 0.85 or 1) end
-		block(model,"Prateleira de estoque",Vector3.new(cx,y+height*0.48,cz-depth*0.4),width*0.7 and Vector3.new(width*0.72,1,2) or Vector3.new(12,1,2),wood,Enum.Material.Wood)
+		block(model,"Prateleira de estoque",Vector3.new(cx,y+height*0.48,cz-depth*0.4),Vector3.new(width*0.72,1,2),wood,Enum.Material.Wood)
 	elseif cfg.kind=="dojo" then
 		block(model,"Tatame principal",Vector3.new(cx,y+0.55,cz),Vector3.new(width*0.72,0.25,depth*0.65),Color3.fromRGB(164,145,105),Enum.Material.Fabric)
 		for i=1,3 do block(model,"Arma de treino",Vector3.new(cx-width*0.35+i*5,y+3,cz-depth*0.38),Vector3.new(0.6,0.6,9),Color3.fromRGB(126,86,52),Enum.Material.Wood) end
@@ -602,17 +602,17 @@ end
 -- Cais ampliado, com píer principal, fingers, defensas, amarração e guindaste.
 local dock=folder("Porto e Cais",architecture)
 local dockY=10
-for i=0,17 do
-	block(dock,"Tablado do cais",Vector3.new(0,dockY+17,390+i*15),Vector3.new(38,2,14.5),Color3.fromRGB(126,88,57),Enum.Material.WoodPlanks)
+for i=0,23 do
+	block(dock,"Tablado do cais",Vector3.new(0,dockY+17,480+i*12),Vector3.new(38,2,11.5),Color3.fromRGB(126,88,57),Enum.Material.WoodPlanks)
 end
 for x=-17,17,17 do
-	for z=400,650,25 do
+	for z=490,750,25 do
 		cylinder(dock,"Estaca de sustentação",Vector3.new(x,dockY+1,z),2.7,34,Color3.fromRGB(83,61,45),Enum.Material.Wood)
 		block(dock,"Cabeça da estaca",Vector3.new(x,dockY+35,z),Vector3.new(3.5,1.4,3.5),Color3.fromRGB(143,103,69),Enum.Material.Wood)
 	end
 end
 for _,side in ipairs({-1,1}) do
-	for z=410,640,28 do
+	for z=500,740,28 do
 		block(dock,"Mourão de amarração",Vector3.new(side*19,dockY+23,z),Vector3.new(2.6,8,2.6),Color3.fromRGB(93,65,45),Enum.Material.Wood)
 		cylinder(dock,"Cabeço de amarração",Vector3.new(side*19,dockY+27,z),3.2,1.5,Color3.fromRGB(178,143,95),Enum.Material.Wood)
 	end
@@ -622,8 +622,8 @@ for _,z0 in ipairs({455,535,615}) do
 		for j=0,4 do block(dock,"Passarela lateral",Vector3.new(x*(20+j*5),dockY+17,z0+j*9),Vector3.new(9,1.8,8.5),Color3.fromRGB(132,94,61),Enum.Material.WoodPlanks) end
 	end
 end
-beamBetween(dock,"Cabo de amarração",Vector3.new(-19,dockY+28,415),Vector3.new(-19,dockY+28,635),0.45,Color3.fromRGB(194,177,135),Enum.Material.Fabric)
-beamBetween(dock,"Cabo de amarração",Vector3.new(19,dockY+28,415),Vector3.new(19,dockY+28,635),0.45,Color3.fromRGB(194,177,135),Enum.Material.Fabric)
+beamBetween(dock,"Cabo de amarração",Vector3.new(-19,dockY+28,500),Vector3.new(-19,dockY+28,735),0.45,Color3.fromRGB(194,177,135),Enum.Material.Fabric)
+beamBetween(dock,"Cabo de amarração",Vector3.new(19,dockY+28,500),Vector3.new(19,dockY+28,735),0.45,Color3.fromRGB(194,177,135),Enum.Material.Fabric)
 block(dock,"Guindaste vertical",Vector3.new(-31,dockY+40,455),Vector3.new(3.5,30,3.5),Color3.fromRGB(95,66,45),Enum.Material.Wood)
 beamBetween(dock,"Braço do guindaste",Vector3.new(-31,dockY+55,455),Vector3.new(0,dockY+55,455),2.8,Color3.fromRGB(95,66,45),Enum.Material.Wood)
 beamBetween(dock,"Corda do guindaste",Vector3.new(0,dockY+54,455),Vector3.new(0,dockY+35,455),0.35,Color3.fromRGB(198,178,136),Enum.Material.Fabric)
@@ -774,12 +774,12 @@ sign(Vector3.new(-75,groundBase(-75,-455),-455),"FAZENDA","Campo Alto")
 -- NPCs da ilha: personagens originais, com identidade visual e conversa contextual.
 local npcFolder = folder("Habitantes")
 local npcDefinitions = {
-	{name="Capita Mara",role="Capitã do Porto",pos=Vector3.new(0,groundBase(0,350)+3,350),coat=Color3.fromRGB(54,83,104),skin=Color3.fromRGB(224,181,145),hair=Color3.fromRGB(72,47,37),quest="Maré de Problemas",dialog="Os corsários da névoa estão rondando a costa. A vila precisa de ajuda.",action="Conversar",kind="captain"},
-	{name="Nilo",role="Cartógrafo",pos=Vector3.new(-72,groundBase(-72,-52)+3,-52),coat=Color3.fromRGB(76,119,121),skin=Color3.fromRGB(190,143,105),hair=Color3.fromRGB(49,54,50),quest="Pedaços do Mapa",dialog="Meu mapa se partiu durante a tempestade. Encontre os cinco fragmentos perdidos.",action="Conversar",kind="map"},
-	{name="Dona Bruma",role="Guardiã do Farol",pos=Vector3.new(500,groundBase(500,-30)+3,-30),coat=Color3.fromRGB(125,112,83),skin=Color3.fromRGB(211,177,145),hair=Color3.fromRGB(184,185,177),quest="Luz para os Navegantes",dialog="Três cristais da gruta podem reacender o farol. Traga-os até mim.",action="Conversar",kind="light"},
-	{name="Tav",role="Ferreiro",pos=Vector3.new(-82,groundBase(-82,105)+3,105),coat=Color3.fromRGB(93,87,78),skin=Color3.fromRGB(176,126,91),hair=Color3.fromRGB(54,48,42),dialog="O metal daqui guarda histórias. Um dia vou forjar algo digno de outro mundo.",action="Conversar",kind="smith"},
-	{name="Luma",role="Pescadora",pos=Vector3.new(83,groundBase(83,-75)+3,-75),coat=Color3.fromRGB(91,125,136),skin=Color3.fromRGB(224,183,145),hair=Color3.fromRGB(135,83,52),dialog="Dizem que há uma estrela caída no fundo da lagoa. Eu acredito.",action="Conversar",kind="fisher"},
-	{name="Vigia Orin",role="Sentinela das Ruínas",pos=Vector3.new(0,groundBase(0,-315)+3,-315),coat=Color3.fromRGB(84,99,87),skin=Color3.fromRGB(173,132,101),hair=Color3.fromRGB(63,57,47),dialog="As ruínas não são antigas. Elas são anteriores ao próprio mapa.",action="Conversar",kind="guard"}
+	{name="Capita Mara",role="Capitã do Porto",pos=Vector3.new(0,groundHeight(0,350),350),coat=Color3.fromRGB(54,83,104),skin=Color3.fromRGB(224,181,145),hair=Color3.fromRGB(72,47,37),quest="Maré de Problemas",dialog="Os corsários da névoa estão rondando a costa. A vila precisa de ajuda.",action="Conversar",kind="captain"},
+	{name="Nilo",role="Cartógrafo",pos=Vector3.new(-72,groundHeight(-72,-52),-52),coat=Color3.fromRGB(76,119,121),skin=Color3.fromRGB(190,143,105),hair=Color3.fromRGB(49,54,50),quest="Pedaços do Mapa",dialog="Meu mapa se partiu durante a tempestade. Encontre os cinco fragmentos perdidos.",action="Conversar",kind="map"},
+	{name="Dona Bruma",role="Guardiã do Farol",pos=Vector3.new(500,groundHeight(500,-30),-30),coat=Color3.fromRGB(125,112,83),skin=Color3.fromRGB(211,177,145),hair=Color3.fromRGB(184,185,177),quest="Luz para os Navegantes",dialog="Três cristais da gruta podem reacender o farol. Traga-os até mim.",action="Conversar",kind="light"},
+	{name="Tav",role="Ferreiro",pos=Vector3.new(-82,groundHeight(-82,105),105),coat=Color3.fromRGB(93,87,78),skin=Color3.fromRGB(176,126,91),hair=Color3.fromRGB(54,48,42),dialog="O metal daqui guarda histórias. Um dia vou forjar algo digno de outro mundo.",action="Conversar",kind="smith"},
+	{name="Luma",role="Pescadora",pos=Vector3.new(83,groundHeight(83,-75),-75),coat=Color3.fromRGB(91,125,136),skin=Color3.fromRGB(224,183,145),hair=Color3.fromRGB(135,83,52),dialog="Dizem que há uma estrela caída no fundo da lagoa. Eu acredito.",action="Conversar",kind="fisher"},
+	{name="Vigia Orin",role="Sentinela das Ruínas",pos=Vector3.new(0,groundHeight(0,-315),-315),coat=Color3.fromRGB(84,99,87),skin=Color3.fromRGB(173,132,101),hair=Color3.fromRGB(63,57,47),dialog="As ruínas não são antigas. Elas são anteriores ao próprio mapa.",action="Conversar",kind="guard"}
 }
 
 local function createVillager(def)
