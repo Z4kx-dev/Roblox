@@ -639,7 +639,11 @@ local function findTargetMotor(targetCharacter, motorName)
 end
 
 local function dashPose(direction, phase, targetCharacter)
-    local clip = PrismaAnimationData.dash
+    local lateral = math.abs(direction.X) > math.abs(direction.Z)
+    local mirrorLeft = lateral and direction.X < 0
+    local clip = lateral and PrismaAnimationData.dashlado
+        or direction.Z > 0.35 and PrismaAnimationData.dashtras
+        or PrismaAnimationData.dash
     local time = math.clamp(phase, 0, 1) * clip.duration
     local pose = makePose()
 
@@ -662,6 +666,30 @@ local function dashPose(direction, phase, targetCharacter)
         if motor then
             pose[motor] = delta
         end
+    end
+
+    if mirrorLeft then
+        local mirrored = {}
+        for motor, transform in pairs(pose) do
+            local name = motor.Name
+            local oppositeName = name:gsub("Left", "__SIDE__"):gsub("Right", "Left"):gsub("__SIDE__", "Right")
+            local oppositeMotor = findTargetMotor(targetCharacter, oppositeName)
+            if not oppositeMotor and targetCharacter == character then
+                oppositeMotor = findMotor(oppositeName)
+            end
+            local p = transform.Position
+            local right = transform.RightVector
+            local up = transform.UpVector
+            local back = transform.ZVector
+            local reflected = CFrame.fromMatrix(
+                Vector3.new(-p.X, p.Y, p.Z),
+                Vector3.new(right.X, -right.Y, -right.Z),
+                Vector3.new(-up.X, up.Y, up.Z),
+                Vector3.new(-back.X, back.Y, back.Z)
+            )
+            mirrored[oppositeMotor or motor] = reflected
+        end
+        pose = mirrored
     end
 
     -- Reorient the imported body motion to match the exact local dash vector,
@@ -815,6 +843,23 @@ RunService.PreSimulation:Connect(function(deltaTime)
         applyPose(jumpPose(rootPart.AssemblyLinearVelocity.Y, now - (landedAt or now)), 1)
     elseif now - landedAt < LANDING_TIME then
         applyPose(landingPose(now - landedAt), 1)
+    elseif moving and sprinting and PrismaAnimationData.corrida then
+        local clip = PrismaAnimationData.corrida
+        local clipTime = now % clip.duration
+        local runPose = {}
+        for motorName, sourceName in pairs(DASH_SOURCE_FOR_MOTOR) do
+            local delta = motorName == "Root"
+                and prismaJointDelta(clip, "Root", clipTime) * prismaJointDelta(clip, "LowerTorso", clipTime)
+                or prismaJointDelta(clip, sourceName, clipTime)
+            local motor = findMotor(motorName, motorName == "Root" and "RootJoint" or motorName)
+            if motor then runPose[motor] = delta end
+        end
+        for _, motor in ipairs(character:GetDescendants()) do
+            if motor:IsA("Motor6D") then motor.Transform = CFrame.identity end
+        end
+        for motor, transform in pairs(runPose) do
+            if motor.Parent then motor.Transform = transform end
+        end
     elseif moving then
         applyPose(locomotionPose(humanoid.WalkSpeed, now), 1)
     end
@@ -992,6 +1037,22 @@ local function getAttackDelta(clip, motorName, time)
     return getSourceDelta(clip, sourceName, time)
 end
 
+local function buildImportedPose(clip, time, targetCharacter)
+    local pose = {}
+    for motorName in pairs(SOURCE_JOINT_FOR_MOTOR) do
+        local motor = findTargetMotor(targetCharacter, motorName)
+        if motor then
+            pose[motor] = getAttackDelta(clip, motorName, time)
+        end
+    end
+    local rootMotor = findTargetMotor(targetCharacter, "Root")
+        or findTargetMotor(targetCharacter, "RootJoint")
+    if rootMotor then
+        pose[rootMotor] = getAttackDelta(clip, "Root", time)
+    end
+    return pose
+end
+
 local function renderCombatCharacter(targetCharacter, serverNow)
     local dashDuration = DASH_DURATION
     local dashStart = targetCharacter:GetAttribute("DashAnimationStartTime") or 0
@@ -1082,6 +1143,16 @@ local function renderCombatCharacter(targetCharacter, serverNow)
         end
     end
 
+    local movementClip
+    local targetHumanoid = targetCharacter:FindFirstChildOfClass("Humanoid")
+    local targetMoving = targetHumanoid and targetHumanoid.MoveDirection.Magnitude > 0.08
+    if targetMoving and targetCharacter:GetAttribute("CombatBlocking") ~= true and not attackClip then
+        local isCombatRunning = targetHumanoid.WalkSpeed >= 20
+        movementClip = isCombatRunning and PrismaAnimationData.corrercombate
+            or PrismaAnimationData.andarcombate
+    end
+    local movementElapsed = movementClip and (serverNow % movementClip.duration) or 0
+
     local blockAlpha = 0
     if targetCharacter:GetAttribute("CombatBlocking") == true then
         local blockStart = targetCharacter:GetAttribute("CombatBlockStartTime") or serverNow
@@ -1103,6 +1174,8 @@ local function renderCombatCharacter(targetCharacter, serverNow)
                 -- Keep the original 0.30s strike duration, but temper the
                 -- pose travel to make the punches and kick less abrupt.
                 joint.Transform = combatPose * CFrame.identity:Lerp(attackTransform, 0.82)
+            elseif movementClip then
+                joint.Transform = combatPose * getAttackDelta(movementClip, jointName, movementElapsed)
             else
                 joint.Transform = combatPose
             end
