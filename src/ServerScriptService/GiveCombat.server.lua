@@ -40,6 +40,7 @@ local function setupCharacter(character)
     character:SetAttribute("CombatAttackIndex", 1)
     character:SetAttribute("CombatAttackStartTime", 0)
     character:SetAttribute("CombatAttackDuration", ATTACK_DURATIONS[1])
+    character:SetAttribute("CombatPoseStartTime", 0)
 
     if humanoid.RigType ~= Enum.HumanoidRigType.R15 then
         character:SetAttribute("CombatPoseStatus", "RIG_NOT_R15")
@@ -52,12 +53,18 @@ local function setupCharacter(character)
     local function updateEquippedState()
         local tool = character:FindFirstChild(TOOL_NAME)
         local equipped = tool ~= nil and tool:IsA("Tool")
+        local wasEquipped = character:GetAttribute("CombatPoseActive") == true
         character:SetAttribute("CombatPoseActive", equipped)
         character:SetAttribute("CombatPoseStatus", equipped and "EQUIPPED" or "READY")
+
+        if equipped and not wasEquipped then
+            character:SetAttribute("CombatPoseStartTime", workspace:GetServerTimeNow())
+        end
 
         if not equipped then
             character:SetAttribute("CombatAttackActive", false)
             character:SetAttribute("CombatAttackStartTime", 0)
+            character:SetAttribute("CombatPoseStartTime", 0)
         end
     end
 
@@ -89,6 +96,11 @@ attackEvent.OnServerEvent:Connect(function(player)
     end
 
     local now = workspace:GetServerTimeNow()
+    local guardStartTime = character:GetAttribute("CombatPoseStartTime") or 0
+    if guardStartTime <= 0 or now - guardStartTime < 1.5 then
+        return
+    end
+
     local attackIndex = nextAttackByPlayer[player] or 1
     local attackDuration = ATTACK_DURATIONS[attackIndex]
     local nextAllowedAt = nextAttackAtByPlayer[player] or 0
