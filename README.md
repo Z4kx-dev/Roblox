@@ -39,9 +39,23 @@ A topografia é criada com células de terreno do Roblox Terrain e variação ma
 
 As construções são montadas por peças ancoradas no servidor e posicionadas a partir da altura calculada do terreno. Os habitantes principais foram reposicionados para seus bairros e edifícios correspondentes.
 
+### Etapa 3: sociedade, autonomia e ecossistemas
+
+- 20 habitantes nomeados, com profissões, personalidades, facções, residências, locais de trabalho e áreas sociais.
+- Rotinas independentes por horário: trabalho, patrulha, convivência e descanso, com deslocamentos locais e decisões periódicas.
+- Ciclo de dia e noite de 48 minutos reais, integrado aos horários dos habitantes e à iluminação.
+- Conversas contextuais, rumores regionais, conhecimento limitado ao ambiente de cada personagem e relações individuais por jogador.
+- Facções com reputação individual: Conselho do Porto, Cartógrafos, Vigias, Ferreiros, Pescadores, Mercadores, Comunidade Rural, Construtores, Escola do Dojo, Erveiros e Moradores.
+- Interações de NPCs entre si durante períodos sociais, com falas e estados observáveis.
+- Fauna distribuída por habitat: galinhas e ovelhas na fazenda, cervos e coelhos na floresta, cães e gatos nos assentamentos, gaivotas no litoral e peixes no lago.
+- Comportamentos distintos para pastar, vagar, fugir de jogadores, aproximar-se de pessoas e nadar ou voar.
+- NPCs e animais são controlados pelo servidor; os habitantes não dependem de comandos do jogador para cumprir suas rotinas.
+
+Os vínculos e reputações são registrados como atributos da sessão do jogador. A rotina diária e o comportamento dos habitantes são simulados no servidor. Persistência entre sessões por DataStore não foi adicionada nesta etapa.
+ 
 ### Sistemas existentes preservados
 
-O script também mantém os sistemas já presentes no projeto: NPCs e diálogos, missões, coleta de fragmentos e cristais, inimigos R15, moedas, XP, mensagens e pontos de interesse. 
+O script também mantém os sistemas já presentes no projeto: diálogos e missões, coleta de fragmentos e cristais, inimigos R15, moedas, XP, mensagens, pontos de interesse, rotinas autônomas e fauna. 
 
 ## Automação
 
