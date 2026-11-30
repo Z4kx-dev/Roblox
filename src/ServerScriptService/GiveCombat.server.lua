@@ -7,7 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local TOOL_NAME = "Combate"
 local ATTACK_EVENT_NAME = "CombatAttackRequest"
-local ATTACK_DURATION = 1.0
+local ATTACK_DURATIONS = { [1] = 0.9, [2] = 2.2 }
 
 local attackEvent = ReplicatedStorage:FindFirstChild(ATTACK_EVENT_NAME)
 if attackEvent and not attackEvent:IsA("RemoteEvent") then
@@ -21,7 +21,7 @@ if not attackEvent then
 end
 
 local nextAttackByPlayer = {}
-local lastAttackAtByPlayer = {}
+local nextAttackAtByPlayer = {}
 
 local function createCombatTool(parent)
     local tool = Instance.new("Tool")
@@ -39,7 +39,7 @@ local function setupCharacter(character)
     character:SetAttribute("CombatAttackActive", false)
     character:SetAttribute("CombatAttackIndex", 1)
     character:SetAttribute("CombatAttackStartTime", 0)
-    character:SetAttribute("CombatAttackDuration", ATTACK_DURATION)
+    character:SetAttribute("CombatAttackDuration", ATTACK_DURATIONS[1])
 
     if humanoid.RigType ~= Enum.HumanoidRigType.R15 then
         character:SetAttribute("CombatPoseStatus", "RIG_NOT_R15")
@@ -89,20 +89,22 @@ attackEvent.OnServerEvent:Connect(function(player)
     end
 
     local now = workspace:GetServerTimeNow()
-    local lastAttackAt = lastAttackAtByPlayer[player] or -math.huge
-    if now - lastAttackAt < ATTACK_DURATION then
+    local attackIndex = nextAttackByPlayer[player] or 1
+    local attackDuration = ATTACK_DURATIONS[attackIndex]
+    local nextAllowedAt = nextAttackAtByPlayer[player] or 0
+    if now < nextAllowedAt then
         return
     end
 
-    local attackIndex = nextAttackByPlayer[player] or 1
     nextAttackByPlayer[player] = attackIndex == 1 and 2 or 1
-    lastAttackAtByPlayer[player] = now
+    nextAttackAtByPlayer[player] = now + attackDuration
 
     character:SetAttribute("CombatAttackIndex", attackIndex)
     character:SetAttribute("CombatAttackStartTime", now)
+    character:SetAttribute("CombatAttackDuration", attackDuration)
     character:SetAttribute("CombatAttackActive", true)
 
-    task.delay(ATTACK_DURATION, function()
+    task.delay(attackDuration, function()
         if player.Character == character
             and character:GetAttribute("CombatAttackStartTime") == now then
             character:SetAttribute("CombatAttackActive", false)
@@ -138,7 +140,7 @@ end
 
 Players.PlayerRemoving:Connect(function(player)
     nextAttackByPlayer[player] = nil
-    lastAttackAtByPlayer[player] = nil
+    nextAttackAtByPlayer[player] = nil
 end)
 
 Players.PlayerAdded:Connect(setupPlayer)
