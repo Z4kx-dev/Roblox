@@ -760,11 +760,9 @@ RunService.PreSimulation:Connect(function(deltaTime)
 end)
 
 
--- COMBAT POSE + FBX SNAPSHOT ATTACKS -----------------------------------------
--- The supplied FBX files contain static R15 mesh snapshots, not animation
--- curves. Their per-part rigid transforms were extracted and converted into
--- these two attack poses. The client interpolates between the guard and each
--- snapshot, using server-synchronized timestamps so every player sees it.
+-- PRISMA3D COMBAT ANIMATIONS -------------------------------------------------
+-- The original .prisma curves drive the combat entry, jab, direct and kick.
+-- Defender.prisma supplies the held block pose; timestamps are server-synced.
 
 local combatJointCache = setmetatable({}, { __mode = "k" })
 
