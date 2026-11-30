@@ -362,256 +362,414 @@ for _,pos in ipairs({
 	groundPoint(250,-60,4),groundPoint(-210,-120,4),groundPoint(0,-300,4)
 }) do streetLamp(pos) end
 
--- Casas completas com paredes, telhado, janelas e mobiliário interno.
+-- ARQUITETURA ETAPA 2: assentamentos, edifícios distintos e interiores utilizáveis.
 local buildings = folder("Construcoes")
-local function buildHouse(name, center, width, depth, wallHeight, wallColor, roofColor, style)
-	style = style or {}
-	local model = folder(name, buildings)
-	local x, y, z = center.X, center.Y, center.Z
-	local floorY = y
-	local wood = style.wood or Color3.fromRGB(111, 78, 53)
-	local trim = style.trim or Color3.fromRGB(232, 211, 168)
-	block(model, "Fundacao", Vector3.new(x, floorY - 1, z), Vector3.new(width + 4, 2, depth + 4), Color3.fromRGB(94, 89, 75), Enum.Material.Slate)
-	block(model, "Piso interno", Vector3.new(x, floorY + 0.1, z), Vector3.new(width, 0.5, depth), Color3.fromRGB(151, 116, 79), Enum.Material.WoodPlanks)
-	local t = 2
-	-- Parede frontal com vão central para a porta.
-	block(model, "Parede frontal esquerda", Vector3.new(x - width * 0.31, floorY + wallHeight/2, z + depth/2), Vector3.new(width*0.38, wallHeight, t), wallColor, Enum.Material.WoodPlanks)
-	block(model, "Parede frontal direita", Vector3.new(x + width * 0.31, floorY + wallHeight/2, z + depth/2), Vector3.new(width*0.38, wallHeight, t), wallColor, Enum.Material.WoodPlanks)
-	block(model, "Parede frontal superior", Vector3.new(x, floorY + wallHeight - 1.5, z + depth/2), Vector3.new(width*0.25, 3, t), wallColor, Enum.Material.WoodPlanks)
-	block(model, "Parede traseira", Vector3.new(x, floorY + wallHeight/2, z - depth/2), Vector3.new(width, wallHeight, t), wallColor, Enum.Material.WoodPlanks)
-	block(model, "Parede lateral esquerda", Vector3.new(x - width/2, floorY + wallHeight/2, z), Vector3.new(t, wallHeight, depth), wallColor, Enum.Material.WoodPlanks)
-	block(model, "Parede lateral direita", Vector3.new(x + width/2, floorY + wallHeight/2, z), Vector3.new(t, wallHeight, depth), wallColor, Enum.Material.WoodPlanks)
-	-- Moldura da entrada.
-	block(model, "Batente esquerdo", Vector3.new(x - width*0.13, floorY + wallHeight/2, z + depth/2 + 1.2), Vector3.new(1.2, wallHeight, 1), trim, Enum.Material.Wood)
-	block(model, "Batente direito", Vector3.new(x + width*0.13, floorY + wallHeight/2, z + depth/2 + 1.2), Vector3.new(1.2, wallHeight, 1), trim, Enum.Material.Wood)
-	-- Telhado em duas águas, com beiral.
-	local roofAngle = math.rad(28)
-	local roofLength = math.sqrt((width/2 + 3)^2 + (width*0.26)^2)
-	local roofPartSize = Vector3.new(roofLength, 2.5, depth + 8)
-	local roofY = floorY + wallHeight + width*0.13
-	part(model, "Telhado esquerdo", roofPartSize, CFrame.new(x - width*0.24, roofY, z) * CFrame.Angles(0, 0, -roofAngle), roofColor, Enum.Material.WoodPlanks)
-	part(model, "Telhado direito", roofPartSize, CFrame.new(x + width*0.24, roofY, z) * CFrame.Angles(0, 0, roofAngle), roofColor, Enum.Material.WoodPlanks)
-	block(model, "Cumeeira", Vector3.new(x, floorY + wallHeight + width*0.28, z), Vector3.new(2, 2, depth + 10), trim, Enum.Material.Wood)
-	-- Janelas de vidro e molduras.
-	for _, side in ipairs({-1, 1}) do
-		local wx = x + side * (width/2 + 0.08)
-		local window = block(model, "Janela", Vector3.new(wx, floorY + wallHeight*0.58, z - depth*0.12), Vector3.new(0.35, 5, 7), Color3.fromRGB(132, 190, 205), Enum.Material.Glass, nil, {transparency = 0.28})
-		block(model, "Divisoria da janela", Vector3.new(wx + side*0.22, floorY + wallHeight*0.58, z - depth*0.12), Vector3.new(0.5, 5.2, 0.5), trim, Enum.Material.Wood)
-		window.Reflectance = 0.08
+local architecture = folder("Arquitetura")
+local function groundBase(x,z)
+	return groundHeight(x,z)+1.1
+end
+local function trimBlock(parent,name,pos,size,color)
+	return block(parent,name,pos,size,color or Color3.fromRGB(190,163,119),Enum.Material.Wood)
+end
+local function addWindow(model,x,y,z,face,trim)
+	local glass
+	if face=="front" then
+		glass=block(model,"Janela envidraçada",Vector3.new(x,y,z),Vector3.new(5.5,4.5,0.35),Color3.fromRGB(123,183,196),Enum.Material.Glass,nil,{transparency=0.22,canCollide=false})
+		for _,dx in ipairs({-3.1,3.1}) do trimBlock(model,"Moldura da janela",Vector3.new(x+dx,y,z-0.22),Vector3.new(0.55,5.1,0.65),trim) end
+		trimBlock(model,"Travessa da janela",Vector3.new(x,y,z-0.25),Vector3.new(5.8,0.5,0.65),trim)
+	else
+		glass=block(model,"Janela envidraçada",Vector3.new(x,y,z),Vector3.new(0.35,4.5,5.5),Color3.fromRGB(123,183,196),Enum.Material.Glass,nil,{transparency=0.22,canCollide=false})
+		for _,dz in ipairs({-3.1,3.1}) do trimBlock(model,"Moldura da janela",Vector3.new(x-0.22,y,z+dz),Vector3.new(0.65,5.1,0.55),trim) end
+		trimBlock(model,"Travessa da janela",Vector3.new(x-0.25,y,z),Vector3.new(0.65,0.5,5.8),trim)
 	end
-	-- Móveis simples, mas com interiores de verdade.
-	block(model, "Tapete", Vector3.new(x, floorY + 0.42, z - 2), Vector3.new(width*0.42, 0.15, depth*0.32), style.rug or Color3.fromRGB(133, 75, 58), Enum.Material.Fabric)
-	block(model, "Mesa", Vector3.new(x - width*0.2, floorY + 3, z - depth*0.18), Vector3.new(7, 1, 5), wood, Enum.Material.Wood)
-	for dx = -2.5, 2.5, 5 do
-		for dz = -1.5, 1.5, 3 do
-			block(model, "Perna da mesa", Vector3.new(x - width*0.2 + dx, floorY + 1.5, z - depth*0.18 + dz), Vector3.new(0.6, 3, 0.6), wood, Enum.Material.Wood)
+	return glass
+end
+local function addStool(model,pos,wood)
+	block(model,"Assento",pos+Vector3.new(0,1.8,0),Vector3.new(3.2,0.6,3.2),wood,Enum.Material.Wood)
+	for _,dx in ipairs({-1,1}) do for _,dz in ipairs({-1,1}) do
+		block(model,"Perna do banco",pos+Vector3.new(dx*1.1,0.9,dz*1.1),Vector3.new(0.45,1.8,0.45),wood,Enum.Material.Wood)
+	end end
+end
+local function addTable(model,pos,wood)
+	block(model,"Tampo da mesa",pos+Vector3.new(0,3.2,0),Vector3.new(8,0.8,5.5),wood,Enum.Material.WoodPlanks)
+	for _,dx in ipairs({-3,3}) do for _,dz in ipairs({-1.8,1.8}) do
+		block(model,"Pé da mesa",pos+Vector3.new(dx,1.6,dz),Vector3.new(0.65,3.2,0.65),wood,Enum.Material.Wood)
+	end end
+end
+local function addCrate(model,pos,scale,color)
+	local s=scale or 1
+	block(model,"Caixote",pos+Vector3.new(0,2*s,0),Vector3.new(4*s,4*s,4*s),color or Color3.fromRGB(133,91,54),Enum.Material.WoodPlanks)
+	for _,side in ipairs({-1,1}) do
+		block(model,"Travessa do caixote",pos+Vector3.new(side*2.05*s,2*s,0),Vector3.new(0.35*s,4.2*s,4.2*s),Color3.fromRGB(177,133,83),Enum.Material.Wood)
+	end
+end
+local function buildBuilding(cfg)
+	local name,cx,cz=cfg.name,cfg.x,cfg.z
+	local width,depth,height=cfg.w,cfg.d,cfg.h
+	local y=groundBase(cx,cz)
+	local model=folder(name,buildings)
+	model:SetAttribute("BuildingType",cfg.kind or "residential")
+	model:SetAttribute("InteriorAccessible",true)
+	model:SetAttribute("ArchitecturalStyle",cfg.roof or "gable")
+	local wall=cfg.wall or Color3.fromRGB(157,128,91)
+	local roof=cfg.roofColor or Color3.fromRGB(75,67,58)
+	local wood=cfg.wood or Color3.fromRGB(105,73,49)
+	local trim=cfg.trim or Color3.fromRGB(222,198,151)
+	local halfW,halfD=width/2,depth/2
+	-- Fundação elevada e piso contínuo.
+	block(model,"Fundação de pedra",Vector3.new(cx,y-0.7,cz),Vector3.new(width+4,1.6,depth+4),Color3.fromRGB(92,91,82),Enum.Material.Cobblestone)
+	block(model,"Piso interno",Vector3.new(cx,y+0.18,cz),Vector3.new(width,0.45,depth),cfg.floorColor or Color3.fromRGB(143,108,73),Enum.Material.WoodPlanks)
+	-- Fachada frontal dividida para preservar uma entrada real.
+	local doorW=cfg.doorW or 6
+	local sideW=(width-doorW)/2
+	block(model,"Parede frontal esquerda",Vector3.new(cx-(doorW/2+sideW/2),y+height/2,cz+halfD),Vector3.new(sideW,height,1.8),wall,Enum.Material.WoodPlanks)
+	block(model,"Parede frontal direita",Vector3.new(cx+(doorW/2+sideW/2),y+height/2,cz+halfD),Vector3.new(sideW,height,1.8),wall,Enum.Material.WoodPlanks)
+	block(model,"Verga da entrada",Vector3.new(cx,y+height-1.1,cz+halfD),Vector3.new(doorW+1.5,2.2,1.8),wall,Enum.Material.Wood)
+	block(model,"Parede traseira",Vector3.new(cx,y+height/2,cz-halfD),Vector3.new(width,height,1.8),wall,Enum.Material.WoodPlanks)
+	block(model,"Parede lateral esquerda",Vector3.new(cx-halfW,y+height/2,cz),Vector3.new(1.8,height,depth),wall,Enum.Material.WoodPlanks)
+	block(model,"Parede lateral direita",Vector3.new(cx+halfW,y+height/2,cz),Vector3.new(1.8,height,depth),wall,Enum.Material.WoodPlanks)
+	-- Montantes aparentes e vigas estruturais.
+	for _,sx in ipairs({-1,1}) do
+		for _,sz in ipairs({-1,1}) do
+			block(model,"Pilar estrutural",Vector3.new(cx+sx*(halfW-1.5),y+height/2,cz+sz*(halfD-1.5)),Vector3.new(1.5,height+0.5,1.5),wood,Enum.Material.Wood)
 		end
 	end
-	block(model, "Balcao", Vector3.new(x + width*0.22, floorY + 2, z - depth*0.28), Vector3.new(3, 4, 10), wood, Enum.Material.WoodPlanks)
-	block(model, "Prateleira", Vector3.new(x - width*0.22, floorY + wallHeight*0.65, z - depth*0.43), Vector3.new(width*0.35, 1, 2), trim, Enum.Material.Wood)
-	block(model, "Cama ou banco", Vector3.new(x + width*0.22, floorY + 1.2, z + depth*0.05), Vector3.new(8, 1.5, 4), style.fabric or Color3.fromRGB(92, 119, 135), Enum.Material.Fabric)
-	local door = block(model, "Porta", Vector3.new(x, floorY + wallHeight*0.34, z + depth/2 + 0.2), Vector3.new(width*0.22, wallHeight*0.68, 0.7), wood, Enum.Material.Wood)
-	door.CanCollide = false
-	local sign = block(model, "Placa", Vector3.new(x, floorY + wallHeight + 3, z + depth/2 + 2), Vector3.new(math.min(width*0.65, 18), 2, 0.5), trim, Enum.Material.Wood)
-	return model
+	block(model,"Viga frontal",Vector3.new(cx,y+height-0.8,cz+halfD+0.15),Vector3.new(width+1,1.2,1.2),wood,Enum.Material.Wood)
+	-- Porta articulável visualmente separada, com maçaneta e degraus.
+	local door=block(model,"Porta de entrada",Vector3.new(cx,y+height*0.34,cz+halfD+0.35),Vector3.new(doorW-0.6,height*0.68,0.65),cfg.doorColor or wood,Enum.Material.WoodPlanks,nil,{canCollide=false})
+	door:SetAttribute("BuildingDoor",true)
+	ball(model,"Maçaneta",Vector3.new(cx+doorW*0.32,y+height*0.34,cz+halfD+0.78),Vector3.new(0.55,0.55,0.55),Color3.fromRGB(190,157,83),Enum.Material.Metal)
+	block(model,"Degrau da entrada",Vector3.new(cx,y+0.35,cz+halfD+2.4),Vector3.new(doorW+1,0.7,3.5),Color3.fromRGB(124,116,99),Enum.Material.Slate)
+	-- Janelas frontais e laterais com moldura, peitoril e venezianas.
+	for _,sx in ipairs({-1,1}) do
+		local wx=cx+sx*(halfW-5)
+		addWindow(model,wx,y+height*0.59,cz+halfD+0.96,"front",trim)
+		block(model,"Veneziana",Vector3.new(wx-sx*3.5,y+height*0.59,cz+halfD+1.08),Vector3.new(1.2,5.1,0.45),cfg.shutter or wood,Enum.Material.Wood)
+		local wz=cz+depth*0.12
+		addWindow(model,cx+sx*(halfW+0.96),y+height*0.58,wz,"side",trim)
+	end
+	-- Beirais.
+	block(model,"Beiral frontal",Vector3.new(cx,y+height+0.4,cz+halfD+2),Vector3.new(width+5,0.8,3),wood,Enum.Material.Wood)
+	block(model,"Beiral traseiro",Vector3.new(cx,y+height+0.4,cz-halfD-2),Vector3.new(width+5,0.8,3),wood,Enum.Material.Wood)
+	-- Telhados distintos por tipologia.
+	local roofY=y+height+width*0.16
+	if cfg.roof=="hip" then
+		part(model,"Água frontal do telhado",Vector3.new(width+7,2.4,depth*0.58),CFrame.new(cx,y+height+width*0.10,cz+depth*0.22)*CFrame.Angles(math.rad(28),0,0),roof,Enum.Material.WoodPlanks)
+		part(model,"Água traseira do telhado",Vector3.new(width+7,2.4,depth*0.58),CFrame.new(cx,y+height+width*0.10,cz-depth*0.22)*CFrame.Angles(-math.rad(28),0,0),roof,Enum.Material.WoodPlanks)
+		part(model,"Água esquerda do telhado",Vector3.new(depth+7,2.4,width*0.58),CFrame.new(cx-width*0.22,y+height+width*0.10,cz)*CFrame.Angles(0,0,math.rad(28))*CFrame.Angles(0,math.rad(90),0),roof,Enum.Material.WoodPlanks)
+		part(model,"Água direita do telhado",Vector3.new(depth+7,2.4,width*0.58),CFrame.new(cx+width*0.22,y+height+width*0.10,cz)*CFrame.Angles(0,0,-math.rad(28))*CFrame.Angles(0,math.rad(90),0),roof,Enum.Material.WoodPlanks)
+	elseif cfg.roof=="shed" then
+		part(model,"Telhado de uma água",Vector3.new(width+7,2.5,depth+7),CFrame.new(cx,y+height+2,cz)*CFrame.Angles(math.rad(12),0,0),roof,Enum.Material.WoodPlanks)
+	elseif cfg.roof=="flat" then
+		block(model,"Platibanda",Vector3.new(cx,y+height+1.5,cz),Vector3.new(width+4,2.5,depth+4),roof,Enum.Material.Concrete)
+		block(model,"Cobertura plana",Vector3.new(cx,y+height+2.8,cz),Vector3.new(width+2,0.8,depth+2),Color3.fromRGB(112,105,91),Enum.Material.Slate)
+	else
+		local angle=math.rad(cfg.roofAngle or 30)
+		local panelLength=math.sqrt((width/2+3)^2+(width*0.28)^2)
+		part(model,"Água esquerda do telhado",Vector3.new(panelLength,2.8,depth+7),CFrame.new(cx-width*0.235,roofY,cz)*CFrame.Angles(0,0,-angle),roof,Enum.Material.WoodPlanks)
+		part(model,"Água direita do telhado",Vector3.new(panelLength,2.8,depth+7),CFrame.new(cx+width*0.235,roofY,cz)*CFrame.Angles(0,0,angle),roof,Enum.Material.WoodPlanks)
+		block(model,"Cumeeira",Vector3.new(cx,y+height+width*0.29,cz),Vector3.new(2.2,2.2,depth+9),trim,Enum.Material.Wood)
+		for _,sx in ipairs({-1,1}) do
+			block(model,"Frontão triangular estilizado",Vector3.new(cx+sx*width*0.24,y+height+width*0.12,cz+halfD-0.2),Vector3.new(width*0.48,4,1.2),cfg.gableColor or wall,Enum.Material.WoodPlanks)
+		end
+	end
+	-- Interior: divisórias baixas, iluminação, tapete e mobiliário próprio por função.
+	block(model,"Tapete central",Vector3.new(cx,y+0.48,cz-2),Vector3.new(width*0.42,0.12,depth*0.32),cfg.rug or Color3.fromRGB(126,76,58),Enum.Material.Fabric)
+	local lamp=part(model,"Luminária interna",Vector3.new(1.2,1.2,1.2),CFrame.new(cx,y+height-1.8,cz),Color3.fromRGB(255,207,133),Enum.Material.Neon,{canCollide=false})
+	addLight(lamp,Color3.fromRGB(255,197,126),0.8,17)
+	if cfg.kind=="tavern" or cfg.kind=="inn" then
+		addTable(model,Vector3.new(cx-width*0.22,y+0.5,cz-depth*0.18),wood)
+		addTable(model,Vector3.new(cx+width*0.22,y+0.5,cz-depth*0.18),wood)
+		for _,p in ipairs({Vector3.new(cx-width*0.22,y,cz-depth*0.18-5),Vector3.new(cx-width*0.22,y,cz-depth*0.18+5),Vector3.new(cx+width*0.22,y,cz-depth*0.18-5),Vector3.new(cx+width*0.22,y,cz-depth*0.18+5)}) do addStool(model,p,wood) end
+		block(model,"Balcão de atendimento",Vector3.new(cx,y+2.3,cz+depth*0.23),Vector3.new(width*0.72,4.6,3.5),wood,Enum.Material.WoodPlanks)
+		for i=1,4 do block(model,"Prateleira de bebidas",Vector3.new(cx-width*0.34+(i-1)*width*0.22,y+height*0.62,cz+depth*0.42),Vector3.new(3,1,3),trim,Enum.Material.Wood) end
+		block(model,"Lareira",Vector3.new(cx-width*0.32,y+3.8,cz-depth*0.38),Vector3.new(5,7.5,3),Color3.fromRGB(72,67,60),Enum.Material.Brick)
+		local fire=ball(model,"Brasa da lareira",Vector3.new(cx-width*0.32,y+2.5,cz-depth*0.38+1.8),Vector3.new(2,2,0.7),Color3.fromRGB(255,126,54),Enum.Material.Neon)
+		addLight(fire,Color3.fromRGB(255,123,55),1.2,13)
+	elseif cfg.kind=="smith" then
+		block(model,"Bigorna",Vector3.new(cx-width*0.22,y+2,cz-depth*0.12),Vector3.new(5,2.5,4),Color3.fromRGB(75,79,82),Enum.Material.Metal)
+		block(model,"Forja",Vector3.new(cx+width*0.24,y+2.5,cz-depth*0.3),Vector3.new(7,5,7),Color3.fromRGB(71,67,62),Enum.Material.Brick)
+		local coal=ball(model,"Carvão aceso",Vector3.new(cx+width*0.24,y+5,cz-depth*0.3),Vector3.new(3,1.5,3),Color3.fromRGB(255,105,47),Enum.Material.Neon)
+		addLight(coal,Color3.fromRGB(255,111,52),1.7,19)
+		for i=1,3 do block(model,"Barra de metal",Vector3.new(cx-width*0.25+i*3,y+3.6,cz+depth*0.25),Vector3.new(5,0.55,0.8),Color3.fromRGB(120,127,128),Enum.Material.Metal) end
+	elseif cfg.kind=="cartographer" then
+		addTable(model,Vector3.new(cx,y+0.5,cz+depth*0.08),wood)
+		block(model,"Mapa aberto",Vector3.new(cx,y+3.7,cz+depth*0.08),Vector3.new(6,0.18,4),Color3.fromRGB(207,185,137),Enum.Material.Paper)
+		for i=1,3 do block(model,"Estante de mapas",Vector3.new(cx-width*0.36+(i-1)*5,y+height*0.43,cz-depth*0.4),Vector3.new(4,7,2),wood,Enum.Material.WoodPlanks) end
+		for i=1,4 do cylinder(model,"Rolo de pergaminho",Vector3.new(cx-width*0.3+i*3,y+4.3,cz+depth*0.1),0.8,4,Color3.fromRGB(216,197,153),Enum.Material.Fabric) end
+	elseif cfg.kind=="fisher" then
+		block(model,"Bancada de limpeza",Vector3.new(cx,y+2,cz-depth*0.24),Vector3.new(width*0.58,3,5),wood,Enum.Material.WoodPlanks)
+		for i=1,4 do
+			local fish=ball(model,"Cesta de pesca",Vector3.new(cx-width*0.32+(i-1)*width*0.2,y+1.1,cz+depth*0.22),Vector3.new(3,2,3),Color3.fromRGB(146,119,83),Enum.Material.Wood)
+			fish.Shape=Enum.PartType.Ball
+		end
+		block(model,"Rede pendurada",Vector3.new(cx,y+height*0.62,cz+depth*0.43),Vector3.new(width*0.55,4,0.3),Color3.fromRGB(175,157,119),Enum.Material.Fabric)
+	elseif cfg.kind=="warehouse" or cfg.kind=="barn" then
+		for i=1,6 do addCrate(model,Vector3.new(cx-width*0.34+(i%3)*width*0.3,y+0.5,cz-depth*0.22+math.floor((i-1)/3)*7),i%2==0 and 0.85 or 1) end
+		block(model,"Prateleira de estoque",Vector3.new(cx,y+height*0.48,cz-depth*0.4),width*0.7 and Vector3.new(width*0.72,1,2) or Vector3.new(12,1,2),wood,Enum.Material.Wood)
+	elseif cfg.kind=="dojo" then
+		block(model,"Tatame principal",Vector3.new(cx,y+0.55,cz),Vector3.new(width*0.72,0.25,depth*0.65),Color3.fromRGB(164,145,105),Enum.Material.Fabric)
+		for i=1,3 do block(model,"Arma de treino",Vector3.new(cx-width*0.35+i*5,y+3,cz-depth*0.38),Vector3.new(0.6,0.6,9),Color3.fromRGB(126,86,52),Enum.Material.Wood) end
+		for _,sx in ipairs({-1,1}) do block(model,"Suporte de treino",Vector3.new(cx+sx*width*0.34,y+4,cz+depth*0.32),Vector3.new(3,8,3),wood,Enum.Material.Wood) end
+	elseif cfg.kind=="farmhouse" then
+		block(model,"Fogão a lenha",Vector3.new(cx+width*0.28,y+2,cz-depth*0.28),Vector3.new(5,4,5),Color3.fromRGB(83,79,72),Enum.Material.Brick)
+		addTable(model,Vector3.new(cx-width*0.2,y+0.5,cz-depth*0.12),wood)
+		block(model,"Cama",Vector3.new(cx+width*0.22,y+1.3,cz+depth*0.2),Vector3.new(9,1.5,5),Color3.fromRGB(119,139,137),Enum.Material.Fabric)
+	else
+		addTable(model,Vector3.new(cx-width*0.18,y+0.5,cz-depth*0.15),wood)
+		block(model,"Cama ou banco",Vector3.new(cx+width*0.2,y+1.1,cz+depth*0.18),Vector3.new(8,1.2,4),cfg.fabric or Color3.fromRGB(91,119,133),Enum.Material.Fabric)
+		for i=1,3 do addCrate(model,Vector3.new(cx-width*0.34+(i-1)*5,y+0.5,cz-depth*0.35),0.65) end
+	end
+	-- Varanda, guarda-corpo e placa identificadora.
+	if cfg.porch~=false then
+		block(model,"Varanda",Vector3.new(cx,y+0.05,cz+halfD+4),Vector3.new(width*0.72,0.65,7),wood,Enum.Material.WoodPlanks)
+		for _,sx in ipairs({-1,1}) do
+			block(model,"Pilar da varanda",Vector3.new(cx+sx*(width*0.34),y+height*0.34,cz+halfD+6),Vector3.new(1.2,height*0.68,1.2),wood,Enum.Material.Wood)
+		end
+	end
+	local plaque=block(model,"Placa externa",Vector3.new(cx,y+height+3,cz+halfD+1.4),Vector3.new(math.min(width*0.75,22),2.2,0.5),trim,Enum.Material.Wood)
+	local surface=Instance.new("SurfaceGui")
+	surface.Face=Enum.NormalId.Front
+	surface.CanvasSize=Vector2.new(500,100)
+	surface.Parent=plaque
+	local label=Instance.new("TextLabel")
+	label.Size=UDim2.fromScale(1,1)
+	label.BackgroundTransparency=1
+	label.Text=cfg.sign or name
+	label.TextColor3=Color3.fromRGB(57,48,38)
+	label.TextScaled=true
+	label.Font=Enum.Font.GothamBold
+	label.Parent=surface
+	return model,y
 end
 
--- Vila do cais.
-buildHouse("Taverna da Baleia Azul", Vector3.new(78, 25, 118), 34, 28, 17, Color3.fromRGB(143, 103, 70), Color3.fromRGB(70, 65, 58), {rug=Color3.fromRGB(116,63,48),fabric=Color3.fromRGB(95,104,82)})
-buildHouse("Oficina do Ferreiro", Vector3.new(-82, 25, 105), 30, 25, 16, Color3.fromRGB(112, 93, 76), Color3.fromRGB(66, 60, 58), {rug=Color3.fromRGB(90,73,58),fabric=Color3.fromRGB(91,91,91)})
-buildHouse("Casa da Cartografa", Vector3.new(-72, 25, -52), 27, 24, 15, Color3.fromRGB(190, 158, 111), Color3.fromRGB(95, 76, 63), {rug=Color3.fromRGB(57,105,112),fabric=Color3.fromRGB(90,120,137)})
-buildHouse("Casa do Pescador", Vector3.new(83, 25, -75), 26, 23, 15, Color3.fromRGB(170, 151, 119), Color3.fromRGB(77, 91, 83), {rug=Color3.fromRGB(113,88,61),fabric=Color3.fromRGB(75,117,135)})
-buildHouse("Armazem do Porto", Vector3.new(-120, 25, 225), 34, 26, 18, Color3.fromRGB(133, 104, 76), Color3.fromRGB(74, 67, 56))
-buildHouse("Posto dos Vigias", Vector3.new(235, 25, 85), 25, 23, 16, Color3.fromRGB(117, 130, 119), Color3.fromRGB(63, 74, 69))
-buildHouse("Cabana da Floresta", Vector3.new(-265, 25, -205), 24, 22, 14, Color3.fromRGB(111, 91, 68), Color3.fromRGB(54, 72, 56))
+-- Vila central: edifícios públicos, comércio e residências com plantas e fachadas próprias.
+buildBuilding({name="Taverna da Baleia Azul",x=78,z=118,w=36,d=30,h=18,kind="tavern",roof="hip",wall=Color3.fromRGB(150,104,70),roofColor=Color3.fromRGB(58,58,54),wood=Color3.fromRGB(91,61,42),rug=Color3.fromRGB(128,62,48),sign="BALEIA AZUL"})
+buildBuilding({name="Oficina do Ferreiro",x=-82,z=105,w=31,d=27,h=16,kind="smith",roof="shed",wall=Color3.fromRGB(111,91,74),roofColor=Color3.fromRGB(58,58,56),wood=Color3.fromRGB(75,61,49),porch=false,sign="FERREIRO"})
+buildBuilding({name="Casa do Cartógrafo",x=-72,z=-52,w=27,d=24,h=15,kind="cartographer",roof="gable",wall=Color3.fromRGB(190,157,109),roofColor=Color3.fromRGB(91,69,57),wood=Color3.fromRGB(105,75,52),sign="CARTOGRAFIA"})
+buildBuilding({name="Casa do Pescador",x=83,z=-75,w=26,d=23,h=14,kind="fisher",roof="shed",wall=Color3.fromRGB(169,151,119),roofColor=Color3.fromRGB(75,91,83),wood=Color3.fromRGB(112,83,56),sign="PESCADOR"})
+buildBuilding({name="Armazém do Porto",x=-120,z=225,w=39,d=31,h=19,kind="warehouse",roof="gable",wall=Color3.fromRGB(133,103,75),roofColor=Color3.fromRGB(72,65,55),wood=Color3.fromRGB(94,66,45),porch=false,doorW=11,sign="ARMAZÉM"})
+buildBuilding({name="Posto dos Vigias",x=235,z=85,w=25,d=24,h=18,kind="watch",roof="hip",wall=Color3.fromRGB(117,130,119),roofColor=Color3.fromRGB(63,74,69),wood=Color3.fromRGB(76,86,76),sign="VIGIAS"})
+buildBuilding({name="Cabana da Floresta",x=-265,z=-205,w=24,d=22,h=14,kind="cabin",roof="gable",wall=Color3.fromRGB(111,91,68),roofColor=Color3.fromRGB(54,72,56),wood=Color3.fromRGB(77,62,45),sign="CABANA"})
+buildBuilding({name="Casa do Conselho",x=0,z=178,w=34,d=29,h=20,kind="public",roof="hip",wall=Color3.fromRGB(183,166,132),roofColor=Color3.fromRGB(75,73,66),wood=Color3.fromRGB(111,86,59),sign="CONSELHO"})
+buildBuilding({name="Dojo da Maré Serena",x=174,z=190,w=42,d=34,h=17,kind="dojo",roof="hip",wall=Color3.fromRGB(183,164,125),roofColor=Color3.fromRGB(65,72,65),wood=Color3.fromRGB(104,78,51),floorColor=Color3.fromRGB(132,105,76),sign="DOJO"})
+buildBuilding({name="Mercado das Velas",x=112,z=245,w=31,d=24,h=14,kind="shop",roof="shed",wall=Color3.fromRGB(196,171,123),roofColor=Color3.fromRGB(111,72,56),wood=Color3.fromRGB(115,78,48),sign="MERCADO"})
+buildBuilding({name="Casa dos Navegantes",x=-175,z=20,w=25,d=22,h=14,kind="residential",roof="gable",wall=Color3.fromRGB(151,166,153),roofColor=Color3.fromRGB(72,79,69),wood=Color3.fromRGB(87,76,59),sign="RESIDÊNCIA"})
+buildBuilding({name="Residência da Praça",x=175,z=25,w=27,d=23,h=15,kind="residential",roof="hip",wall=Color3.fromRGB(192,166,125),roofColor=Color3.fromRGB(92,68,57),wood=Color3.fromRGB(109,76,51),sign="RESIDÊNCIA"})
 
--- Praça central e fonte.
-local plaza = folder("PracaCentral", buildings)
-cylinder(plaza, "Piso da praca", Vector3.new(0, 26.3, 75), 76, 1, Color3.fromRGB(174, 166, 143), Enum.Material.Cobblestone)
-cylinder(plaza, "Borda da fonte", Vector3.new(0, 28, 75), 20, 3, Color3.fromRGB(118, 132, 132), Enum.Material.Slate)
-cylinder(plaza, "Agua da fonte", Vector3.new(0, 29.6, 75), 15, 0.5, Color3.fromRGB(87, 170, 190), Enum.Material.Glass)
-cylinder(plaza, "Coluna da fonte", Vector3.new(0, 33, 75), 3, 7, Color3.fromRGB(180, 174, 151), Enum.Material.Marble)
-ball(plaza, "Orbe da fonte", Vector3.new(0, 37.5, 75), Vector3.new(5,5,5), Color3.fromRGB(120, 205, 220), Enum.Material.Neon)
-addLight(plaza:FindFirstChild("Orbe da fonte"), Color3.fromRGB(108, 205, 235), 1.4, 18)
+-- Porto comercial: armazéns, mercado de peixe, administração e estaleiro.
+buildBuilding({name="Casa da Capitania",x=-72,z=360,w=31,d=25,h=18,kind="public",roof="hip",wall=Color3.fromRGB(173,158,129),roofColor=Color3.fromRGB(64,72,75),wood=Color3.fromRGB(83,72,61),sign="CAPITANIA"})
+buildBuilding({name="Mercado de Peixe",x=83,z=355,w=29,d=22,h=13,kind="fisher",roof="shed",wall=Color3.fromRGB(177,169,139),roofColor=Color3.fromRGB(76,91,87),wood=Color3.fromRGB(110,83,57),sign="PEIXE FRESCO"})
+buildBuilding({name="Armazém das Cordas",x=-125,z=475,w=36,d=28,h=17,kind="warehouse",roof="gable",wall=Color3.fromRGB(126,100,75),roofColor=Color3.fromRGB(68,62,54),wood=Color3.fromRGB(89,64,45),porch=false,doorW=10,sign="CORDAS E VELAS"})
+buildBuilding({name="Estaleiro do Porto",x=120,z=475,w=38,d=30,h=16,kind="warehouse",roof="shed",wall=Color3.fromRGB(142,111,79),roofColor=Color3.fromRGB(73,67,58),wood=Color3.fromRGB(93,65,44),porch=false,doorW=12,sign="ESTALEIRO"})
 
--- Porto de madeira, cais, guindaste, barcos e redes.
-local dock = folder("Porto", buildings)
-local dockZ = 438
-for i = 0, 13 do
-	block(dock, "Tabua do cais", Vector3.new(0, 27, 390 + i*12), Vector3.new(34, 2, 11.5), Color3.fromRGB(126, 88, 57), Enum.Material.WoodPlanks)
+-- Povoado pesqueiro do sudoeste, com casas compactas e galpão de redes.
+buildBuilding({name="Casa da Rede Azul",x=-390,z=245,w=23,d=21,h=13,kind="fisher",roof="shed",wall=Color3.fromRGB(172,157,124),roofColor=Color3.fromRGB(73,91,87),wood=Color3.fromRGB(105,79,54),sign="REDE AZUL"})
+buildBuilding({name="Casa da Praia",x=-440,z=315,w=25,d=22,h=14,kind="residential",roof="gable",wall=Color3.fromRGB(198,177,139),roofColor=Color3.fromRGB(125,91,65),wood=Color3.fromRGB(125,87,55),sign="CASA DA PRAIA"})
+buildBuilding({name="Galpão dos Pescadores",x=-325,z=330,w=32,d=24,h=14,kind="warehouse",roof="shed",wall=Color3.fromRGB(133,121,97),roofColor=Color3.fromRGB(67,76,69),wood=Color3.fromRGB(94,70,49),porch=false,sign="REDES E BARCOS"})
+
+-- Núcleo rural ao norte: casa de fazenda, celeiro e moinho.
+buildBuilding({name="Fazenda dos Ventos",x=-75,z=-455,w=34,d=29,h=17,kind="farmhouse",roof="gable",wall=Color3.fromRGB(175,143,102),roofColor=Color3.fromRGB(91,64,52),wood=Color3.fromRGB(103,72,47),sign="FAZENDA"})
+buildBuilding({name="Celeiro do Campo Alto",x=55,z=-495,w=40,d=31,h=19,kind="barn",roof="gable",wall=Color3.fromRGB(132,83,65),roofColor=Color3.fromRGB(62,57,52),wood=Color3.fromRGB(91,58,44),porch=false,doorW=13,sign="CELEIRO"})
+local mill=folder("Moinho do Campo Alto",architecture)
+local mx,mz=175,-445
+local my=groundBase(mx,mz)
+cylinder(mill,"Base de pedra do moinho",Vector3.new(mx,my+5,mz),25,10,Color3.fromRGB(134,124,101),Enum.Material.Limestone)
+cylinder(mill,"Corpo do moinho",Vector3.new(mx,my+18,mz),17,20,Color3.fromRGB(190,164,120),Enum.Material.WoodPlanks)
+local millRoof=part(mill,"Telhado cônico",Vector3.new(22,12,22),CFrame.new(mx,my+34,mz),Color3.fromRGB(73,62,51),Enum.Material.WoodPlanks,{className="Part"})
+millRoof.Shape=Enum.PartType.Cylinder
+for i=1,4 do
+	local a=(i-1)*math.pi/2
+	local blade=beamBetween(mill,"Pá do moinho",Vector3.new(mx+math.cos(a)*2,my+22+math.sin(a)*2,mz),Vector3.new(mx+math.cos(a)*27,my+22+math.sin(a)*27,mz),2.2,Color3.fromRGB(218,207,176),Enum.Material.Wood)
+	blade.CFrame*=CFrame.Angles(0,0,a)
 end
-for x = -15, 15, 10 do
-	for z = 405, 555, 30 do
-		cylinder(dock, "Pilar do cais", Vector3.new(x, 13.5, z), 2.5, 29, Color3.fromRGB(91, 65, 46), Enum.Material.Wood)
+cylinder(mill,"Eixo do moinho",Vector3.new(mx,my+22,mz+2),3,7,Color3.fromRGB(93,72,50),Enum.Material.Wood)
+
+-- Praça central com fonte e bancos de pedra.
+local plaza=folder("Praça Central",architecture)
+cylinder(plaza,"Pavimento circular",Vector3.new(0,groundBase(0,75)+0.1,75),76,1.2,Color3.fromRGB(174,166,143),Enum.Material.Cobblestone)
+cylinder(plaza,"Borda da fonte",Vector3.new(0,groundBase(0,75)+2,75),20,3,Color3.fromRGB(118,132,132),Enum.Material.Slate)
+cylinder(plaza,"Água da fonte",Vector3.new(0,groundBase(0,75)+3.6,75),15,0.5,Color3.fromRGB(87,170,190),Enum.Material.Glass)
+cylinder(plaza,"Coluna da fonte",Vector3.new(0,groundBase(0,75)+7,75),3,7,Color3.fromRGB(180,174,151),Enum.Material.Marble)
+ball(plaza,"Orbe da fonte",Vector3.new(0,groundBase(0,75)+11.5,75),Vector3.new(5,5,5),Color3.fromRGB(120,205,220),Enum.Material.Neon)
+addLight(plaza:FindFirstChild("Orbe da fonte"),Color3.fromRGB(108,205,235),1.4,18)
+for i=1,6 do
+	local a=(i-1)*math.pi/3
+	local x,z=math.cos(a)*31,75+math.sin(a)*31
+	block(plaza,"Banco de pedra",Vector3.new(x,groundBase(x,z)+1.2,z),Vector3.new(10,1.2,2.5),Color3.fromRGB(131,128,112),Enum.Material.Slate,CFrame.Angles(0,-a,0))
+end
+
+-- Cais ampliado, com píer principal, fingers, defensas, amarração e guindaste.
+local dock=folder("Porto e Cais",architecture)
+local dockY=10
+for i=0,17 do
+	block(dock,"Tablado do cais",Vector3.new(0,dockY+17,390+i*15),Vector3.new(38,2,14.5),Color3.fromRGB(126,88,57),Enum.Material.WoodPlanks)
+end
+for x=-17,17,17 do
+	for z=400,650,25 do
+		cylinder(dock,"Estaca de sustentação",Vector3.new(x,dockY+1,z),2.7,34,Color3.fromRGB(83,61,45),Enum.Material.Wood)
+		block(dock,"Cabeça da estaca",Vector3.new(x,dockY+35,z),Vector3.new(3.5,1.4,3.5),Color3.fromRGB(143,103,69),Enum.Material.Wood)
 	end
 end
-for side = -1, 1, 2 do
-	for z = 405, 555, 25 do
-		block(dock, "Mourao", Vector3.new(side*16, 32, z), Vector3.new(2.5, 10, 2.5), Color3.fromRGB(99, 69, 47), Enum.Material.Wood)
-		ball(dock, "Topo do mourao", Vector3.new(side*16, 37, z), Vector3.new(3,2,3), Color3.fromRGB(142, 103, 69), Enum.Material.Wood)
+for _,side in ipairs({-1,1}) do
+	for z=410,640,28 do
+		block(dock,"Mourão de amarração",Vector3.new(side*19,dockY+23,z),Vector3.new(2.6,8,2.6),Color3.fromRGB(93,65,45),Enum.Material.Wood)
+		cylinder(dock,"Cabeço de amarração",Vector3.new(side*19,dockY+27,z),3.2,1.5,Color3.fromRGB(178,143,95),Enum.Material.Wood)
 	end
 end
-beamBetween(dock, "Cabo do cais", Vector3.new(-16,36,415), Vector3.new(-16,36,545), 0.45, Color3.fromRGB(194, 177, 135), Enum.Material.Fabric)
-beamBetween(dock, "Cabo do cais", Vector3.new(16,36,415), Vector3.new(16,36,545), 0.45, Color3.fromRGB(194, 177, 135), Enum.Material.Fabric)
--- Guindaste de carga.
-block(dock, "Guindaste vertical", Vector3.new(-27, 47, 455), Vector3.new(3, 28, 3), Color3.fromRGB(95, 66, 45), Enum.Material.Wood)
-beamBetween(dock, "Braco do guindaste", Vector3.new(-27,59,455), Vector3.new(-2,59,455), 2.5, Color3.fromRGB(95,66,45), Enum.Material.Wood)
-beamBetween(dock, "Corda do guindaste", Vector3.new(-2,58,455), Vector3.new(-2,39,455), 0.35, Color3.fromRGB(198,178,136), Enum.Material.Fabric)
-block(dock, "Caixa de carga", Vector3.new(-2,37,455), Vector3.new(7,5,7), Color3.fromRGB(135,92,54), Enum.Material.WoodPlanks)
--- Barco de pesca.
-local boat = folder("Barco de pesca", dock)
-block(boat, "Casco", Vector3.new(44, 8, 520), Vector3.new(18, 5, 42), Color3.fromRGB(105, 67, 48), Enum.Material.Wood)
-block(boat, "Convés", Vector3.new(44, 11, 520), Vector3.new(16, 1, 36), Color3.fromRGB(153, 112, 72), Enum.Material.WoodPlanks)
-block(boat, "Cabine", Vector3.new(44, 16, 513), Vector3.new(10, 9, 12), Color3.fromRGB(184, 160, 118), Enum.Material.WoodPlanks)
-block(boat, "Mastro", Vector3.new(44, 29, 530), Vector3.new(1.4, 30, 1.4), Color3.fromRGB(96, 68, 45), Enum.Material.Wood)
-block(boat, "Vela", Vector3.new(44, 31, 530), Vector3.new(13, 16, 0.5), Color3.fromRGB(226, 219, 187), Enum.Material.Fabric)
--- Bóias e redes.
-for i = 1, 8 do
-	local x = rng:NextNumber(-22, 22)
-	local z = rng:NextNumber(430, 560)
-	ball(dock, "Boia", Vector3.new(x, 29, z), Vector3.new(3,3,3), i%2==0 and Color3.fromRGB(208,89,65) or Color3.fromRGB(232,220,174), Enum.Material.SmoothPlastic)
+for _,z0 in ipairs({455,535,615}) do
+	for x=-1,1,2 do
+		for j=0,4 do block(dock,"Passarela lateral",Vector3.new(x*(20+j*5),dockY+17,z0+j*9),Vector3.new(9,1.8,8.5),Color3.fromRGB(132,94,61),Enum.Material.WoodPlanks) end
+	end
+end
+beamBetween(dock,"Cabo de amarração",Vector3.new(-19,dockY+28,415),Vector3.new(-19,dockY+28,635),0.45,Color3.fromRGB(194,177,135),Enum.Material.Fabric)
+beamBetween(dock,"Cabo de amarração",Vector3.new(19,dockY+28,415),Vector3.new(19,dockY+28,635),0.45,Color3.fromRGB(194,177,135),Enum.Material.Fabric)
+block(dock,"Guindaste vertical",Vector3.new(-31,dockY+40,455),Vector3.new(3.5,30,3.5),Color3.fromRGB(95,66,45),Enum.Material.Wood)
+beamBetween(dock,"Braço do guindaste",Vector3.new(-31,dockY+55,455),Vector3.new(0,dockY+55,455),2.8,Color3.fromRGB(95,66,45),Enum.Material.Wood)
+beamBetween(dock,"Corda do guindaste",Vector3.new(0,dockY+54,455),Vector3.new(0,dockY+35,455),0.35,Color3.fromRGB(198,178,136),Enum.Material.Fabric)
+block(dock,"Caixa suspensa",Vector3.new(0,dockY+32,455),Vector3.new(7,5,7),Color3.fromRGB(135,92,54),Enum.Material.WoodPlanks)
+-- Barco de pesca atracado.
+local boat=folder("Barco de pesca atracado",dock)
+block(boat,"Casco",Vector3.new(49,8,555),Vector3.new(18,5,42),Color3.fromRGB(105,67,48),Enum.Material.Wood)
+block(boat,"Convés",Vector3.new(49,11,555),Vector3.new(16,1,36),Color3.fromRGB(153,112,72),Enum.Material.WoodPlanks)
+block(boat,"Cabine",Vector3.new(49,16,548),Vector3.new(10,9,12),Color3.fromRGB(184,160,118),Enum.Material.WoodPlanks)
+block(boat,"Mastro",Vector3.new(49,29,565),Vector3.new(1.4,30,1.4),Color3.fromRGB(96,68,45),Enum.Material.Wood)
+block(boat,"Vela",Vector3.new(49,31,565),Vector3.new(13,16,0.5),Color3.fromRGB(226,219,187),Enum.Material.Fabric)
+for i=1,12 do
+	local x=rng:NextNumber(-25,25)
+	local z=rng:NextNumber(430,630)
+	ball(dock,"Boia de sinalização",Vector3.new(x,28,z),Vector3.new(2.7,2.7,2.7),i%2==0 and Color3.fromRGB(208,89,65) or Color3.fromRGB(232,220,174),Enum.Material.SmoothPlastic)
 end
 
--- Farol no promontório leste.
-local lighthouse = folder("Farol", buildings)
-local lx, lz = 335, -30
-cylinder(lighthouse, "Base do farol", Vector3.new(lx, 40, lz), 32, 26, Color3.fromRGB(203, 196, 170), Enum.Material.Limestone)
-cylinder(lighthouse, "Torre do farol", Vector3.new(lx, 75, lz), 20, 52, Color3.fromRGB(224, 215, 187), Enum.Material.Concrete)
-for y = 56, 91, 17 do
-	cylinder(lighthouse, "Faixa vermelha", Vector3.new(lx, y, lz), 20.4, 5, Color3.fromRGB(166, 77, 61), Enum.Material.SmoothPlastic)
+-- Farol de alvenaria no promontório leste, com escadaria, galeria e lanterna.
+local lighthouse=folder("Farol do Horizonte",architecture)
+local lx,lz=500,-30
+local ly=groundBase(lx,lz)
+cylinder(lighthouse,"Base octogonal de pedra",Vector3.new(lx,ly+13,lz),34,26,Color3.fromRGB(203,196,170),Enum.Material.Limestone)
+cylinder(lighthouse,"Torre principal",Vector3.new(lx,ly+49,lz),21,52,Color3.fromRGB(224,215,187),Enum.Material.Concrete)
+for yoff=28,68,20 do cylinder(lighthouse,"Faixa vermelha",Vector3.new(lx,ly+yoff,lz),21.4,5,Color3.fromRGB(166,77,61),Enum.Material.SmoothPlastic) end
+cylinder(lighthouse,"Galeria de observação",Vector3.new(lx,ly+78,lz),29,4,Color3.fromRGB(72,76,74),Enum.Material.Metal)
+cylinder(lighthouse,"Lanterna envidraçada",Vector3.new(lx,ly+88,lz),19,15,Color3.fromRGB(94,150,161),Enum.Material.Glass)
+cylinder(lighthouse,"Cobertura metálica",Vector3.new(lx,ly+97,lz),24,4,Color3.fromRGB(65,73,68),Enum.Material.Metal)
+local beacon=ball(lighthouse,"Luz do farol",Vector3.new(lx,ly+88,lz),Vector3.new(5,5,5),Color3.fromRGB(255,239,174),Enum.Material.Neon)
+addLight(beacon,Color3.fromRGB(255,229,165),4,90)
+for i=1,8 do
+	local a=(i-1)*math.pi/4
+	local wx,wz=lx+math.cos(a)*10.5,lz+math.sin(a)*10.5
+	block(lighthouse,"Janela da lanterna",Vector3.new(wx,ly+88,wz),Vector3.new(0.5,8,5),Color3.fromRGB(155,211,220),Enum.Material.Glass,CFrame.Angles(0,-a,0),{transparency=0.2,canCollide=false})
 end
-cylinder(lighthouse, "Galeria", Vector3.new(lx, 103, lz), 27, 4, Color3.fromRGB(72, 76, 74), Enum.Material.Metal)
-cylinder(lighthouse, "Lanterna", Vector3.new(lx, 112, lz), 18, 14, Color3.fromRGB(94, 150, 161), Enum.Material.Glass)
-cylinder(lighthouse, "Teto do farol", Vector3.new(lx, 121, lz), 23, 4, Color3.fromRGB(65, 73, 68), Enum.Material.Metal)
-local beacon = ball(lighthouse, "Luz do farol", Vector3.new(lx, 112, lz), Vector3.new(5,5,5), Color3.fromRGB(255, 239, 174), Enum.Material.Neon)
-local beaconLight = Instance.new("PointLight")
-beaconLight.Color = Color3.fromRGB(255, 229, 165)
-beaconLight.Brightness = 4
-beaconLight.Range = 75
-beaconLight.Parent = beacon
-for i = 1, 4 do
-	local angle = (i-1)*math.pi/2
-	local wx = lx + math.cos(angle)*10.1
-	local wz = lz + math.sin(angle)*10.1
-	block(lighthouse, "Janela do farol", Vector3.new(wx, 112, wz), Vector3.new(0.5,7,5), Color3.fromRGB(155,211,220), Enum.Material.Glass, CFrame.Angles(0,-angle,0), {transparency=0.2})
+for i=0,31 do
+	local a=i*math.pi*2/32
+	local y=ly+2+i*2.8
+	local x,z=lx+math.cos(a)*15,lz+math.sin(a)*15
+	block(lighthouse,"Degrau helicoidal",Vector3.new(x,y,z),Vector3.new(7,1.2,4),Color3.fromRGB(131,123,105),Enum.Material.Concrete,CFrame.Angles(0,-a,0))
 end
--- Escada externa em espiral estilizada.
-for i = 0, 18 do
-	local a = i * math.pi * 2 / 18
-	local y = 29 + i * 3.8
-	local x = lx + math.cos(a)*14
-	local z = lz + math.sin(a)*14
-	block(lighthouse, "Degrau do farol", Vector3.new(x,y,z), Vector3.new(7,1.2,4), Color3.fromRGB(131,123,105), Enum.Material.Concrete, CFrame.Angles(0,-a,0))
-end
+local keeper=folder("Anexo do faroleiro",lighthouse)
+buildBuilding({name="Casa do Faroleiro",x=555,z=35,w=22,d=20,h=13,kind="residential",roof="hip",wall=Color3.fromRGB(187,174,143),roofColor=Color3.fromRGB(71,75,69),wood=Color3.fromRGB(101,80,59),sign="FAROLEIRO"})
 
--- Ruínas antigas e portal de mundos.
-local ruins = folder("RuinasDoEclipse", buildings)
-local rx, rz = 0, -315
-cylinder(ruins, "Plataforma ancestral", Vector3.new(rx, 27, rz), 100, 3, Color3.fromRGB(108, 112, 103), Enum.Material.Slate)
-for i = 1, 10 do
-	local a = i*math.pi*2/10
-	local x, z = rx+math.cos(a)*39, rz+math.sin(a)*39
-	cylinder(ruins, "Coluna antiga", Vector3.new(x, 43, z), 5, 31, Color3.fromRGB(137, 139, 125), Enum.Material.Limestone)
-	cylinder(ruins, "Capitel", Vector3.new(x, 59, z), 8, 3, Color3.fromRGB(157, 154, 133), Enum.Material.Slate)
+-- Ruínas do Eclipse: pátio, colunata, arco e portal de quatro marcas.
+local ruins=folder("Ruínas do Eclipse",architecture)
+local rx,rz=0,-315
+local ry=groundBase(rx,rz)
+cylinder(ruins,"Plataforma ancestral",Vector3.new(rx,ry+1.5,rz),104,3,Color3.fromRGB(108,112,103),Enum.Material.Slate)
+for i=1,12 do
+	local a=i*math.pi*2/12
+	local x,z=rx+math.cos(a)*41,rz+math.sin(a)*41
+	cylinder(ruins,"Coluna antiga",Vector3.new(x,ry+17,z),5,31,Color3.fromRGB(137,139,125),Enum.Material.Limestone)
+	cylinder(ruins,"Capitel",Vector3.new(x,ry+33,z),8,3,Color3.fromRGB(157,154,133),Enum.Material.Slate)
 end
--- Arco central.
-for side = -1, 1, 2 do
-	block(ruins, "Pilar do arco", Vector3.new(rx+side*13, 43, rz-4), Vector3.new(4,32,5), Color3.fromRGB(128,137,126), Enum.Material.Slate)
-end
-block(ruins, "Lintel do arco", Vector3.new(rx, 60, rz-4), Vector3.new(30,5,5), Color3.fromRGB(128,137,126), Enum.Material.Slate)
-local portal = part(ruins, "Portal adormecido", Vector3.new(18,25,1), CFrame.new(rx,45,rz-6), Color3.fromRGB(91,179,201), Enum.Material.Neon, {transparency=0.34,canCollide=false})
-addLight(portal, Color3.fromRGB(87,190,224), 1.5, 28)
-local portalPrompt = addPrompt(portal, "Examinar", "Portal dos Mundos", 14, 0.7)
+for side=-1,1,2 do block(ruins,"Pilar do arco",Vector3.new(rx+side*13,ry+17,rz-4),Vector3.new(4,32,5),Color3.fromRGB(128,137,126),Enum.Material.Slate) end
+block(ruins,"Lintel do arco",Vector3.new(rx,ry+34,rz-4),Vector3.new(30,5,5),Color3.fromRGB(128,137,126),Enum.Material.Slate)
+local portal=part(ruins,"Portal adormecido",Vector3.new(18,25,1),CFrame.new(rx,ry+19,rz-6),Color3.fromRGB(91,179,201),Enum.Material.Neon,{transparency=0.34,canCollide=false})
+addLight(portal,Color3.fromRGB(87,190,224),1.5,28)
+local portalPrompt=addPrompt(portal,"Examinar","Portal dos Mundos",14,0.7)
 portalPrompt.Triggered:Connect(function(player)
-	local event = ReplicatedStorage:FindFirstChild("IslandMessageEvent")
-	if event then event:FireClient(player, "O portal ainda está adormecido. Há marcas de quatro mundos diferentes ao redor do arco...", "SEGREDO DESCOBERTO", "As quatro marcas aguardam seus respectivos mundos.") end
+	local event=ReplicatedStorage:FindFirstChild("IslandMessageEvent")
+	if event then event:FireClient(player,"O portal ainda está adormecido. Há marcas de quatro mundos diferentes ao redor do arco...","SEGREDO DESCOBERTO","As quatro marcas aguardam seus respectivos mundos.") end
 end)
-for i, c in ipairs({
-	Color3.fromRGB(83,184,220),Color3.fromRGB(190,105,220),Color3.fromRGB(221,161,75),Color3.fromRGB(103,197,128)
-}) do
-	local a = (i-1)*math.pi/2
-	local rune = ball(ruins, "Runa de mundo", Vector3.new(rx+math.cos(a)*25,31,rz+math.sin(a)*25), Vector3.new(3,1.5,3), c, Enum.Material.Neon)
+for i,c in ipairs({Color3.fromRGB(83,184,220),Color3.fromRGB(190,105,220),Color3.fromRGB(221,161,75),Color3.fromRGB(103,197,128)}) do
+	local a=(i-1)*math.pi/2
+	local rune=ball(ruins,"Runa de mundo",Vector3.new(rx+math.cos(a)*25,ry+5,rz+math.sin(a)*25),Vector3.new(3,1.5,3),c,Enum.Material.Neon)
 	addLight(rune,c,0.6,9)
 end
 
--- Gruta da maré: entrada, túnel e cristais luminosos.
-local cave = folder("GrutaDaMare", buildings)
-local cx, cz = -315, -265
-ball(cave, "Rocha esquerda da gruta", Vector3.new(cx-34,42,cz), Vector3.new(35,55,85), Color3.fromRGB(78,87,80), Enum.Material.Rock)
-ball(cave, "Rocha direita da gruta", Vector3.new(cx+34,42,cz), Vector3.new(35,55,85), Color3.fromRGB(78,87,80), Enum.Material.Rock)
-ball(cave, "Teto rochoso da gruta", Vector3.new(cx,62,cz), Vector3.new(48,20,85), Color3.fromRGB(78,87,80), Enum.Material.Rock)
-ball(cave, "Fundo rochoso da gruta", Vector3.new(cx,42,cz-31), Vector3.new(58,55,24), Color3.fromRGB(78,87,80), Enum.Material.Rock)
-block(cave, "Abertura da gruta", Vector3.new(cx,30,cz+37), Vector3.new(34,25,4), Color3.fromRGB(19,28,29), Enum.Material.Slate, nil, {canCollide=false})
--- O corredor e a câmara ficam visíveis ao entrar no morro.
-block(cave, "Chao da gruta", Vector3.new(cx,25,cz+58), Vector3.new(55,2,70), Color3.fromRGB(74,78,73), Enum.Material.Slate)
-for side = -1, 1, 2 do
-	block(cave, "Parede interna", Vector3.new(cx+side*27,36,cz+60), Vector3.new(4,24,70), Color3.fromRGB(63,73,72), Enum.Material.Rock)
+-- Gruta da Maré: entrada em arco, túnel interno, cristais e tesouro.
+local cave=folder("Gruta da Maré",architecture)
+local cx,cz=-315,-265
+local cy=groundBase(cx,cz)
+ball(cave,"Rocha esquerda da gruta",Vector3.new(cx-34,cy+17,cz),Vector3.new(35,55,85),Color3.fromRGB(78,87,80),Enum.Material.Rock)
+ball(cave,"Rocha direita da gruta",Vector3.new(cx+34,cy+17,cz),Vector3.new(35,55,85),Color3.fromRGB(78,87,80),Enum.Material.Rock)
+ball(cave,"Teto rochoso da gruta",Vector3.new(cx,cy+37,cz),Vector3.new(48,20,85),Color3.fromRGB(78,87,80),Enum.Material.Rock)
+ball(cave,"Fundo rochoso da gruta",Vector3.new(cx,cy+17,cz-31),Vector3.new(58,55,24),Color3.fromRGB(78,87,80),Enum.Material.Rock)
+block(cave,"Entrada escura",Vector3.new(cx,cy+5,cz+37),Vector3.new(34,25,4),Color3.fromRGB(19,28,29),Enum.Material.Slate,nil,{canCollide=false})
+block(cave,"Piso do túnel",Vector3.new(cx,cy+0.5,cz+58),Vector3.new(55,2,70),Color3.fromRGB(74,78,73),Enum.Material.Slate)
+for side=-1,1,2 do block(cave,"Parede interna",Vector3.new(cx+side*27,cy+11,cz+60),Vector3.new(4,24,70),Color3.fromRGB(63,73,72),Enum.Material.Rock) end
+block(cave,"Teto interno",Vector3.new(cx,cy+24,cz+60),Vector3.new(55,4,70),Color3.fromRGB(64,74,72),Enum.Material.Rock)
+for i=1,7 do
+	local x=cx+rng:NextNumber(-19,19)
+	local z=cz+rng:NextNumber(42,84)
+	local crystal=part(cave,"Cristal azul",Vector3.new(rng:NextNumber(2,4),rng:NextNumber(8,15),rng:NextNumber(2,4)),CFrame.new(x,cy+7,z)*CFrame.Angles(0,0,rng:NextNumber(-0.2,0.2)),Color3.fromRGB(91,209,226),Enum.Material.Neon)
+	addLight(crystal,Color3.fromRGB(76,194,231),1.1,18)
 end
-block(cave, "Teto da gruta", Vector3.new(cx,49,cz+60), Vector3.new(55,4,70), Color3.fromRGB(64,74,72), Enum.Material.Rock)
-for i = 1, 7 do
-	local x = cx + rng:NextNumber(-19,19)
-	local z = cz + rng:NextNumber(42,84)
-	local crystal = part(cave, "Cristal azul", Vector3.new(rng:NextNumber(2,4),rng:NextNumber(8,15),rng:NextNumber(2,4)), CFrame.new(x,31,z)*CFrame.Angles(0,0,rng:NextNumber(-0.2,0.2)), Color3.fromRGB(91,209,226), Enum.Material.Neon, {className="Part"})
-	crystal.Shape = Enum.PartType.Block
-	addLight(crystal, Color3.fromRGB(76,194,231), 1.1, 18)
-end
-local secretChest = block(cave, "Baú esquecido", Vector3.new(cx,27,cz+91), Vector3.new(8,5,6), Color3.fromRGB(117,75,43), Enum.Material.WoodPlanks)
-block(cave, "Tampa do baú", Vector3.new(cx,30,cz+91), Vector3.new(8.5,1.5,6.5), Color3.fromRGB(166,119,61), Enum.Material.Wood)
-local chestPrompt = addPrompt(secretChest, "Abrir", "Baú da Maré Antiga", 10, 1)
-local chestClaimed = {}
+local secretChest=block(cave,"Baú esquecido",Vector3.new(cx,cy+3,cz+91),Vector3.new(8,5,6),Color3.fromRGB(117,75,43),Enum.Material.WoodPlanks)
+block(cave,"Tampa do baú",Vector3.new(cx,cy+6,cz+91),Vector3.new(8.5,1.5,6.5),Color3.fromRGB(166,119,61),Enum.Material.Wood)
+local chestPrompt=addPrompt(secretChest,"Abrir","Baú da Maré Antiga",10,1)
+local chestClaimed={}
 chestPrompt.Triggered:Connect(function(player)
 	if chestClaimed[player.UserId] then
-		local event = ReplicatedStorage:FindFirstChild("IslandMessageEvent")
+		local event=ReplicatedStorage:FindFirstChild("IslandMessageEvent")
 		if event then event:FireClient(player,"O baú está vazio. Você já encontrou o tesouro.","BAÚ ANTIGO","") end
 		return
 	end
-	chestClaimed[player.UserId] = true
-	player:SetAttribute("Gold", (player:GetAttribute("Gold") or 0) + 125)
-	local event = ReplicatedStorage:FindFirstChild("IslandMessageEvent")
+	chestClaimed[player.UserId]=true
+	player:SetAttribute("Gold",(player:GetAttribute("Gold") or 0)+125)
+	local event=ReplicatedStorage:FindFirstChild("IslandMessageEvent")
 	if event then event:FireClient(player,"Você encontrou 125 moedas antigas escondidas na gruta!","TESOURO SECRETO","+125 moedas") end
 end)
+local waterfall=part(cave,"Cortina d'água da gruta",Vector3.new(31,39,2),CFrame.new(cx,cy+19,cz+28),Color3.fromRGB(100,198,218),Enum.Material.Glass,{transparency=0.3,canCollide=false})
+addLight(waterfall,Color3.fromRGB(88,193,220),0.45,22)
+cylinder(cave,"Lagoa da cachoeira",Vector3.new(cx,cy+1,cz+22),55,2,Color3.fromRGB(68,151,173),Enum.Material.Glass)
 
--- Cachoeira e lagoa escondem a entrada da gruta.
-local waterfall = part(cave, "Cachoeira", Vector3.new(31,39,2), CFrame.new(cx,44,cz+28), Color3.fromRGB(100,198,218), Enum.Material.Glass, {transparency=0.3,canCollide=false})
-addLight(waterfall, Color3.fromRGB(88,193,220), 0.45, 22)
-cylinder(cave, "Lagoa da cachoeira", Vector3.new(cx,26,cz+22), 55, 2, Color3.fromRGB(68,151,173), Enum.Material.Glass)
-
--- Trilha suspensa entre as árvores e mirante.
-local lookout = folder("Mirante", buildings)
-for i = 0, 8 do
-	local z = -165 - i*16
-	local y = 34 + math.sin(i/8*math.pi)*9
-	block(lookout, "Passarela elevada", Vector3.new(-205,y,z), Vector3.new(16,1.2,15), Color3.fromRGB(126,92,61), Enum.Material.WoodPlanks)
-	for side = -1, 1, 2 do
-		block(lookout, "Guarda corpo", Vector3.new(-205+side*7,y+3,z), Vector3.new(0.8,5,15), Color3.fromRGB(103,76,53), Enum.Material.Wood)
+-- Mirante e passarela elevada na encosta.
+local lookout=folder("Mirante da Floresta",architecture)
+for i=0,8 do
+	local z=-165-i*16
+	local y=groundBase(-205,z)+8+math.sin(i/8*math.pi)*5
+	block(lookout,"Passarela elevada",Vector3.new(-205,y,z),Vector3.new(16,1.2,15),Color3.fromRGB(126,92,61),Enum.Material.WoodPlanks)
+	for side=-1,1,2 do
+		block(lookout,"Guarda-corpo",Vector3.new(-205+side*7,y+3,z),Vector3.new(0.8,5,15),Color3.fromRGB(103,76,53),Enum.Material.Wood)
+		block(lookout,"Pilar da passarela",Vector3.new(-205+side*7,y-4,z),Vector3.new(1,9,1),Color3.fromRGB(90,66,47),Enum.Material.Wood)
 	end
 end
-block(lookout, "Plataforma do mirante", Vector3.new(-205,42,-300), Vector3.new(32,2,28), Color3.fromRGB(131,99,66), Enum.Material.WoodPlanks)
-local telescope = cylinder(lookout, "Telescopio", Vector3.new(-205,48,-300), 3, 13, Color3.fromRGB(65,77,83), Enum.Material.Metal)
-telescope.CFrame *= CFrame.Angles(math.rad(65),0,math.rad(25))
+local lookoutY=groundBase(-205,-300)+10
+block(lookout,"Plataforma do mirante",Vector3.new(-205,lookoutY,-300),Vector3.new(32,2,28),Color3.fromRGB(131,99,66),Enum.Material.WoodPlanks)
+local telescope=cylinder(lookout,"Telescópio",Vector3.new(-205,lookoutY+6,-300),3,13,Color3.fromRGB(65,77,83),Enum.Material.Metal)
+telescope.CFrame*=CFrame.Angles(math.rad(65),0,math.rad(25))
 
--- Placas de orientação.
-local function sign(pos, title, subtitle)
-	local model = folder("Placa_"..title, props)
+-- Placas de orientação distribuídas nas entradas dos bairros.
+local function sign(pos,title,subtitle)
+	local model=folder("Placa_"..title,props)
 	block(model,"Poste",pos+Vector3.new(0,4,0),Vector3.new(1.2,8,1.2),Color3.fromRGB(94,67,46),Enum.Material.Wood)
-	local board = block(model,"Placa",pos+Vector3.new(0,8,0),Vector3.new(18,6,1),Color3.fromRGB(112,77,49),Enum.Material.WoodPlanks)
-	local gui = Instance.new("SurfaceGui")
-	gui.Face = Enum.NormalId.Front
-	gui.CanvasSize = Vector2.new(600,220)
-	gui.Parent = board
-	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromScale(1,1)
-	label.BackgroundTransparency = 1
-	label.Text = title.."\n"..subtitle
-	label.TextColor3 = Color3.fromRGB(255,232,190)
-	label.TextScaled = true
-	label.Font = Enum.Font.GothamBold
-	label.Parent = gui
+	local board=block(model,"Placa",pos+Vector3.new(0,8,0),Vector3.new(18,6,1),Color3.fromRGB(112,77,49),Enum.Material.WoodPlanks)
+	local gui=Instance.new("SurfaceGui")
+	gui.Face=Enum.NormalId.Front
+	gui.CanvasSize=Vector2.new(600,220)
+	gui.Parent=board
+	local label=Instance.new("TextLabel")
+	label.Size=UDim2.fromScale(1,1)
+	label.BackgroundTransparency=1
+	label.Text=title.."\n"..subtitle
+	label.TextColor3=Color3.fromRGB(255,232,190)
+	label.TextScaled=true
+	label.Font=Enum.Font.GothamBold
+	label.Parent=gui
 end
-sign(Vector3.new(0,26,255),"PORTO","Vila e cais")
-sign(Vector3.new(0,26,-250),"RUINAS","Siga as pedras antigas")
-sign(Vector3.new(210,26,45),"FAROL","Leste da ilha")
-sign(Vector3.new(-220,26,-180),"FLORESTA","Trilha da cachoeira")
+sign(Vector3.new(0,groundBase(0,255),255),"PORTO","Vila e cais")
+sign(Vector3.new(0,groundBase(0,-250),-250),"RUÍNAS","Siga as pedras antigas")
+sign(Vector3.new(500,groundBase(500,-30),-30),"FAROL","Leste da ilha")
+sign(Vector3.new(-220,groundBase(-220,-180),-180),"FLORESTA","Trilha da cachoeira")
+sign(Vector3.new(-390,groundBase(-390,245),245),"PESCA","Povoado pesqueiro")
+sign(Vector3.new(-75,groundBase(-75,-455),-455),"FAZENDA","Campo Alto")
 
 -- NPCs da ilha: personagens originais, com identidade visual e conversa contextual.
 local npcFolder = folder("Habitantes")
