@@ -1,10 +1,27 @@
--- Server-side Combat tool and replicated equipped state.
--- The actual pose is applied by each client through Motor6D.Transform,
--- after the Animator updates, so every player sees the same stance.
+-- Server-side combat tool, equipped state, and authoritative attack timeline.
+-- Attack attributes replicate to every client; each client applies Motor6D.Transform
+-- locally because Motor6D.Transform is not replicated by Roblox.
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local TOOL_NAME = "Combate"
+local ATTACK_EVENT_NAME = "CombatAttackRequest"
+local ATTACK_DURATION = 1.0
+
+local attackEvent = ReplicatedStorage:FindFirstChild(ATTACK_EVENT_NAME)
+if attackEvent and not attackEvent:IsA("RemoteEvent") then
+    attackEvent:Destroy()
+    attackEvent = nil
+end
+if not attackEvent then
+    attackEvent = Instance.new("RemoteEvent")
+    attackEvent.Name = ATTACK_EVENT_NAME
+    attackEvent.Parent = ReplicatedStorage
+end
+
+local nextAttackByPlayer = {}
+local lastAttackAtByPlayer = {}
 
 local function createCombatTool(parent)
     local tool = Instance.new("Tool")
@@ -19,6 +36,10 @@ end
 local function setupCharacter(character)
     local humanoid = character:WaitForChild("Humanoid")
     character:SetAttribute("CombatPoseActive", false)
+    character:SetAttribute("CombatAttackActive", false)
+    character:SetAttribute("CombatAttackIndex", 1)
+    character:SetAttribute("CombatAttackStartTime", 0)
+    character:SetAttribute("CombatAttackDuration", ATTACK_DURATION)
 
     if humanoid.RigType ~= Enum.HumanoidRigType.R15 then
         character:SetAttribute("CombatPoseStatus", "RIG_NOT_R15")
@@ -33,25 +54,61 @@ local function setupCharacter(character)
         local equipped = tool ~= nil and tool:IsA("Tool")
         character:SetAttribute("CombatPoseActive", equipped)
         character:SetAttribute("CombatPoseStatus", equipped and "EQUIPPED" or "READY")
+
+        if not equipped then
+            character:SetAttribute("CombatAttackActive", false)
+            character:SetAttribute("CombatAttackStartTime", 0)
+        end
     end
 
     character.ChildAdded:Connect(function(child)
         if child:IsA("Tool") and child.Name == TOOL_NAME then
             updateEquippedState()
-            child.Equipped:Connect(updateEquippedState)
-            child.Unequipped:Connect(updateEquippedState)
         end
     end)
 
     character.ChildRemoved:Connect(function(child)
         if child:IsA("Tool") and child.Name == TOOL_NAME then
-            character:SetAttribute("CombatPoseActive", false)
-            character:SetAttribute("CombatPoseStatus", "READY")
+            updateEquippedState()
         end
     end)
 
     updateEquippedState()
 end
+
+attackEvent.OnServerEvent:Connect(function(player)
+    local character = player.Character
+    if not character or character:GetAttribute("CombatPoseActive") ~= true then
+        return
+    end
+
+    local humanoid = character:FindFirstChildOfClass("Humanoid")
+    local tool = character:FindFirstChild(TOOL_NAME)
+    if not humanoid or humanoid.Health <= 0 or not tool or not tool:IsA("Tool") then
+        return
+    end
+
+    local now = workspace:GetServerTimeNow()
+    local lastAttackAt = lastAttackAtByPlayer[player] or -math.huge
+    if now - lastAttackAt < ATTACK_DURATION then
+        return
+    end
+
+    local attackIndex = nextAttackByPlayer[player] or 1
+    nextAttackByPlayer[player] = attackIndex == 1 and 2 or 1
+    lastAttackAtByPlayer[player] = now
+
+    character:SetAttribute("CombatAttackIndex", attackIndex)
+    character:SetAttribute("CombatAttackStartTime", now)
+    character:SetAttribute("CombatAttackActive", true)
+
+    task.delay(ATTACK_DURATION, function()
+        if player.Character == character
+            and character:GetAttribute("CombatAttackStartTime") == now then
+            character:SetAttribute("CombatAttackActive", false)
+        end
+    end)
+end)
 
 local function setupPlayer(player)
     local starterGear = player:WaitForChild("StarterGear")
@@ -78,6 +135,11 @@ local function setupPlayer(player)
         task.spawn(setupCharacter, player.Character)
     end
 end
+
+Players.PlayerRemoving:Connect(function(player)
+    nextAttackByPlayer[player] = nil
+    lastAttackAtByPlayer[player] = nil
+end)
 
 Players.PlayerAdded:Connect(setupPlayer)
 for _, player in ipairs(Players:GetPlayers()) do
