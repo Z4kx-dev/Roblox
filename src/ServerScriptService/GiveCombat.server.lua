@@ -353,6 +353,13 @@ local function spawnTrainingOpponent(player, character)
 	end
 
 	local previous = trainingNPCs[player]
+	if previous and previous.model and not previous.respawnAt then
+		local previousHumanoid = previous.model:FindFirstChildOfClass("Humanoid")
+		if previousHumanoid and previousHumanoid.Health <= 0 then
+			local diedAt = previous.model:GetAttribute("DiedAt") or Workspace:GetServerTimeNow()
+			previous.respawnAt = diedAt + NPC_RESPAWN_COOLDOWN
+		end
+	end
 	if previous and previous.respawnAt then
 		local remaining = previous.respawnAt - Workspace:GetServerTimeNow()
 		if remaining > 0 then
@@ -519,13 +526,15 @@ RunService.Heartbeat:Connect(function()
 
 		if not npc or not npc.Parent or not npcHumanoid or npcHumanoid.Health <= 0 then
 			if not state.respawnAt then
-				state.respawnAt = now + NPC_RESPAWN_COOLDOWN
+				local diedAt = npc and npc:GetAttribute("DiedAt") or now
+				state.respawnAt = diedAt + NPC_RESPAWN_COOLDOWN
 				state.respawnScheduled = true
 				if npc and npc.Parent then
 					npc:SetAttribute("LifeState", "DEAD")
 					npc:SetAttribute("RespawnReadyAt", state.respawnAt)
 				end
-				task.delay(NPC_RESPAWN_COOLDOWN, function()
+				local remaining = math.max(0, state.respawnAt - now)
+				task.delay(remaining, function()
 					if trainingNPCs[player] ~= state then
 						return
 					end
