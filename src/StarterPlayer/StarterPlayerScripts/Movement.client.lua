@@ -1017,6 +1017,11 @@ local function renderCombatCharacter(targetCharacter, serverNow)
         -- large pose changes feel less abrupt without extending the dash.
         local easedDashProgress = dashProgress * dashProgress * (3 - 2 * dashProgress)
         local pose = dashPose(direction, easedDashProgress, targetCharacter)
+        -- Reduce the authored pose travel so the dash reads as one fluid
+        -- body movement instead of snapping between distant poses.
+        for motor, transform in pairs(pose) do
+            pose[motor] = CFrame.identity:Lerp(transform, 0.72)
+        end
 
         -- HARD OVERRIDE: while the dash clip is active, erase every animated
         -- Motor6D transform first. This removes the default Animate run cycle,
@@ -1094,7 +1099,10 @@ local function renderCombatCharacter(targetCharacter, serverNow)
             local baseTransform = getAttackDelta(entryClip, jointName, entryElapsed)
             local combatPose = baseTransform:Lerp(defenderTransform, blockAlpha)
             if attackClip then
-                joint.Transform = combatPose * getAttackDelta(attackClip, jointName, attackElapsed)
+                local attackTransform = getAttackDelta(attackClip, jointName, attackElapsed)
+                -- Keep the original 0.30s strike duration, but temper the
+                -- pose travel to make the punches and kick less abrupt.
+                joint.Transform = combatPose * CFrame.identity:Lerp(attackTransform, 0.82)
             else
                 joint.Transform = combatPose
             end
