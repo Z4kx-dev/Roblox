@@ -4,7 +4,7 @@
     Space / Up: jump
     Left Ctrl / Right Ctrl: toggle sprint
 
-    Prisma3D-authored dash/combat animation layer for R15, with procedural locomotion overlays.
+    Prisma3D-authored dash/combat animation layer for R15.
 ]]
 
 local Players = game:GetService("Players")
@@ -574,18 +574,27 @@ local function prismaJointDelta(clip, sourceJointName, time)
 end
 
 local targetMotorMaps = setmetatable({}, { __mode = "k" })
+local targetMotorLists = setmetatable({}, { __mode = "k" })
 
-local function findTargetMotor(targetCharacter, motorName)
+local function cacheTargetMotors(targetCharacter)
     local map = targetMotorMaps[targetCharacter]
     if not map then
         map = {}
+        local list = {}
         for _, descendant in ipairs(targetCharacter:GetDescendants()) do
             if descendant:IsA("Motor6D") then
                 map[descendant.Name] = descendant
+                table.insert(list, descendant)
             end
         end
         targetMotorMaps[targetCharacter] = map
+        targetMotorLists[targetCharacter] = list
     end
+    return map, targetMotorLists[targetCharacter]
+end
+
+local function findTargetMotor(targetCharacter, motorName)
+    local map = cacheTargetMotors(targetCharacter)
     return map[motorName]
 end
 
@@ -964,12 +973,20 @@ local function renderCombatCharacter(targetCharacter, serverNow)
     if dashElapsed >= 0 and dashElapsed <= dashDuration
         and ((targetCharacter == character and dashStarted > 0) or dashStart > 0) then
         local pose = dashPose(direction, dashElapsed / dashDuration, targetCharacter)
-        local fadeIn = smoothstep(dashElapsed / DASH_BLEND_IN)
-        local fadeOut = smoothstep((dashDuration - dashElapsed) / DASH_BLEND_OUT)
-        local weight = math.min(fadeIn, fadeOut)
+
+        -- HARD OVERRIDE: while the dash clip is active, erase every animated
+        -- Motor6D transform first. This removes the default Animate run cycle,
+        -- jump pose and any other locomotion contribution from the entire rig.
+        -- Then write the authored Prisma3D dash transforms at full weight.
+        local _, allMotors = cacheTargetMotors(targetCharacter)
+        for _, motor in ipairs(allMotors) do
+            if motor.Parent then
+                motor.Transform = CFrame.identity
+            end
+        end
         for motor, transform in pairs(pose) do
             if motor and motor.Parent then
-                motor.Transform = CFrame.identity:Lerp(transform, weight)
+                motor.Transform = transform
             end
         end
         return
@@ -1032,10 +1049,8 @@ local function renderCombatCharacter(targetCharacter, serverNow)
     end
 end
 
--- Apply imported Prisma3D transforms at the final render priority. The
--- default Animate/Animator controller writes Motor6D.Transform every frame;
--- applying the authored pose after that update prevents the run cycle from
--- visually replacing the dash with an accelerated running animation.
+-- Apply imported Prisma3D transforms at final render priority, after Animator.
+-- Dash uses a full-rig hard override so no locomotion animation can blend in.
 RunService:BindToRenderStep("PrismaCombatAnimation", Enum.RenderPriority.Last.Value, function()
     local serverNow = workspace:GetServerTimeNow()
     for _, targetPlayer in ipairs(Players:GetPlayers()) do
