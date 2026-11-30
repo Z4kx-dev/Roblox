@@ -26,6 +26,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Validate project integration
+        run: python3 tools/validate_project.py
+
       - name: Inspect Prisma3D animation projects
         run: python3 tools/inspect_prisma.py
 
