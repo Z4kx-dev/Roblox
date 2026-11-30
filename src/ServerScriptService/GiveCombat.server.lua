@@ -155,40 +155,58 @@ local function loadProgression(player)
 	player:SetAttribute("ProfileReady", true)
 end
 
+local saveInProgress = setmetatable({}, { __mode = "k" })
+local saveQueued = setmetatable({}, { __mode = "k" })
+
 local function saveProgression(player)
 	if player:GetAttribute("ProgressionLoaded") ~= true then
 		return
 	end
-	local totalXP = math.max(0, math.floor(player:GetAttribute("TotalExperience") or 0))
-	local snapshot = {}
-	for name, value in pairs(player:GetAttributes()) do
-		if isPersistedAttribute(name) then
-			local valueType = typeof(value)
-			if valueType == "boolean" then
-				snapshot[name] = value
-			elseif valueType == "number" and value == value and math.abs(value) < 1000000000000 then
-				snapshot[name] = name == "Gold" and math.max(0, math.floor(value)) or value
-			elseif valueType == "string" and #value <= 1000 then
-				snapshot[name] = value
+	if saveInProgress[player] then
+		saveQueued[player] = true
+		local deadline = os.clock() + 25
+		while saveInProgress[player] and os.clock() < deadline do
+			task.wait(0.05)
+		end
+		return
+	end
+	saveInProgress[player] = true
+	repeat
+		saveQueued[player] = nil
+		local totalXP = math.max(0, math.floor(player:GetAttribute("TotalExperience") or 0))
+		local snapshot = {}
+		for name, value in pairs(player:GetAttributes()) do
+			if isPersistedAttribute(name) then
+				local valueType = typeof(value)
+				if valueType == "boolean" then
+					snapshot[name] = value
+				elseif valueType == "number" and value == value and math.abs(value) < 1000000000000 then
+					snapshot[name] = name == "Gold" and math.max(0, math.floor(value)) or value
+				elseif valueType == "string" and #value <= 1000 then
+					snapshot[name] = value
+				end
 			end
 		end
-	end
-	local ok, err = pcall(function()
-		progressionStore:UpdateAsync("u_" .. player.UserId, function(previous)
-			previous = typeof(previous) == "table" and previous or {}
-			previous.totalXP = math.max(tonumber(previous.totalXP) or 0, totalXP)
-			local attributes = typeof(previous.attributes) == "table" and previous.attributes or {}
-			for name, value in pairs(snapshot) do
-				attributes[name] = value
-			end
-			previous.attributes = attributes
-			previous.updatedAt = os.time()
-			return previous
+		local ok, err = pcall(function()
+			progressionStore:UpdateAsync("u_" .. player.UserId, function(previous)
+				previous = typeof(previous) == "table" and previous or {}
+				previous.totalXP = math.max(tonumber(previous.totalXP) or 0, totalXP)
+				local attributes = typeof(previous.attributes) == "table" and previous.attributes or {}
+				for name, value in pairs(snapshot) do
+					attributes[name] = value
+				end
+				previous.attributes = attributes
+				previous.updatedAt = os.time()
+				return previous
+			end)
 		end)
-	end)
-	if not ok then
-		warn("[Perfil] Falha ao salvar dados de " .. player.UserId .. ": " .. tostring(err))
-	end
+		if not ok then
+			warn("[Perfil] Falha ao salvar dados de " .. player.UserId .. ": " .. tostring(err))
+			break
+		end
+	until not saveQueued[player]
+	saveQueued[player] = nil
+	saveInProgress[player] = nil
 end
 
 local function awardExperience(player, amount, reason)
