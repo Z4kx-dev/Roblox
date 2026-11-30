@@ -6,29 +6,34 @@ Projeto Roblox gerenciado pelo GitHub e construído com [Rojo](https://rojo.spac
 
 - `default.project.json`: configuração do projeto Rojo.
 - `src/ServerScriptService/`: scripts executados no servidor.
-- `.github/workflows/deploy.yml`: build automático e publicação opcional.
+- `.github/workflows/deploy.yml`: build automático e publicação.
 
 ## Ilha do Horizonte
 
-O mapa principal é gerado por `src/ServerScriptService/IslandWorld.server.lua` e inclui:
+O mapa é gerado proceduralmente no servidor por `src/ServerScriptService/IslandWorld.server.lua`, sem depender do Roblox Studio.
 
-- Ilha circular com aproximadamente 990 studs de diâmetro e oceano ao redor.
-- Vila costeira, praça, taverna, casas mobiliadas, oficina, armazém e posto de vigia.
-- Porto com cais, barco de pesca, guindaste, bóias e iluminação.
-- Farol, floresta, mirante elevado, ruínas ancestrais e gruta com cachoeira.
-- Habitantes com interações, três missões, fragmentos colecionáveis e inimigos R15 com perseguição e ataque.
-- Segredos exploráveis, incluindo um baú antigo, um patinho dourado e um portal adormecido para futuros mundos do crossover.
-- HUD de missões e moedas em `IslandHUD.client.lua`.
+### Etapa 1: geografia e terreno
 
-O cenário é criado em runtime no servidor. Não exige Roblox Studio. As missões concedem moedas e XP integrados à progressão de combate.
+- Ilha principal irregular com aproximadamente 1.500 studs de diâmetro.
+- Costa com enseadas, praias, trechos rochosos e penínsulas.
+- Relevo contínuo com colinas, vales, encostas e cadeia de montanhas baixas a leste.
+- Lago elevado no nordeste, cachoeira principal, rio sinuoso e pequenas quedas d'água.
+- Bosques, floresta úmida, vegetação costeira e vegetação rural.
+- Estrada principal, trilhas secundárias e rotas de acesso a regiões isoladas.
+- Ilha secundária rochosa com ruína antiga.
+- Distribuição regional preparada para porto ao sul, vila central, povoado pesqueiro a sudoeste, fazendas ao norte, floresta e lago a nordeste, montanhas a leste e ruínas em áreas isoladas.
+
+A topografia é criada com células de terreno do Roblox Terrain e variação matemática de elevação, em vez de uma plataforma circular plana.
+
+### Sistemas existentes preservados
+
+O script também mantém os sistemas já presentes no projeto: NPCs e diálogos, missões, coleta de fragmentos e cristais, inimigos R15, moedas, XP, mensagens e pontos de interesse. A arquitetura atual permanece como conteúdo provisório a ser redesenhado na Etapa 2.
 
 ## Automação
 
-Cada push para `main` executa o Rojo e gera `game.rbxlx`, disponível como artefato da execução do GitHub Actions.
+Cada push para `main` executa o Rojo e gera `game.rbxlx`, disponível como artefato do GitHub Actions.
 
-A publicação no Roblox fica protegida por padrão para evitar substituir o place antes de o projeto estar pronto. Para publicar manualmente, abra **Actions > Build and publish Roblox place > Run workflow** e marque `Publish this build to Roblox`.
-
-Para habilitar publicação automática em todo push, crie a variável de repositório `ROBLOX_AUTO_PUBLISH` com o valor `true` em **Settings > Secrets and variables > Actions > Variables**.
+Commits contendo `[publish]` no início ou no corpo da mensagem também acionam a publicação automática do place, usando os secrets do repositório.
 
 Secrets necessários:
 - `ROBLOX_API_KEY`
@@ -37,27 +42,15 @@ Secrets necessários:
 
 Nunca coloque a chave de API diretamente nos arquivos do projeto.
 
-## Controles de movimento
+## Controles
 
 - Toque duas vezes em W, A, S ou D para executar dash na direção correspondente.
 - Espaço ou seta para cima: pular.
 - Ctrl: alternar entre andar e correr.
-- O sistema inclui animações procedurais para dash, pulo e corrida, compatíveis com R6 e R15.
+- O sistema inclui animações procedurais de movimento, compatíveis com os rigs suportados pelo projeto.
 
-## Controles mobile
+## Combate
 
-- Raio: dash na direção do movimento do joystick; parado, executa dash para frente.
-- Corredor: alterna corrida.
-- Cadeado: alterna Shift Lock, alinha o personagem à câmera e mostra a mira central.
-- Salto: botão personalizado. O botão padrão de pulo do Roblox é ocultado.
-- Defesa: segure o botão de escudo para bloquear; solte para baixar a guarda.
-- Os controles ficam agrupados no canto superior direito. O slot de combate e o botão de defesa ficam próximos à região inferior central.
-
-## Combat
-
-- Equip the `Combate` tool to enter the existing guard stance.
-- Activate the equipped tool by clicking or tapping anywhere in the game to perform the two-hit sequence.
-- The sequence alternates between the first right-hand punch and the second left-hand punch.
-- The two original Prisma3D punch curves are reconstructed from the extracted keyframes and rendered locally for every visible R15 character, including the training opponent.
-- Punch 1 uses its source duration of 0.90s; punch 2 uses its source duration of 0.60s. Each activation triggers one punch, alternating between the two.
-- The FBX files remain source assets; they are not uploaded Roblox animation assets.
+- Equipe a ferramenta `Combate` para entrar na postura de guarda.
+- Clique ou toque na tela para executar a sequência de golpes.
+- As curvas originais de animação Prisma3D são reconstruídas a partir dos keyframes e reproduzidas localmente nos personagens R15.
