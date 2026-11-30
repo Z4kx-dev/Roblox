@@ -83,7 +83,7 @@ rotateAvatar.OnServerEvent:Connect(function(player,delta)
  if now-last<0.025 then return end
  rotationBudget[player]=now
  local position=root.Position
- root.CFrame=CFrame.new(position)*CFrame.Angles(0,delta,0)*(root.CFrame-position)
+ root.CFrame=CFrame.new(position)*CFrame.Angles(0,delta,0)*root.CFrame.Rotation
 end)
 local cooldowns=setmetatable({}, {__mode="k"})
 local function allow(player,key,delay)
