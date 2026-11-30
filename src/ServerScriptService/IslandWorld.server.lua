@@ -60,7 +60,10 @@ local function block(parent, name, pos, size, color, material, rotation, opts)
 end
 
 local function ball(parent, name, pos, size, color, material, opts)
-	return part(parent, name, size, CFrame.new(pos), color, material, {shape = Enum.PartType.Ball, ...(opts or {})})
+	local settings = {}
+	for k, v in pairs(opts or {}) do settings[k] = v end
+	settings.shape = Enum.PartType.Ball
+	return part(parent, name, size, CFrame.new(pos), color, material, settings)
 end
 
 local function cylinder(parent, name, pos, diameter, height, color, material)
