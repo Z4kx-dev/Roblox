@@ -859,43 +859,12 @@ local COMBAT_GUARD_POSE = {
     LeftAnkle = CFrame.new(0, 0, 0, -0.151884463, -0.000000009, -0.000000012, 0.988398255),
 }
 
-local COMBAT_ATTACK_POSES = {
-    [1] = {
-        Root = CFrame.new(0, 0, 0, 0.000000001, -0.015201384, 0, 0.999884452),
-        Waist = CFrame.new(0, 0, 0, -0.016605728, 0.241796424, 0.028045837, 0.969779444),
-        Neck = CFrame.new(0, 0, 0, 0.058092581, -0.004570356, 0.024124147, 0.998009213),
-        LeftShoulder = CFrame.new(0, 0, 0, -0.182212313, 0.017745830, 0.201859744, 0.962151964),
-        RightShoulder = CFrame.new(0, 0, 0, 0.140827843, -0.223633783, -0.172261446, 0.948937007),
-        LeftElbow = CFrame.new(0, 0, 0, 0.448662339, 0.054800489, -0.037917790, 0.891213360),
-        RightElbow = CFrame.new(0, 0, 0, 0.224152126, -0.281925531, 0.115575145, 0.925697686),
-        LeftWrist = CFrame.new(0, 0, 0, 0.001002608, -0.000399618, 0.185297530, 0.982681872),
-        RightWrist = CFrame.new(0, 0, 0, -0.088132145, -0.057204591, -0.002895815, 0.994460645),
-        LeftHip = CFrame.new(0, 0, 0, -0.016898190, -0.054705759, 0.034930251, 0.997748269),
-        RightHip = CFrame.new(0, 0, 0, 0.248402553, -0.435814474, -0.015421321, 0.864941673),
-        LeftKnee = CFrame.new(0, 0, 0, 0.064675896, -0.009621977, -0.043434937, 0.996914165),
-        RightKnee = CFrame.new(0, 0, 0, -0.088450505, -0.013902046, -0.114263901, 0.989407400),
-        LeftAnkle = CFrame.new(0, 0, 0, 0.012952276, 0.004039938, -0.025588947, 0.999580474),
-        RightAnkle = CFrame.new(0, 0, 0, 0.052120134, 0.001257118, -0.109816907, 0.992583577),
-    },
 
-    [2] = {
-        Root = CFrame.new(0, 0, 0, 0, -0.015201386, 0, 0.999884452),
-        Waist = CFrame.new(0, 0, 0, -0.013406130, -0.032062010, -0.001538224, 0.999394785),
-        Neck = CFrame.new(0, 0, 0, 0.057470738, 0.000165375, -0.001412514, 0.998346178),
-        LeftShoulder = CFrame.new(0, 0, 0, -0.000324672, 0.307881571, -0.000456216, 0.951424524),
-        RightShoulder = CFrame.new(0, 0, 0, 0.097817392, -0.160345305, -0.148175305, 0.970960978),
-        LeftElbow = CFrame.new(0, 0, 0, 0.237751824, 0.169588511, -0.169331484, 0.941297326),
-        RightElbow = CFrame.new(0, 0, 0, 0.127630083, -0.338890317, 0.133241279, 0.922556598),
-        LeftWrist = CFrame.new(0, 0, 0, -0.103875309, 0.018615310, 0.106755255, 0.988669159),
-        RightWrist = CFrame.new(0, 0, 0, -0.088132201, -0.057204623, -0.002895757, 0.994460638),
-        LeftHip = CFrame.new(0, 0, 0, -0.018850427, -0.055886636, 0.034846390, 0.997650778),
-        RightHip = CFrame.new(0, 0, 0, 0.085216257, -0.093829149, 0.125542678, 0.983957985),
-        LeftKnee = CFrame.new(0, 0, 0, 0.029233411, -0.008459539, -0.038187394, 0.998807072),
-        RightKnee = CFrame.new(0, 0, 0, -0.086995558, -0.015704754, -0.117438970, 0.989137615),
-        LeftAnkle = CFrame.new(0, 0, 0, -0.056962958, 0.002339177, -0.014816321, 0.998263606),
-        RightAnkle = CFrame.new(0, 0, 0, 0.012209785, 0.000294462, -0.025725950, 0.999594423),
-    },
-}
+-- ORIGINAL PRISMA3D ANIMATION CURVES ----------------------------------------
+-- Prisma stores localEulerAnglesHint in degrees; CFrame.Angles requires radians.
+-- The source rig's forward axis is +Z, while Roblox forward is -Z.
+
+local CombatAnimationData = require(script.Parent:WaitForChild("CombatAnimationData"))
 
 local COMBAT_JOINT_NAMES = {}
 for jointName in pairs(COMBAT_GUARD_POSE) do
@@ -920,24 +889,115 @@ local function getCombatJoints(targetCharacter)
             end
         end
     end
-
     return cached
 end
 
-local function getAttackBlend(elapsed)
-    -- Wind-up, fast extension, a brief impact hold, then controlled recovery.
-    if elapsed < 0.28 then
-        return smoothstep(elapsed / 0.28)
-    elseif elapsed < 0.37 then
-        return 1
-    elseif elapsed < 0.86 then
-        return 1 - smoothstep((elapsed - 0.37) / 0.49)
+local function sampleCurve(keys, time)
+    if not keys or #keys == 0 then
+        return 0
     end
-    return 0
+    if #keys == 1 or time <= keys[1][1] then
+        return keys[1][2]
+    end
+
+    local last = keys[#keys]
+    if time >= last[1] then
+        return last[2]
+    end
+
+    for index = 1, #keys - 1 do
+        local a = keys[index]
+        local b = keys[index + 1]
+        if time >= a[1] and time <= b[1] then
+            local duration = b[1] - a[1]
+            if duration <= 0 then
+                return b[2]
+            end
+            local t = (time - a[1]) / duration
+            local t2 = t * t
+            local t3 = t2 * t
+            local h00 = 2 * t3 - 3 * t2 + 1
+            local h10 = t3 - 2 * t2 + t
+            local h01 = -2 * t3 + 3 * t2
+            local h11 = t3 - t2
+            return h00 * a[2]
+                + h10 * duration * a[4]
+                + h01 * b[2]
+                + h11 * duration * b[3]
+        end
+    end
+    return last[2]
 end
 
--- Every client renders every player's combat pose locally. Motor6D.Transform
--- itself is not replicated, so the server replicates attack index + start time.
+local function sampleVector(curves, time)
+    if not curves then
+        return Vector3.zero
+    end
+    return Vector3.new(
+        sampleCurve(curves[1], time),
+        sampleCurve(curves[2], time),
+        sampleCurve(curves[3], time)
+    )
+end
+
+local function sourceRotation(degrees)
+    return CFrame.Angles(
+        math.rad(-degrees.X),
+        math.rad(-degrees.Y),
+        math.rad(degrees.Z)
+    )
+end
+
+local function sourcePosition(position)
+    return Vector3.new(position.X, position.Y, -position.Z)
+end
+
+local function getSourceDelta(clip, sourceJointName, time)
+    local jointData = clip.joints[sourceJointName]
+    if not jointData then
+        return CFrame.identity
+    end
+
+    local baseRotation = sourceRotation(sampleVector(jointData.r, 0))
+    local currentRotation = sourceRotation(sampleVector(jointData.r, time))
+    local basePosition = sourcePosition(sampleVector(jointData.p, 0))
+    local currentPosition = sourcePosition(sampleVector(jointData.p, time))
+
+    return CFrame.new(currentPosition - basePosition)
+        * baseRotation:ToObjectSpace(currentRotation)
+end
+
+local SOURCE_JOINT_FOR_MOTOR = {
+    Waist = "UpperTorso",
+    Neck = "Head",
+    RightShoulder = "RightUpperArm",
+    RightElbow = "RightLowerArm",
+    RightWrist = "RightHand",
+    LeftShoulder = "LeftUpperArm",
+    LeftElbow = "LeftLowerArm",
+    LeftWrist = "LeftHand",
+    RightHip = "RightUpperLeg",
+    RightKnee = "RightLowerLeg",
+    RightAnkle = "RightFoot",
+    LeftHip = "LeftUpperLeg",
+    LeftKnee = "LeftLowerLeg",
+    LeftAnkle = "LeftFoot",
+}
+
+local function getAttackDelta(clip, motorName, time)
+    if motorName == "Root" then
+        return getSourceDelta(clip, "ModelRoot", time)
+            * getSourceDelta(clip, "Root", time)
+            * getSourceDelta(clip, "LowerTorso", time)
+    end
+
+    local sourceName = SOURCE_JOINT_FOR_MOTOR[motorName]
+    if not sourceName then
+        return CFrame.identity
+    end
+    return getSourceDelta(clip, sourceName, time)
+end
+
 RunService.PreSimulation:Connect(function()
     local serverNow = workspace:GetServerTimeNow()
 
@@ -949,23 +1009,28 @@ RunService.PreSimulation:Connect(function()
 
             if equipped then
                 local joints = getCombatJoints(targetCharacter)
-                local attackPose
-                local blend = 0
+                local clip
+                local elapsed = 0
 
                 if targetCharacter:GetAttribute("CombatAttackActive") == true then
                     local attackIndex = targetCharacter:GetAttribute("CombatAttackIndex") or 1
                     local startTime = targetCharacter:GetAttribute("CombatAttackStartTime") or 0
-                    attackPose = COMBAT_ATTACK_POSES[attackIndex]
-                    if attackPose and startTime > 0 then
-                        blend = getAttackBlend(math.max(0, serverNow - startTime))
+                    clip = CombatAnimationData[attackIndex == 1 and "punch1" or "punch2"]
+                    if startTime > 0 then
+                        elapsed = math.max(0, serverNow - startTime)
+                    else
+                        clip = nil
+                    end
+                    if clip and elapsed > clip.duration then
+                        clip = nil
                     end
                 end
 
                 for jointName, guardTransform in pairs(COMBAT_GUARD_POSE) do
                     local joint = joints[jointName]
                     if joint and joint.Parent then
-                        local targetTransform = attackPose and attackPose[jointName] or guardTransform
-                        joint.Transform = guardTransform:Lerp(targetTransform, blend)
+                        local delta = clip and getAttackDelta(clip, jointName, elapsed) or CFrame.identity
+                        joint.Transform = guardTransform * delta
                     end
                 end
             end
