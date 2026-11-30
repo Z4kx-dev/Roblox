@@ -757,7 +757,7 @@ RunService.Heartbeat:Connect(function()
 						setCombatBlocking(npc, true)
 						task.delay(0.42, function()
 							if npc.Parent then
-								npc:SetAttribute("CombatBlocking", false)
+								setCombatBlocking(npc, false)
 							end
 						end)
 					end
