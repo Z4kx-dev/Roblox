@@ -42,14 +42,14 @@ As construções são montadas por peças ancoradas no servidor e posicionadas a
 ### Etapa 3: sociedade, autonomia e ecossistemas
 
 - 20 habitantes nomeados, com profissões, personalidades, facções, residências, locais de trabalho e áreas sociais.
-- Rotinas independentes por horário: trabalho, patrulha, convivência e descanso, com decisões periódicas e deslocamento por waypoints calculados pelo PathfindingService quando há rota navegável.
+- Rotinas independentes por horário: trabalho, patrulha, convivência e descanso, com decisões periódicas, deslocamento por waypoints calculados pelo PathfindingService e marcha procedural de braços e pernas.
 - Reação a ameaças: guardas se aproximam para responder a inimigos, enquanto moradores procuram abrigo.
 - Ciclo de dia e noite de 48 minutos reais, integrado aos horários dos habitantes e à iluminação.
 - Conversas contextuais, rumores regionais, conhecimento limitado ao ambiente de cada personagem e relações individuais por jogador.
 - Facções com reputação individual: Conselho do Porto, Cartógrafos, Vigias, Ferreiros, Pescadores, Mercadores, Comunidade Rural, Construtores, Escola do Dojo, Erveiros e Moradores.
 - Interações de NPCs entre si durante períodos sociais, com falas e estados observáveis.
 - Fauna distribuída por habitat: galinhas e ovelhas na fazenda, cervos e coelhos na floresta, cães e gatos nos assentamentos, gaivotas no litoral e peixes no lago.
-- Comportamentos distintos para pastar, vagar, fugir de jogadores, aproximar-se de pessoas e nadar ou voar; animais terrestres também tentam usar rotas navegáveis.
+- Comportamentos distintos para pastar, vagar, fugir de jogadores, aproximar-se de pessoas e nadar ou voar; animais terrestres usam rotas navegáveis e movimentos procedurais de patas, enquanto aves e peixes movimentam asas e caudas.
 - NPCs e animais são controlados pelo servidor; os habitantes não dependem de comandos do jogador para cumprir suas rotinas.
 
 Os vínculos e reputações são registrados por jogador e persistidos pelo perfil unificado descrito na etapa 5. A rotina diária e o comportamento dos habitantes continuam sendo simulados no servidor, sem salvar a posição momentânea de cada NPC.
