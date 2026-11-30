@@ -25,9 +25,23 @@ O mapa é gerado proceduralmente no servidor por `src/ServerScriptService/Island
 
 A topografia é criada com células de terreno do Roblox Terrain e variação matemática de elevação, em vez de uma plataforma circular plana.
 
+### Etapa 2: arquitetura e construções
+
+- Núcleo central com taverna, ferraria, cartografia, casa do conselho, mercado, dojo e residências.
+- Porto comercial com capitania, mercado de peixe, armazéns, estaleiro, cais ampliado, guindaste, amarrações e barco atracado.
+- Povoado pesqueiro do sudoeste com casas próprias e galpão de redes.
+- Núcleo rural ao norte com casa de fazenda, celeiro e moinho.
+- Farol de alvenaria com galeria, lanterna, escadaria externa e casa do faroleiro.
+- Ruínas do Eclipse ampliadas, com colunata, arco, runas e portal.
+- Gruta da Maré com entrada rochosa, túnel, cristais e baú.
+- Mirante elevado, passarela, praça pavimentada, fonte, bancos e placas regionais.
+- Construções com variação de dimensões, telhados, materiais, fachadas, varandas, portas, janelas, vigas e mobiliário interno específico por função.
+
+As construções são montadas por peças ancoradas no servidor e posicionadas a partir da altura calculada do terreno. Os habitantes principais foram reposicionados para seus bairros e edifícios correspondentes.
+
 ### Sistemas existentes preservados
 
-O script também mantém os sistemas já presentes no projeto: NPCs e diálogos, missões, coleta de fragmentos e cristais, inimigos R15, moedas, XP, mensagens e pontos de interesse. A arquitetura atual permanece como conteúdo provisório a ser redesenhado na Etapa 2.
+O script também mantém os sistemas já presentes no projeto: NPCs e diálogos, missões, coleta de fragmentos e cristais, inimigos R15, moedas, XP, mensagens e pontos de interesse. 
 
 ## Automação
 
