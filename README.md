@@ -17,10 +17,10 @@ O mapa é gerado proceduralmente no servidor por `src/ServerScriptService/Island
 - Ilha principal irregular com aproximadamente 1.500 studs de diâmetro.
 - Costa com enseadas, praias, trechos rochosos e penínsulas.
 - Relevo contínuo com colinas, vales, encostas e cadeia de montanhas baixas a leste.
-- Lago elevado no nordeste, cachoeira principal, rio sinuoso e pequenas quedas d'água.
+- Lago em bacia escavada no nordeste, cachoeira conectada à lâmina d'água e rio sinuoso prolongado até o oceano.
 - Bosques, floresta úmida, vegetação costeira e vegetação rural.
 - Estrada principal, trilhas secundárias e rotas de acesso a regiões isoladas.
-- Ilha secundária rochosa com ruína antiga.
+- Ilha secundária rochosa com altura de terreno própria e ruína posicionada sobre a superfície.
 - Distribuição regional preparada para porto ao sul, vila central, povoado pesqueiro a sudoeste, fazendas ao norte, floresta e lago a nordeste, montanhas a leste e ruínas em áreas isoladas.
 
 A topografia é criada com células de terreno do Roblox Terrain e variação matemática de elevação, em vez de uma plataforma circular plana.
@@ -37,19 +37,19 @@ A topografia é criada com células de terreno do Roblox Terrain e variação ma
 - Mirante elevado, passarela, praça pavimentada, fonte, bancos e placas regionais.
 - Construções com variação de dimensões, telhados, materiais, fachadas, varandas, portas, janelas, vigas e mobiliário interno específico por função.
 
-As construções são montadas por peças ancoradas no servidor e posicionadas a partir da altura calculada do terreno. Os habitantes principais foram reposicionados para seus bairros e edifícios correspondentes.
+As construções são montadas por peças ancoradas no servidor e posicionadas a partir da altura calculada do terreno. A distribuição de vegetação usa zonas de proteção para reduzir sobreposição com bairros, edifícios e áreas de circulação. Os habitantes principais foram posicionados em seus bairros e edifícios correspondentes.
 
 ### Etapa 3: sociedade, autonomia e ecossistemas
 
 - 20 habitantes nomeados, com profissões, personalidades, facções, residências, locais de trabalho e áreas sociais.
-- Rotinas independentes por horário: trabalho, patrulha, convivência e descanso, com deslocamentos locais e decisões periódicas.
+- Rotinas independentes por horário: trabalho, patrulha, convivência e descanso, com decisões periódicas e deslocamento por waypoints calculados pelo PathfindingService quando há rota navegável.
 - Reação a ameaças: guardas se aproximam para responder a inimigos, enquanto moradores procuram abrigo.
 - Ciclo de dia e noite de 48 minutos reais, integrado aos horários dos habitantes e à iluminação.
 - Conversas contextuais, rumores regionais, conhecimento limitado ao ambiente de cada personagem e relações individuais por jogador.
 - Facções com reputação individual: Conselho do Porto, Cartógrafos, Vigias, Ferreiros, Pescadores, Mercadores, Comunidade Rural, Construtores, Escola do Dojo, Erveiros e Moradores.
 - Interações de NPCs entre si durante períodos sociais, com falas e estados observáveis.
 - Fauna distribuída por habitat: galinhas e ovelhas na fazenda, cervos e coelhos na floresta, cães e gatos nos assentamentos, gaivotas no litoral e peixes no lago.
-- Comportamentos distintos para pastar, vagar, fugir de jogadores, aproximar-se de pessoas e nadar ou voar.
+- Comportamentos distintos para pastar, vagar, fugir de jogadores, aproximar-se de pessoas e nadar ou voar; animais terrestres também tentam usar rotas navegáveis.
 - NPCs e animais são controlados pelo servidor; os habitantes não dependem de comandos do jogador para cumprir suas rotinas.
 
 Os vínculos e reputações são registrados por jogador e persistidos pelo perfil unificado descrito na etapa 5. A rotina diária e o comportamento dos habitantes continuam sendo simulados no servidor, sem salvar a posição momentânea de cada NPC.
@@ -68,22 +68,23 @@ O script também mantém os sistemas já presentes no projeto: diálogos e miss�
 - Quadro de contratos com duas atividades independentes: eliminar três Corsários da Névoa e dois Guardiões das Ruínas.
 - Progresso dos contratos integrado ao crédito de eliminações do servidor; pagamento é retirado no quadro após cumprir os objetivos.
 - HUD com diário de campo, descobertas, materiais coletados e progresso dos contratos.
-- Os registros de exploração, recursos, caches e contratos usam atributos de sessão. Persistência entre sessões por DataStore não foi adicionada.
+- Descobertas, recursos, caches, fragmentos, cristais e contratos são registrados nos atributos persistidos do perfil unificado da etapa 5.
 
 
 ### Etapa 5: polimento, integração e validação
 
 - Perfil persistente unificado no DataStore já utilizado pela progressão, preservando compatibilidade com os dados antigos de XP.
 - Salvamento e carregamento de moedas, XP, missões, progresso de objetivos, fragmentos, cristais, contratos, descobertas, regiões visitadas, recursos, tesouros únicos, reputação de facções e relações com habitantes.
-- Carregamento do perfil protegido: interações que alteram progresso aguardam a conclusão da leitura, evitando sobrescrever dados carregados com valores iniciais.
-- Salvamentos periódicos, ao sair do jogador e no encerramento do servidor, com serialização de operações concorrentes.
+- Carregamento do perfil protegido por bloqueio de sessão atômico no DataStore; um segundo servidor não assume um perfil ainda ativo.
+- Renovação periódica do bloqueio, salvamentos periódicos e novas tentativas de gravação; o bloqueio só é liberado após salvamento confirmado.
+- Se o perfil não puder ser carregado ou o bloqueio for perdido, a sessão é encerrada para evitar progresso não persistido ou sobrescrita de dados.
 - Tesouros únicos da Gruta da Maré e do patinho dourado agora usam registros persistentes por jogador.
 - Inimigos R15 aparecem na altura calculada do terreno e tentam recriar o modelo automaticamente se a geração falhar.
 - HUD de exploração reorganizado dinamicamente em telas estreitas para evitar sobreposição entre diário e painel de missão.
 - Validação estrutural automatizada antes do build Rojo, verificando arquivos essenciais e pontos de integração de perfil, missões e HUD.
 - Build Rojo e publicação continuam automatizados pelo GitHub Actions.
 
-**Limites de validação:** a automação verifica estrutura e integração estática e executa o build do Rojo. Ela não substitui testes de jogabilidade em um cliente Roblox; colisões, navegação de NPCs, equilíbrio e apresentação visual ainda exigem observação em partida real.
+**Limites de validação:** a automação verifica invariantes de integração e o build Rojo. Ela não substitui testes de jogabilidade em um cliente Roblox. Os habitantes e animais continuam sendo modelos compostos por peças, sem animações articuladas; a navegação por waypoints depende da malha navegável gerada pelo Roblox. Aparência, colisões, desempenho, missões completas e comportamento real do DataStore ainda precisam ser observados em uma partida publicada.
 
 ## Automação
 
