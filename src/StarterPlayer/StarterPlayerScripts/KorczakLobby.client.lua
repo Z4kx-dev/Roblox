@@ -66,7 +66,7 @@ local function makeButton(parent,name,value,size,pos,callback)
  b.Text=value; b.TextColor3=Color3.fromRGB(230,234,243); b.TextSize=12; b.Font=Enum.Font.GothamBold
  b.Parent=parent; round(b,9); outline(b); b.Activated:Connect(callback); return b
 end
-local header=Instance.new("Frame"); header.Name="Header"; header.Position=UDim2.new(.2,0,0,14)
+local profile={}\nlocal toast\nlocal header=Instance.new("Frame"); header.Name="Header"; header.Position=UDim2.new(.2,0,0,14)
 header.Size=UDim2.new(.6,0,0,68); header.BackgroundColor3=Color3.fromRGB(16,21,34); header.BackgroundTransparency=.08
 header.BorderSizePixel=0; header.Parent=gui
 -- Corte diagonal discreto no canto inferior esquerdo, mantendo o restante do header reto.
@@ -97,7 +97,7 @@ local page=Instance.new("Frame"); page.Name="Page"; page.Size=UDim2.new(1,-6,0,6
 local profile={}
 local active="Personagem"
 local navButtons={}
-local function toast(message,success)
+toast=function(message,success)
  local previous=gui:FindFirstChild("LobbyToast"); if previous then previous:Destroy() end
  local t=Instance.new("TextLabel"); t.Name="LobbyToast"; t.AnchorPoint=Vector2.new(.5,0)
  t.Position=UDim2.new(.5,0,0,100); t.Size=UDim2.new(.72,0,0,42)
