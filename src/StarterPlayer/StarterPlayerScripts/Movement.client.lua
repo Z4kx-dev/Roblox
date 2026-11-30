@@ -34,6 +34,8 @@ local DASH_STAMINA_COST = 20
 local SPRINT_STAMINA_DRAIN = 16
 local STAMINA_RECOVERY = 22
 local stamina = MAX_STAMINA
+local lastPublishedStamina = nil
+local lastStaminaPublishAt = 0
 
 -- ANIMATION TUNING
 local DASH_BLEND_IN = 0.025
@@ -57,9 +59,20 @@ local landedAt = 0
 local runClock = 0
 local refreshSprintButton
 
-local function publishStamina()
-    player:SetAttribute("Stamina", math.clamp(stamina, 0, MAX_STAMINA))
-    player:SetAttribute("MaxStamina", MAX_STAMINA)
+local function publishStamina(force)
+    local value = math.clamp(stamina, 0, MAX_STAMINA)
+    local now = os.clock()
+    if not force and lastPublishedStamina ~= nil then
+        if math.abs(value - lastPublishedStamina) < 0.25 and now - lastStaminaPublishAt < 0.10 then
+            return
+        end
+    end
+    player:SetAttribute("Stamina", value)
+    if lastPublishedStamina == nil then
+        player:SetAttribute("MaxStamina", MAX_STAMINA)
+    end
+    lastPublishedStamina = value
+    lastStaminaPublishAt = now
 end
 
 local function setSprinting(enabled)
@@ -107,7 +120,7 @@ local function setupCharacter(newCharacter)
 
     sprinting = false
     stamina = MAX_STAMINA
-    publishStamina()
+    publishStamina(true)
     lastTap = {}
     lastDash = 0
     dashUntil = 0
@@ -413,7 +426,9 @@ local function createMobileControls()
         local localDirection
         if move.Magnitude > 0.12 then
             local relative = rootPart.CFrame:VectorToObjectSpace(move.Unit)
-            localDirection = Vector3.new(relative.X, 0, -relative.Z)
+            -- Keep Roblox's local Z sign: -Z is forward and +Z is backward.
+            -- performDashDirection/getDashWorldDirection already handles it.
+            localDirection = Vector3.new(relative.X, 0, relative.Z)
         else
             localDirection = Vector3.new(0, 0, -1)
         end
