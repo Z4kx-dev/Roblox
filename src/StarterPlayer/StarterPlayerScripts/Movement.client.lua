@@ -4,8 +4,7 @@
     Space / Up: jump
     Left Ctrl / Right Ctrl: toggle sprint
 
-    Procedural animation layer for R6 and R15.
-    The poses are blended over the Roblox character Animator and require no uploaded assets.
+    Prisma3D-authored dash/combat animation layer for R15, with procedural locomotion overlays.
 ]]
 
 local Players = game:GetService("Players")
@@ -614,7 +613,13 @@ local function dashPose(direction, phase, targetCharacter)
         yaw = math.pi / 2
     end
     if yaw ~= 0 then
-        local rootMotor = findMotor("Root", "RootJoint")
+        local rootMotor
+        if targetCharacter then
+            rootMotor = targetCharacter:FindFirstChild("Root", true)
+                or targetCharacter:FindFirstChild("RootJoint", true)
+        else
+            rootMotor = findMotor("Root", "RootJoint")
+        end
         if rootMotor and pose[rootMotor] then
             pose[rootMotor] = CFrame.Angles(0, yaw, 0) * pose[rootMotor]
         end
