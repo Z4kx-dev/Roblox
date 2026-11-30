@@ -1408,7 +1408,7 @@ local function spawnEnemy(def,index)
 			end
 		end
 		for _,contract in ipairs(contracts) do
-			if contract.enemy==def.name and (player:GetAttribute("IslandContract_"..contract.id.."_State") or "NONE")=="ACTIVE" then
+			if player and contract.enemy==def.name and (player:GetAttribute("IslandContract_"..contract.id.."_State") or "NONE")=="ACTIVE" then
 				local attr="IslandContract_"..contract.id.."_Progress"
 				local progress=player:GetAttribute(attr) or 0
 				if progress<contract.goal then
