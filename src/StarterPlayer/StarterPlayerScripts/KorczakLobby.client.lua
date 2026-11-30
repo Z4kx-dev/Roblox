@@ -138,6 +138,14 @@ local function showTab(tab)
    makeButton(page,"Add_"..def.key,"+",UDim2.fromOffset(42,30),UDim2.new(1,-56,0,y),function() allocateStat:FireServer(def.key) end)
    y+=36
   end
+  addSection("HABILIDADES",y+2); y+=32
+  for id,skill in pairs(catalog and catalog.skills or {}) do
+   local unlocked=table.find(profile.unlockedSkills or {},id)~=nil
+   local row=text(page,"Skill_"..id,skill.name.."  •  Nv. "..tostring(skill.level).."  •  Energia "..tostring(skill.energy),UDim2.new(1,-116,0,32),UDim2.fromOffset(8,y),Enum.Font.GothamMedium,Color3.fromRGB(230,234,243)); row.TextSize=10
+   if unlocked then makeButton(page,"SkillSlot_"..id,"SLOT 1",UDim2.fromOffset(88,28),UDim2.new(1,-98,0,y+2),function() gameplayAction:FireServer("AssignSkill","1",id) end)
+   else makeButton(page,"UnlockSkill_"..id,"DESBLOQ.",UDim2.fromOffset(88,28),UDim2.new(1,-98,0,y+2),function() gameplayAction:FireServer("UnlockSkill",id) end) end
+   y+=36
+  end
   addSection("APARÊNCIA",y+2)
   local help=text(page,"WardrobeHelp","IDs de camisa e calça do catálogo Roblox. Use 0 para manter a peça original.",UDim2.new(1,-16,0,36),UDim2.fromOffset(8,y+28),Enum.Font.Gotham,Color3.fromRGB(166,178,199)); help.TextSize=10
   text(page,"ShirtLabel","CAMISA (ID)",UDim2.new(1,-16,0,18),UDim2.fromOffset(8,y+68),Enum.Font.GothamBold).TextSize=10
@@ -180,6 +188,14 @@ local function showTab(tab)
    local row=text(page,"Slot_"..slot[1],slot[2].."  •  "..tostring(value),UDim2.new(1,-20,0,30),UDim2.fromOffset(8,y),Enum.Font.Gotham,Color3.fromRGB(192,201,218)); row.TextSize=11
    y+=34
   end
+  addSection("LOJA",y+6); y+=38
+  for id,item in pairs(catalog and catalog.items or {}) do
+   if item.price then
+    local row=text(page,"Shop_"..id,item.name.."  •  "..tostring(item.price).." Ouro  •  Nv. "..tostring(item.level),UDim2.new(1,-116,0,32),UDim2.fromOffset(8,y),Enum.Font.GothamMedium,Color3.fromRGB(230,234,243)); row.TextSize=10
+    makeButton(page,"Buy_"..id,"COMPRAR",UDim2.fromOffset(88,28),UDim2.new(1,-98,0,y+2),function() gameplayAction:FireServer("Purchase",id) end)
+    y+=36
+   end
+  end
   page.Size=UDim2.new(1,-6,0,y+20)
  elseif tab=="Objetivos" then
   addTitle("OBJETIVOS","Metas, progresso e atividade recente.")
@@ -206,9 +222,25 @@ local function showTab(tab)
    end
   end
   page.Size=UDim2.new(1,-6,0,y+20)
+  addSection("CONQUISTAS",y+4); y+=36
+  for id,achievement in pairs(catalog and catalog.achievements or {}) do
+   local unlocked=table.find(profile.achievements or {},id)~=nil
+   local row=text(page,"Achievement_"..id,(unlocked and "✓ " or "◇ ")..achievement.name.."  •  "..achievement.description,UDim2.new(1,-20,0,34),UDim2.fromOffset(8,y),Enum.Font.Gotham,Color3.fromRGB(192,201,218)); row.TextSize=10
+   y+=38
+  end
+  page.Size=UDim2.new(1,-6,0,y+20)
  elseif tab=="Missões" then
   addTitle("MISSÕES","Missões ativas, concluídas e seus objetivos.")
   local y=96
+  for id,mission in pairs(catalog and catalog.missions or {}) do
+   local started=false
+   for _,record in ipairs(profile.missions or {}) do if record.id==id then started=true break end end
+   if not started then
+    local row=text(page,"AvailableMission_"..id,mission.title.."  •  "..mission.description,UDim2.new(1,-116,0,36),UDim2.fromOffset(8,y),Enum.Font.GothamMedium,Color3.fromRGB(230,234,243)); row.TextSize=10
+    makeButton(page,"StartMission_"..id,"INICIAR",UDim2.fromOffset(88,28),UDim2.new(1,-98,0,y+3),function() gameplayAction:FireServer("StartMission",id) end)
+    y+=40
+   end
+  end
   local missions=profile.missions or {}
   if #missions==0 then
    local empty=text(page,"EmptyMissions","Você ainda não possui missões. Quando receber uma missão, ela será registrada aqui.",UDim2.new(1,-20,0,58),UDim2.fromOffset(8,y),Enum.Font.Gotham,Color3.fromRGB(192,201,218)); empty.TextSize=12
@@ -219,6 +251,10 @@ local function showTab(tab)
     y+=30
     local desc=text(page,"MissionDesc_"..index,(item.description or "").."  "..tostring(item.progress or 0).."/"..tostring(item.target or 1),UDim2.new(1,-20,0,42),UDim2.fromOffset(8,y),Enum.Font.Gotham,Color3.fromRGB(166,178,199)); desc.TextSize=10
     y+=48
+    if item.status=="COMPLETED" and not table.find(profile.claimedMissions or {},item.id) then
+     makeButton(page,"Claim_"..item.id,"RESGATAR RECOMPENSA",UDim2.new(1,-22,0,30),UDim2.fromOffset(8,y),function() gameplayAction:FireServer("ClaimMission",item.id) end)
+     y+=36
+    end
    end
   end
   page.Size=UDim2.new(1,-6,0,y+20)

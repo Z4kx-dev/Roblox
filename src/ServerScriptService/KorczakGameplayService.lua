@@ -31,7 +31,7 @@ end
 function G.Purchase(player,P,id)
  local p=P.Profiles[player]; local d=C.Items[id]
  if not p or not d or not d.price or (player:GetAttribute("Level") or 1)<d.level then return false,"Item indisponível para seu nível." end
- if owns(p,id) then return false,"Você já possui este item." end
+ if owns(p,id) and d.category~="Consumable" and d.category~="Material" then return false,"Você já possui este item." end
  if not P:SpendCurrency(player,"Gold",d.price) then return false,"Ouro insuficiente." end
  if not P:AddItem(player,{itemId=id,name=d.name,category=d.category,rarity=d.rarity,quantity=1}) then P:AddCurrency(player,"Gold",d.price); return false,"Inventário cheio." end
  return true,"Compra realizada."
@@ -77,6 +77,31 @@ function G.ClaimMission(player,P,id)
  if r.itemId then local item=C.Items[r.itemId]; if item then P:AddItem(player,{itemId=r.itemId,name=item.name,category=item.category,rarity=item.rarity,quantity=r.itemQuantity or 1}) end end
  P:RecordActivity(player,"Missão","Resgatou "..d.title); return true,"Recompensa recebida."
 end
+
+function G.StartMission(player,P,id)
+ local p=P.Profiles[player]; local d=C.Missions[id]
+ if not p or not d then return false,"Missão indisponível." end
+ for _,m in ipairs(p.missions) do if m.id==id then return false,"Esta missão já foi iniciada." end end
+ return P:SetMission(player,{id=id,title=d.title,description=d.description,progress=0,target=d.target,status="ACTIVE"}),"Missão iniciada."
+end
+function G.ProgressMission(player,P,id,amount)
+ local p=P.Profiles[player]; if not p or typeof(id)~="string" or typeof(amount)~="number" or amount%1~=0 or amount<1 or amount>1000 then return false end
+ for _,m in ipairs(p.missions) do
+  if m.id==id and m.status=="ACTIVE" then
+   local progress=math.min(m.target,m.progress+amount)
+   return P:SetMission(player,{id=m.id,title=m.title,description=m.description,progress=progress,target=m.target,status=progress>=m.target and "COMPLETED" or "ACTIVE"})
+  end
+ end
+ return false
+end
+function G.CheckAchievements(player,P)
+ local p=P.Profiles[player]; if not p then return end
+ local level=player:GetAttribute("Level") or 1
+ if level>=2 then G.UnlockAchievement(player,P,"first_level") end
+ if level>=10 then G.UnlockAchievement(player,P,"level_10") end
+ if #p.inventory>=10 then G.UnlockAchievement(player,P,"collector") end
+end
+
 function G.RollDrop(tableId,rng) return C.RollDrop(tableId,rng) end
 function G.GrantDrop(player,P,tableId,rng)
  local drop=C.RollDrop(tableId,rng); local d=drop and C.Items[drop.itemId]

@@ -289,7 +289,11 @@ function Service:AddExperience(player,amount)
  amount=validPositiveInteger(amount,1000000000)
  if not p or not amount then return false end
  local oldLevel=levelFor(p.totalXP)
- p.totalXP+=amount
+ local maxTotal=0
+ for level=1,Config.MaxLevel-1 do maxTotal+=xpRequired(level) end
+ local oldTotal=p.totalXP
+ p.totalXP=math.min(maxTotal,p.totalXP+amount)
+ amount=p.totalXP-oldTotal
  local newLevel=levelFor(p.totalXP)
  if newLevel>oldLevel then
   p.statPoints+=(newLevel-oldLevel)*Config.StatPointsPerLevel
@@ -321,7 +325,7 @@ function Service:AddItem(player,item)
    return true
   end
  end
- if #p.inventory>=200 then return false end
+ if #p.inventory>=(Config.MaxInventorySlots or 200) then return false end
  table.insert(p.inventory,{itemId=item.itemId,name=safeText(item.name,100,"Item"),
   category=safeText(item.category,40,"Misc"),rarity=safeText(item.rarity,30,"Common"),quantity=quantity})
  self:RecordActivity(player,"Inventário","Recebeu "..safeText(item.name,100,"Item").." x"..quantity)

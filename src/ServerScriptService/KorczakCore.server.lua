@@ -75,6 +75,7 @@ end
 getCatalog.OnServerInvoke=function(player) if not Profiles:IsLoaded(player) then return nil end return Gameplay.CatalogSnapshot() end
 local function commitGameplay(player,ok,message)
  if not ok then feedback:FireClient(player,false,message); return end
+ Gameplay.CheckAchievements(player,Profiles)
  if not Profiles:Save(player) then player:SetAttribute("ProfileReady",false); player:Kick("Falha ao salvar seu progresso. Entre novamente."); return end
  profileUpdated:FireClient(player,Profiles:GetClientSnapshot(player),"ProfileUpdated")
  feedback:FireClient(player,true,message)
@@ -88,7 +89,8 @@ gameplayAction.OnServerEvent:Connect(function(player,action,a,b)
  elseif action=="UseItem" and typeof(a)=="string" then ok,msg=Gameplay.Use(player,Profiles,a)
  elseif action=="UnlockSkill" and typeof(a)=="string" then ok,msg=Gameplay.UnlockSkill(player,Profiles,a)
  elseif action=="AssignSkill" and typeof(a)=="string" and typeof(b)=="string" then ok,msg=Gameplay.AssignSkill(player,Profiles,tonumber(a),b)
- elseif action=="ClaimMission" and typeof(a)=="string" then ok,msg=Gameplay.ClaimMission(player,Profiles,a) end
+ elseif action=="ClaimMission" and typeof(a)=="string" then ok,msg=Gameplay.ClaimMission(player,Profiles,a)
+ elseif action=="StartMission" and typeof(a)=="string" then ok,msg=Gameplay.StartMission(player,Profiles,a) end
  commitGameplay(player,ok,msg)
 end)
 getProfile.OnServerInvoke=function(player)
@@ -142,6 +144,7 @@ local function setupPlayer(player)
    local outfitOk,outfitErr=Profiles:ApplySavedOutfit(player)
    if not outfitOk then warn("[KorczakLobby] Não foi possível reaplicar a roupa salva: "..tostring(outfitErr)) end
    freezeAvatar(player,character)
+   if Profiles:IsLoaded(player) then Gameplay.ApplyStats(player,Profiles.Profiles[player]) end
    local humanoid=character:FindFirstChildOfClass("Humanoid")
    if humanoid then humanoid.Died:Connect(function()
     task.delay(3,function() if player.Parent and Profiles:IsLoaded(player) then pcall(function() player:LoadCharacterAsync() end) end end)

@@ -24,11 +24,11 @@ checks={
 "consumables validate ownership":"function G.Use" in game and "P:RemoveItem" in game,
 "skills have unlock and slot systems":"function G.UnlockSkill" in game and "function G.AssignSkill" in game,
 "missions claim once":"function G.ClaimMission" in game and "claimedMissions" in pf,
-"weighted drops are server-side":"function G.RollDrop" in game and "function C.RollDrop" in cat,
+"weighted drops are server-side":"function G.RollDrop" in game and "function G.StartMission" in game and "function G.ProgressMission" in game and "function C.RollDrop" in cat,
 "achievement reward is server-side":"function G.UnlockAchievement" in game and "function Service:AddAchievement" in pf,
 "remote actions rate-limited":"gameplayAction.OnServerEvent" in core and 'allow(player,"gameplay",.3)' in core,
 "save before action confirmation":"commitGameplay" in core and "Profiles:Save(player)" in core,
-"client receives wallet and equipment controls":"profile.gold" in client and "gameplayAction" in client and "EQUIPAR" in client,
+"client receives wallet and equipment controls":"profile.gold" in client and "gameplayAction" in client and "EQUIPAR" in client and "COMPRAR" in client and "INICIAR" in client,
 "configured currency limits":"MaxGold=" in cfg and "MaxGems=" in cfg,
 }
 for k,v in checks.items():
