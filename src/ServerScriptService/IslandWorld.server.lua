@@ -871,7 +871,9 @@ local function createVillager(def,index)
 	local x,y,z=def.pos.X,def.pos.Y,def.pos.Z
 	local root=block(model,"HumanoidRootPart",Vector3.new(x,y+4,z),Vector3.new(2,2,1),Color3.new(1,1,1),Enum.Material.SmoothPlastic,nil,{transparency=1,canCollide=false,canTouch=false,canQuery=false})
 	model.PrimaryPart=root
-	block(model,"Pernas",Vector3.new(x,y+1.5,z),Vector3.new(2.3,3,1.3),Color3.fromRGB(63,69,70),Enum.Material.Fabric)
+	for side=-1,1,2 do
+		block(model,"Perna",Vector3.new(x+side*0.62,y+1.5,z),Vector3.new(0.95,3,1.15),Color3.fromRGB(63,69,70),Enum.Material.Fabric)
+	end
 	block(model,"Torso",Vector3.new(x,y+5,z),Vector3.new(3.2,4,1.7),def.coat,Enum.Material.Fabric)
 	block(model,"Cabeca",Vector3.new(x,y+8,z),Vector3.new(2.5,2.5,2.3),def.skin,Enum.Material.SmoothPlastic)
 	ball(model,"Cabelo",Vector3.new(x,y+9.15,z-0.12),Vector3.new(2.65,1.2,2.45),def.hair,Enum.Material.SmoothPlastic)
@@ -940,7 +942,13 @@ local function createVillager(def,index)
 	bubbleCorner.CornerRadius=UDim.new(0,9)
 	bubbleCorner.Parent=bubble
 	local prompt=addPrompt(root,"Conversar",def.name,13,0.15)
-	local record={model=model,root=root,def=def,label=label,bubble=bubbleGui and bubble,goal=def.pos+Vector3.new(0,4,0),state="idle",nextDecision=os.clock()+rng:NextNumber(2,8),bubbleToken=0,lastTalk={},lastSocial=0}
+	local limbs={}
+	for _,piece in ipairs(model:GetChildren()) do
+		if piece:IsA("BasePart") and (piece.Name=="Braco" or piece.Name=="Perna") then
+			table.insert(limbs,{part=piece,offset=root.CFrame:ToObjectSpace(piece.CFrame),phase=#limbs*math.pi})
+		end
+	end
+	local record={model=model,root=root,def=def,label=label,bubble=bubbleGui and bubble,goal=def.pos+Vector3.new(0,4,0),state="idle",nextDecision=os.clock()+rng:NextNumber(2,8),bubbleToken=0,lastTalk={},lastSocial=0,limbs=limbs}
 	npcRecords[#npcRecords+1]=record
 	model:SetAttribute("DailyState","idle")
 	model:SetAttribute("RelationshipSystem",true)
@@ -1100,6 +1108,11 @@ task.spawn(function()
 				else
 					record.model:SetAttribute("Moving",false)
 				end
+				local gait=distance>1.5 and math.sin(now*7) or 0
+				for _,limb in ipairs(record.limbs) do
+					local swing=gait~=0 and math.sin(now*7+limb.phase)*0.38 or 0
+					limb.part.CFrame=record.root.CFrame*limb.offset*CFrame.Angles(swing,0,0)
+				end
 				if record.state=="socializing" and now-record.lastSocial>24 and rng:NextNumber()<0.025 then
 					record.lastSocial=now
 					local phrase=({ "O mercado está movimentado hoje.","Você ouviu as notícias do porto?","A maré vai virar antes do anoitecer."})[rng:NextInteger(1,3)]
@@ -1226,7 +1239,13 @@ local function createAnimal(species,x,z,scale,habitat,behavior)
 		animalPiece(model,"Corpo",rootPosition,Vector3.new(3.8,1.8,1.7)*scale,fur,Enum.Material.SmoothPlastic,"ball")
 		animalPiece(model,"Cauda",rootPosition+Vector3.new(0,0,1.9)*scale,Vector3.new(1.7,0.25,1.8)*scale,Color3.fromRGB(210,167,93),Enum.Material.SmoothPlastic)
 	end
-	local record={model=model,root=root,species=species,scale=scale,habitat=habitat or {x=x,z=z,radius=35},behavior=behavior or "wander",goal=rootPosition,lastDecision=os.clock()+rng:NextNumber(1,8),speed=species=="Cervo" and 7 or (species=="Gaivota" and 5 or 2.2)}
+	local movableParts={}
+	for _,piece in ipairs(model:GetChildren()) do
+		if piece:IsA("BasePart") and (piece.Name=="Perna" or piece.Name=="Asa esquerda" or piece.Name=="Asa direita" or piece.Name=="Cauda") then
+			table.insert(movableParts,{part=piece,offset=root.CFrame:ToObjectSpace(piece.CFrame),name=piece.Name,phase=#movableParts*math.pi})
+		end
+	end
+	local record={model=model,root=root,species=species,scale=scale,habitat=habitat or {x=x,z=z,radius=35},behavior=behavior or "wander",goal=rootPosition,lastDecision=os.clock()+rng:NextNumber(1,8),speed=species=="Cervo" and 7 or (species=="Gaivota" and 5 or 2.2),movableParts=movableParts}
 	animalRecords[#animalRecords+1]=record
 	return record
 end
@@ -1319,6 +1338,16 @@ task.spawn(function()
 					local nextPosition=current+delta.Unit*step
 					local yaw=math.atan2(delta.X,delta.Z)
 					animal.model:PivotTo(CFrame.new(nextPosition)*CFrame.Angles(0,yaw,0))
+				end
+				local moving=delta.Magnitude>1
+				for _,joint in ipairs(animal.movableParts) do
+					local phase=now*9+joint.phase
+					local rotation
+					if joint.name=="Asa esquerda" then rotation=CFrame.Angles(0,0,math.sin(phase)*0.65)
+					elseif joint.name=="Asa direita" then rotation=CFrame.Angles(0,0,-math.sin(phase)*0.65)
+					elseif joint.name=="Cauda" then rotation=CFrame.Angles(0,math.sin(phase)*0.28,0)
+					else rotation=CFrame.Angles(moving and math.sin(phase)*0.42 or 0,0,0) end
+					joint.part.CFrame=animal.root.CFrame*joint.offset*rotation
 				end
 			end
 		end
