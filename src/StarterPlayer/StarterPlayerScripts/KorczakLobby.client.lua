@@ -429,9 +429,9 @@ if profileUpdated then profileUpdated.OnClientEvent:Connect(function(data,reason
  if reason=="NotesSaved" then toast("Anotações salvas.",true)
  elseif reason=="OutfitSaved" then toast("Aparência salva.",true) end
 end)
-end) end
+end
 if feedback then feedback.OnClientEvent:Connect(function(ok,message) toast(message,ok==true) end) end
-pcall(function() catalog=getCatalog:InvokeServer() end)
+pcall(function() if getCatalog then catalog=getCatalog:InvokeServer() end end)
 local function bindLayout()
  layout()
  local cam=workspace.CurrentCamera
