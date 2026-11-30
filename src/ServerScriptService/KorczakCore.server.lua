@@ -111,13 +111,14 @@ applyOutfit.OnServerEvent:Connect(function(player,shirt,pants)
  end
  if player.Character then task.defer(freezeAvatar,player,player.Character) end
  profileUpdated:FireClient(player,Profiles:GetClientSnapshot(player),"OutfitSaved")
- feedback:FireClient(player,true,"A aparência foi atualizada.")
 end)
 local function setupPlayer(player)
  player:SetAttribute("LobbyMode",true); player:SetAttribute("ProfileReady",false)
  player.CharacterAdded:Connect(function(character)
   task.spawn(function()
-   Profiles:ApplySavedOutfit(player); freezeAvatar(player,character)
+   local outfitOk,outfitErr=Profiles:ApplySavedOutfit(player)
+   if not outfitOk then warn("[KorczakLobby] Não foi possível reaplicar a roupa salva: "..tostring(outfitErr)) end
+   freezeAvatar(player,character)
    local humanoid=character:FindFirstChildOfClass("Humanoid")
    if humanoid then humanoid.Died:Connect(function()
     task.delay(3,function() if player.Parent and Profiles:IsLoaded(player) then pcall(function() player:LoadCharacterAsync() end) end end)
