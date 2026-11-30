@@ -27,7 +27,6 @@ CLIP_SPECS = {
     "dash": ("Dash", 0.0, 1.0),
     # This extra project is the transition into the default combat stance.
     "combate": ("combate", 0.0, 1.5),
-    "corrida": ("corrida", None, None),
     "andarcombate": ("andarcombate", None, None),
     "corrercombate": ("corrercombate_", None, None),
     "dashlado": ("Dashlado", None, None),
@@ -42,7 +41,7 @@ BONE_NAMES = {
 }
 REQUIRED_ACTIONS = {
     "jab", "direto", "chute", "dash", "combate",
-    "corrida", "andarcombate", "corrercombate", "dashlado", "dashtras",
+    "andarcombate", "corrercombate", "dashlado", "dashtras",
 }
 
 
@@ -197,7 +196,7 @@ def main():
             timeline = sorted(set(timeline))
             # The final authored key is an unwanted trailing hold in these two
             # clips. End playback at the preceding keyframe instead.
-            if action in {"corrida", "dashtras"}:
+            if action == "dashtras":
                 if len(timeline) < 2:
                     raise RuntimeError(f"{action}: not enough keyframes to trim the final frame")
                 timeline = timeline[:-1]
