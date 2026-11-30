@@ -2,6 +2,7 @@
 """Extract Prisma3D project payloads for animation conversion inspection."""
 from pathlib import Path
 from zipfile import ZipFile, BadZipFile
+from io import BytesIO
 import json
 
 root = Path(".")
@@ -10,26 +11,30 @@ out.mkdir(exist_ok=True)
 report = []
 
 for source in sorted(root.glob("*.prisma")):
-    entry = {"source": source.name, "size": source.stat().st_size}
+    raw = source.read_bytes()
+    entry = {"source": source.name, "size": len(raw)}
     target = out / source.stem.replace(" ", "_")
     target.mkdir(exist_ok=True)
+    # Prisma3D exports use a nonstandard first signature byte (0x60K)
+    # while the remaining structure is a standard ZIP local-file header.
+    if raw.startswith(b"\x60K\x03\x04"):
+        raw = b"PK" + raw[1:]
+        entry["header_repaired_for_reading"] = True
     try:
-        with ZipFile(source) as archive:
+        with ZipFile(BytesIO(raw)) as archive:
             members = []
             for info in archive.infolist():
-                name = Path(info.filename).name
                 members.append({"path": info.filename, "size": info.file_size})
                 if info.is_dir():
                     continue
-                # Preserve the project payload and small metadata/text assets.
-                if name.lower().endswith((".proj", ".pclip", ".meta", ".json", ".xml", ".txt")):
-                    dest = target / name
-                    dest.parent.mkdir(parents=True, exist_ok=True)
-                    dest.write_bytes(archive.read(info))
+                dest = target / info.filename
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_bytes(archive.read(info))
             entry["archive"] = True
             entry["members"] = members
-    except BadZipFile:
+    except (BadZipFile, OSError, RuntimeError) as exc:
         entry["archive"] = False
+        entry["error"] = str(exc)
         entry["signature"] = source.read_bytes()[:32].hex()
     report.append(entry)
 
