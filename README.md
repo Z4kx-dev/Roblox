@@ -70,6 +70,21 @@ O script também mantém os sistemas já presentes no projeto: diálogos e miss�
 - HUD com diário de campo, descobertas, materiais coletados e progresso dos contratos.
 - Os registros de exploração, recursos, caches e contratos usam atributos de sessão. Persistência entre sessões por DataStore não foi adicionada.
 
+
+### Etapa 5: polimento, integração e validação
+
+- Perfil persistente unificado no DataStore já utilizado pela progressão, preservando compatibilidade com os dados antigos de XP.
+- Salvamento e carregamento de moedas, XP, missões, progresso de objetivos, fragmentos, cristais, contratos, descobertas, regiões visitadas, recursos, tesouros únicos, reputação de facções e relações com habitantes.
+- Carregamento do perfil protegido: interações que alteram progresso aguardam a conclusão da leitura, evitando sobrescrever dados carregados com valores iniciais.
+- Salvamentos periódicos, ao sair do jogador e no encerramento do servidor, com serialização de operações concorrentes.
+- Tesouros únicos da Gruta da Maré e do patinho dourado agora usam registros persistentes por jogador.
+- Inimigos R15 aparecem na altura calculada do terreno e tentam recriar o modelo automaticamente se a geração falhar.
+- HUD de exploração reorganizado dinamicamente em telas estreitas para evitar sobreposição entre diário e painel de missão.
+- Validação estrutural automatizada antes do build Rojo, verificando arquivos essenciais e pontos de integração de perfil, missões e HUD.
+- Build Rojo e publicação continuam automatizados pelo GitHub Actions.
+
+**Limites de validação:** a automação verifica estrutura e integração estática e executa o build do Rojo. Ela não substitui testes de jogabilidade em um cliente Roblox; colisões, navegação de NPCs, equilíbrio e apresentação visual ainda exigem observação em partida real.
+
 ## Automação
 
 Cada push para `main` executa o Rojo e gera `game.rbxlx`, disponível como artefato do GitHub Actions.
