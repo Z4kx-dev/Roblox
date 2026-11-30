@@ -4,7 +4,6 @@ local Players = game:GetService("Players")
 local StarterGui = game:GetService("StarterGui")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
-local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local player = Players.LocalPlayer
@@ -477,11 +476,6 @@ player:GetAttributeChangedSignal("LevelUpAt"):Connect(showLevelUp)
 local backpack = player:WaitForChild("Backpack")
 backpack.ChildAdded:Connect(refreshSlot)
 backpack.ChildRemoved:Connect(refreshSlot)
-RunService.RenderStepped:Connect(function()
-    updateStamina()
-    refreshSlot()
-end)
-
 if player.Character then
     watchCharacter(player.Character)
 end
