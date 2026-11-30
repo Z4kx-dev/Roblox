@@ -5,8 +5,7 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
-      # Publish is intentionally opt-in; use [publish] in a commit message to deploy.
-  publish:
+      publish:
         description: "Publish this build to Roblox"
         required: true
         type: boolean
@@ -40,6 +39,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  # A commit message containing [publish] also triggers deployment.
   publish:
     name: Publish to Roblox
     needs: build
