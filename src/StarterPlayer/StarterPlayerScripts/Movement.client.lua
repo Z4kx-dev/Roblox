@@ -573,6 +573,22 @@ local function prismaJointDelta(clip, sourceJointName, time)
     return base:ToObjectSpace(current)
 end
 
+local targetMotorMaps = setmetatable({}, { __mode = "k" })
+
+local function findTargetMotor(targetCharacter, motorName)
+    local map = targetMotorMaps[targetCharacter]
+    if not map then
+        map = {}
+        for _, descendant in ipairs(targetCharacter:GetDescendants()) do
+            if descendant:IsA("Motor6D") then
+                map[descendant.Name] = descendant
+            end
+        end
+        targetMotorMaps[targetCharacter] = map
+    end
+    return map[motorName]
+end
+
 local function dashPose(direction, phase, targetCharacter)
     local clip = PrismaAnimationData.dash
     local time = math.clamp(phase, 0, 1) * clip.duration
@@ -589,14 +605,10 @@ local function dashPose(direction, phase, targetCharacter)
         local aliases = motorName == "Root" and {"Root", "RootJoint"} or {motorName}
         local motor
         for _, alias in ipairs(aliases) do
-            local candidate = targetCharacter and targetCharacter:FindFirstChild(alias, true)
-            if candidate and candidate:IsA("Motor6D") then
-                motor = candidate
+            motor = targetCharacter and findTargetMotor(targetCharacter, alias) or findMotor(alias)
+            if motor then
                 break
             end
-        end
-        if not motor and not targetCharacter then
-            motor = findMotor(table.unpack(aliases))
         end
         if motor then
             pose[motor] = delta
