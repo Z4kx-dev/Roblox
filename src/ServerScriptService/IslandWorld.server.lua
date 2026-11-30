@@ -1352,7 +1352,11 @@ for i,pos in ipairs(fragmentPositions) do
 end
 
 -- Cristais da gruta necessários para reacender o farol.
-local crystalQuestPositions = {Vector3.new(-330,31,-215),Vector3.new(-300,31,-205),Vector3.new(-315,31,-185)}
+local crystalQuestPositions = {
+	Vector3.new(-330,cy+4.5,-215),
+	Vector3.new(-300,cy+4.5,-205),
+	Vector3.new(-315,cy+4.5,-185)
+}
 for i,pos in ipairs(crystalQuestPositions) do
 	local crystal=ball(cave,"Cristal de energia "..i,pos,Vector3.new(3.2,5,3.2),Color3.fromRGB(112,223,236),Enum.Material.Neon)
 	addLight(crystal,Color3.fromRGB(99,217,235),1,15)
