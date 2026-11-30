@@ -9,6 +9,7 @@
 ]]
 
 local Players = game:GetService("Players")
+local CollectionService = game:GetService("CollectionService")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
 
@@ -1000,52 +1001,59 @@ local function getAttackDelta(clip, motorName, time)
     return getSourceDelta(clip, sourceName, time)
 end
 
+local function renderCombatCharacter(targetCharacter, serverNow)
+    local equipped = targetCharacter:GetAttribute("CombatPoseActive") == true
+        or targetCharacter:FindFirstChild("Combate") ~= nil
+    if not equipped then
+        return
+    end
+
+    local joints = getCombatJoints(targetCharacter)
+    local clip
+    local elapsed = 0
+    if targetCharacter:GetAttribute("CombatAttackActive") == true then
+        local attackIndex = targetCharacter:GetAttribute("CombatAttackIndex") or 1
+        local startTime = targetCharacter:GetAttribute("CombatAttackStartTime") or 0
+        clip = CombatAnimationData[attackIndex == 1 and "punch1" or "punch2"]
+        if startTime > 0 then
+            elapsed = math.max(0, serverNow - startTime)
+        else
+            clip = nil
+        end
+        if clip and elapsed > clip.duration then
+            clip = nil
+        end
+    end
+
+    local guardStartTime = targetCharacter:GetAttribute("CombatPoseStartTime")
+    if not guardStartTime or guardStartTime <= 0 then
+        guardStartTime = serverNow
+    end
+    local guardAlpha = smoothstep((serverNow - guardStartTime) / 1.5)
+
+    for jointName, guardTransform in pairs(COMBAT_GUARD_POSE) do
+        local joint = joints[jointName]
+        if joint and joint.Parent then
+            if clip then
+                joint.Transform = guardTransform * getAttackDelta(clip, jointName, elapsed)
+            else
+                joint.Transform = CFrame.identity:Lerp(guardTransform, guardAlpha)
+            end
+        end
+    end
+end
+
 RunService.PreSimulation:Connect(function()
     local serverNow = workspace:GetServerTimeNow()
-
     for _, targetPlayer in ipairs(Players:GetPlayers()) do
         local targetCharacter = targetPlayer.Character
         if targetCharacter then
-            local equipped = targetCharacter:GetAttribute("CombatPoseActive") == true
-                or targetCharacter:FindFirstChild("Combate") ~= nil
-
-            if equipped then
-                local joints = getCombatJoints(targetCharacter)
-                local clip
-                local elapsed = 0
-
-                if targetCharacter:GetAttribute("CombatAttackActive") == true then
-                    local attackIndex = targetCharacter:GetAttribute("CombatAttackIndex") or 1
-                    local startTime = targetCharacter:GetAttribute("CombatAttackStartTime") or 0
-                    clip = CombatAnimationData[attackIndex == 1 and "punch1" or "punch2"]
-                    if startTime > 0 then
-                        elapsed = math.max(0, serverNow - startTime)
-                    else
-                        clip = nil
-                    end
-                    if clip and elapsed > clip.duration then
-                        clip = nil
-                    end
-                end
-
-                local guardStartTime = targetCharacter:GetAttribute("CombatPoseStartTime")
-                if not guardStartTime or guardStartTime <= 0 then
-                    guardStartTime = serverNow
-                end
-                local guardAlpha = smoothstep((serverNow - guardStartTime) / 1.5)
-
-                for jointName, guardTransform in pairs(COMBAT_GUARD_POSE) do
-                    local joint = joints[jointName]
-                    if joint and joint.Parent then
-                        if clip then
-                            joint.Transform = guardTransform * getAttackDelta(clip, jointName, elapsed)
-                        else
-                            -- The original combate.prisma clip animates neutral -> guard over 1.5s.
-                            joint.Transform = CFrame.identity:Lerp(guardTransform, guardAlpha)
-                        end
-                    end
-                end
-            end
+            renderCombatCharacter(targetCharacter, serverNow)
+        end
+    end
+    for _, npc in ipairs(CollectionService:GetTagged("TrainingOpponent")) do
+        if npc:IsA("Model") and npc.Parent then
+            renderCombatCharacter(npc, serverNow)
         end
     end
 end)
