@@ -26,7 +26,11 @@ local function levelFor(total)
 end
 local function safeText(value,limit,default)
  if typeof(value)~="string" then return default or "" end
- return string.sub(value,1,limit)
+ local ok,length=pcall(utf8.len,value)
+ if not ok or not length then return string.sub(value,1,limit) end
+ if length<=limit then return value end
+ local nextByte=utf8.offset(value,limit+1)
+ return nextByte and string.sub(value,1,nextByte-1) or value
 end
 local function sanitizeProgressList(data)
  local result={}
@@ -108,7 +112,7 @@ local function normalize(data,userId)
    stats[def.key]=integer(data.stats[def.key],1,Config.MaxStatValue,1)
   end
  end
- local notes=typeof(data.notes)=="string" and string.sub(data.notes,1,Config.MaxNotesLength) or ""
+ local notes=safeText(data.notes,Config.MaxNotesLength)
  local inventory=sanitizeInventory(data.inventory)
  local equipment=sanitizeEquipment(data.equipment)
  for slot,itemId in pairs(equipment) do
@@ -254,7 +258,7 @@ end
 function Service:UpdateNotes(player,notes)
  local p=self.Profiles[player]
  if not p or typeof(notes)~="string" then return false end
- p.notes=string.sub(string.gsub(notes,"\r",""),1,Config.MaxNotesLength)
+ p.notes=safeText(string.gsub(notes,"\r",""),Config.MaxNotesLength)
  return true
 end
 function Service:AllocateStat(player,key)
