@@ -16,6 +16,7 @@ def read(path):
 config=read("src/ReplicatedStorage/KorczakConfig.lua")
 profile=read("src/ServerScriptService/KorczakWorldProfileService.lua")
 core=read("src/ServerScriptService/KorczakCore.server.lua")
+controller=read("src/ServerScriptService/KorczakLobbyController.server.lua")
 client=read("src/StarterPlayer/StarterPlayerScripts/KorczakLobby.client.lua")
 server_tree=project["tree"]["ServerScriptService"]
 client_tree=project["tree"]["StarterPlayer"]["StarterPlayerScripts"]
@@ -38,11 +39,14 @@ checks={
  "objetivos, missões e histórico persistentes":all(x in profile for x in ["function Service:SetObjective","function Service:SetMission","function Service:RecordActivity","previous.objectives=s.objectives","previous.missions=s.missions","previous.history=s.history"]),
  "interface ligada aos dados de conteúdo":all(x in client for x in ["profile.inventory","profile.equipment","profile.objectives","profile.missions","profile.history"]),
  "distribuição de atributos no servidor":"function Service:AllocateStat" in profile and "allocateStat.OnServerEvent" in core,
- "avatar R15 imobilizado":"CharacterAutoLoads=false" in core and "root.Anchored=true" in core and "CharacterRigType" in core,
+ "avatar R15 imobilizado":"CharacterAutoLoads=false" in core and "root.Anchored=true" in controller and "CharacterRigType" in core,
  "pedestal cilíndrico orientado corretamente":"CFrame.Angles(0,0,math.rad(90))" in core and "AvatarPedestal" in core,
  "roupas persistentes":"function Service:ApplyOutfit" in profile and "shirtAssetId" in profile and "pantsAssetId" in profile,
  "cinco áreas do lobby":all(x in client for x in ["Personagem","Inventário","Anotações","Objetivos","Missões"]),
- "câmera de apresentação":"CameraType.Scriptable" in client and "RenderStepped" in client,
+ "câmera de apresentação":"CameraType.Scriptable" in client and "BindToRenderStep" in client,
+ "controles de movimento bloqueados":"BindActionAtPriority" in client and "WalkSpeed=0" in controller and "JumpPower=0" in controller,
+ "giro do avatar sem bloquear pelo fundo transparente":"pointerOverGui" in client and "Frames de fundo transparentes não bloqueiam" in client and "LobbyRotateAvatar" in controller,
+ "controlador independente mapeado":"KorczakLobbyController" in server_tree and "KorczakLobbyController.server.lua" in project["tree"]["ServerScriptService"]["KorczakLobbyController"]["$path"],
  "layout responsivo":"ViewportSize" in client and "local function layout()" in client,
  "remotes de perfil":all(x in core for x in ["LobbyGetProfile","LobbySaveNotes","LobbyAllocateStat","LobbyApplyOutfit"]),
  "notificação de perfil carregado":"ProfileLoaded" in core,
