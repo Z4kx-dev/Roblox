@@ -862,7 +862,7 @@ local COMBAT_GUARD_POSE = {
 
 -- ORIGINAL PRISMA3D ANIMATION CURVES ----------------------------------------
 -- Prisma stores localEulerAnglesHint in degrees; CFrame.Angles requires radians.
--- The source rig's forward axis is +Z, while Roblox forward is -Z.
+-- The source rig's forward axis is +Z, while Roblox forward is -Z. [publish]
 
 local CombatAnimationData = require(script.Parent:WaitForChild("CombatAnimationData"))
 
