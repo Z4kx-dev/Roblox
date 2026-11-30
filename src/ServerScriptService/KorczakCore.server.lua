@@ -25,6 +25,7 @@ local profileUpdated=remote("LobbyProfileUpdated","RemoteEvent")
 local feedback=remote("LobbyActionFeedback","RemoteEvent")
 local gameplayAction=remote("KorczakGameplayAction","RemoteEvent")
 local getCatalog=remote("KorczakGetCatalog","RemoteFunction")
+local rotateAvatar=remote("LobbyRotateAvatar","RemoteEvent")
 local function part(parent,name,size,cf,color,material,shape)
  local p=Instance.new("Part"); p.Name=name; p.Size=size; p.CFrame=cf; p.Anchored=true
  p.CanCollide=true; p.CanTouch=false; p.Material=material; p.Color=color
@@ -70,6 +71,20 @@ local function freezeAvatar(player,character)
  root.CFrame=CFrame.lookAt(Vector3.new(0,4.15,0),Vector3.new(0,4.15,10))
  character:SetAttribute("KorczakLobbyAvatar",true); player:SetAttribute("LobbyMode",true)
 end
+local rotationBudget=setmetatable({}, {__mode="k"})
+rotateAvatar.OnServerEvent:Connect(function(player,delta)
+ if typeof(delta)~="number" or delta~=delta or math.abs(delta)>0.25 then return end
+ local character=player.Character
+ if not character or character:GetAttribute("KorczakLobbyAvatar")~=true then return end
+ local root=character:FindFirstChild("HumanoidRootPart")
+ if not root or not root.Anchored then return end
+ local now=os.clock()
+ local last=rotationBudget[player] or 0
+ if now-last<0.025 then return end
+ rotationBudget[player]=now
+ local position=root.Position
+ root.CFrame=CFrame.new(position)*CFrame.Angles(0,delta,0)*(root.CFrame-position)
+end)
 local cooldowns=setmetatable({}, {__mode="k"})
 local function allow(player,key,delay)
  cooldowns[player]=cooldowns[player] or {}; local now=os.clock(); local last=cooldowns[player][key] or 0
@@ -183,7 +198,7 @@ local function setupPlayer(player)
 end
 Players.PlayerAdded:Connect(setupPlayer)
 for _,player in ipairs(Players:GetPlayers()) do task.spawn(setupPlayer,player) end
-Players.PlayerRemoving:Connect(function(player) Profiles:Release(player); cooldowns[player]=nil end)
+Players.PlayerRemoving:Connect(function(player) Profiles:Release(player); cooldowns[player]=nil; rotationBudget[player]=nil end)
 game:BindToClose(function()
  local pending=0
  for _,player in ipairs(Players:GetPlayers()) do pending+=1; task.spawn(function() Profiles:Release(player); pending-=1 end) end
