@@ -15,6 +15,7 @@ local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
 
 local player = Players.LocalPlayer
+local PrismaAnimationData = require(script.Parent:WaitForChild("CombatAnimationData"))
 
 local function isAnimatableJoint(item)
     return item:IsA("Motor6D") or item:IsA("AnimationConstraint")
@@ -51,6 +52,7 @@ local lastTap = {}
 local lastDash = 0
 local dashStarted = 0
 local dashUntil = 0
+local dashAnimationUntil = 0
 local dashLocalDirection = Vector3.zero
 local dashWorldDirection = Vector3.zero
 local shiftLockEnabled = false
@@ -124,6 +126,7 @@ local function setupCharacter(newCharacter)
     lastTap = {}
     lastDash = 0
     dashUntil = 0
+    dashAnimationUntil = 0
     wasAirborne = false
     landedAt = 0
     runClock = 0
@@ -175,6 +178,7 @@ local function performDashDirection(localDirection)
     lastDash = os.clock()
     dashStarted = lastDash
     dashUntil = dashStarted + DASH_DURATION
+    dashAnimationUntil = dashStarted + (PrismaAnimationData.dash and PrismaAnimationData.dash.duration or DASH_DURATION)
     dashLocalDirection = localDirection
     dashWorldDirection = worldDirection
 
@@ -481,311 +485,125 @@ local function addCommonBody(pose, torsoX, torsoZ, headX, rootY)
     addJoint(pose, {"Neck"}, headX or -torsoX * 0.35, 0, -torsoZ * 0.25)
 end
 
--- DASH ANIMATION: authored R15 keyframes -----------------------------------
--- Every keyframe specifies the major R15 joints. Values are Euler angles in radians.
--- The animation is sampled over the dash's normalized lifetime and smoothly
--- interpolated between authored poses. No uploaded animation asset is required.
+-- DASH ANIMATION: imported from Dash.prisma -------------------------------
+-- The source clip is sampled at its original keyframe times and Hermite
+-- tangents. The impulse duration remains separate from the 1-second animation.
 
-local function angle(x, y, z)
-    return {x or 0, y or 0, z or 0}
-end
-
-local DASH_JOINT_ORDER = {
-    "Root", "Waist", "Neck",
-    "LeftShoulder", "LeftElbow", "LeftWrist",
-    "RightShoulder", "RightElbow", "RightWrist",
-    "LeftHip", "LeftKnee", "LeftAnkle",
-    "RightHip", "RightKnee", "RightAnkle",
+local DASH_SOURCE_FOR_MOTOR = {
+    Root = "Root",
+    Waist = "UpperTorso",
+    Neck = "Head",
+    LeftShoulder = "LeftUpperArm",
+    LeftElbow = "LeftLowerArm",
+    LeftWrist = "LeftHand",
+    RightShoulder = "RightUpperArm",
+    RightElbow = "RightLowerArm",
+    RightWrist = "RightHand",
+    LeftHip = "LeftUpperLeg",
+    LeftKnee = "LeftLowerLeg",
+    LeftAnkle = "LeftFoot",
+    RightHip = "RightUpperLeg",
+    RightKnee = "RightLowerLeg",
+    RightAnkle = "RightFoot",
 }
 
-local DASH_JOINT_ALIASES = {
-    Root = {"Root", "RootJoint"},
-    Waist = {"Waist"},
-    Neck = {"Neck"},
-    LeftShoulder = {"LeftShoulder", "Left Shoulder"},
-    LeftElbow = {"LeftElbow"},
-    LeftWrist = {"LeftWrist"},
-    RightShoulder = {"RightShoulder", "Right Shoulder"},
-    RightElbow = {"RightElbow"},
-    RightWrist = {"RightWrist"},
-    LeftHip = {"LeftHip", "Left Hip"},
-    LeftKnee = {"LeftKnee"},
-    LeftAnkle = {"LeftAnkle"},
-    RightHip = {"RightHip", "Right Hip"},
-    RightKnee = {"RightKnee"},
-    RightAnkle = {"RightAnkle"},
-}
-
-local ZERO_ANGLE = {0, 0, 0}
-
-local function dashFrame(time, joints)
-    local complete = {}
-    for _, jointName in ipairs(DASH_JOINT_ORDER) do
-        complete[jointName] = joints[jointName] or ZERO_ANGLE
+local function samplePrismaCurve(keys, time)
+    if not keys or #keys == 0 then
+        return 0
     end
-    return {time = time, joints = complete}
-end
-
-local FORWARD_DASH_FRAMES = {
-    -- 0.00: compact anticipation, weight gathers beneath the torso.
-    dashFrame(0.00, {
-        Root = angle(-0.08, 0, 0),
-        Waist = angle(0.18, 0, 0),
-        Neck = angle(-0.08, 0, 0),
-        LeftShoulder = angle(0.18, 0, -0.28),
-        LeftElbow = angle(-0.48, 0, 0),
-        RightShoulder = angle(0.18, 0, 0.28),
-        RightElbow = angle(-0.48, 0, 0),
-        LeftHip = angle(-0.30, 0, 0),
-        LeftKnee = angle(0.42, 0, 0),
-        LeftAnkle = angle(-0.12, 0, 0),
-        RightHip = angle(-0.30, 0, 0),
-        RightKnee = angle(0.42, 0, 0),
-        RightAnkle = angle(-0.12, 0, 0),
-    }),
-    -- 0.14: the body loads, arms draw back and the driving leg compresses.
-    dashFrame(0.14, {
-        Root = angle(0.16, 0, 0),
-        Waist = angle(0.48, 0, 0),
-        Neck = angle(-0.25, 0, 0),
-        LeftShoulder = angle(-0.92, 0, -0.22),
-        LeftElbow = angle(-1.02, 0, 0),
-        LeftWrist = angle(-0.12, 0, 0),
-        RightShoulder = angle(-0.78, 0, 0.26),
-        RightElbow = angle(-0.92, 0, 0),
-        RightWrist = angle(-0.12, 0, 0),
-        LeftHip = angle(0.78, 0, 0),
-        LeftKnee = angle(-0.52, 0, 0),
-        LeftAnkle = angle(0.22, 0, 0),
-        RightHip = angle(-0.48, 0, 0),
-        RightKnee = angle(0.72, 0, 0),
-        RightAnkle = angle(-0.18, 0, 0),
-    }),
-    -- 0.38: explosive extension, one knee drives while the opposite leg trails.
-    dashFrame(0.38, {
-        Root = angle(0.20, 0, 0),
-        Waist = angle(0.92, 0, 0),
-        Neck = angle(-0.42, 0, 0),
-        LeftShoulder = angle(-1.58, 0.08, -0.18),
-        LeftElbow = angle(-0.88, 0, 0),
-        LeftWrist = angle(-0.22, 0, 0),
-        RightShoulder = angle(-1.28, -0.06, 0.30),
-        RightElbow = angle(-0.78, 0, 0),
-        RightWrist = angle(-0.18, 0, 0),
-        LeftHip = angle(1.12, 0, 0),
-        LeftKnee = angle(-0.86, 0, 0),
-        LeftAnkle = angle(0.34, 0, 0),
-        RightHip = angle(-0.76, 0, 0),
-        RightKnee = angle(-0.32, 0, 0),
-        RightAnkle = angle(0.24, 0, 0),
-    }),
-    -- 0.72: streamlined travel pose, limbs begin returning to neutral.
-    dashFrame(0.72, {
-        Root = angle(0.10, 0, 0),
-        Waist = angle(0.58, 0, 0),
-        Neck = angle(-0.26, 0, 0),
-        LeftShoulder = angle(-1.12, 0, -0.12),
-        LeftElbow = angle(-0.72, 0, 0),
-        RightShoulder = angle(-1.02, 0, 0.18),
-        RightElbow = angle(-0.68, 0, 0),
-        LeftHip = angle(0.62, 0, 0),
-        LeftKnee = angle(-0.42, 0, 0),
-        LeftAnkle = angle(0.18, 0, 0),
-        RightHip = angle(-0.38, 0, 0),
-        RightKnee = angle(-0.18, 0, 0),
-        RightAnkle = angle(0.12, 0, 0),
-    }),
-    -- 1.00: balanced recovery.
-    dashFrame(1.00, {}),
-}
-
-local BACKWARD_DASH_FRAMES = {
-    dashFrame(0.00, {
-        Root = angle(0.06, 0, 0),
-        Waist = angle(-0.12, 0, 0),
-        Neck = angle(0.10, 0, 0),
-        LeftShoulder = angle(-0.12, 0, -0.24),
-        LeftElbow = angle(-0.34, 0, 0),
-        RightShoulder = angle(-0.12, 0, 0.24),
-        RightElbow = angle(-0.34, 0, 0),
-        LeftHip = angle(0.18, 0, 0),
-        LeftKnee = angle(0.28, 0, 0),
-        RightHip = angle(0.18, 0, 0),
-        RightKnee = angle(0.28, 0, 0),
-    }),
-    dashFrame(0.14, {
-        Root = angle(-0.12, 0, 0),
-        Waist = angle(-0.54, 0, 0),
-        Neck = angle(0.32, 0, 0),
-        LeftShoulder = angle(0.72, 0, -0.42),
-        LeftElbow = angle(-0.92, 0, 0),
-        RightShoulder = angle(0.72, 0, 0.42),
-        RightElbow = angle(-0.92, 0, 0),
-        LeftHip = angle(-0.58, 0, 0),
-        LeftKnee = angle(0.68, 0, 0),
-        LeftAnkle = angle(-0.22, 0, 0),
-        RightHip = angle(-0.34, 0, 0),
-        RightKnee = angle(0.42, 0, 0),
-        RightAnkle = angle(-0.16, 0, 0),
-    }),
-    dashFrame(0.38, {
-        Root = angle(-0.18, 0, 0),
-        Waist = angle(-0.78, 0, 0),
-        Neck = angle(0.42, 0, 0),
-        LeftShoulder = angle(1.02, 0, -0.68),
-        LeftElbow = angle(-1.02, 0, 0),
-        LeftWrist = angle(0.12, 0, 0),
-        RightShoulder = angle(1.02, 0, 0.68),
-        RightElbow = angle(-1.02, 0, 0),
-        RightWrist = angle(0.12, 0, 0),
-        LeftHip = angle(-0.82, 0, 0),
-        LeftKnee = angle(0.88, 0, 0),
-        LeftAnkle = angle(-0.28, 0, 0),
-        RightHip = angle(-0.48, 0, 0),
-        RightKnee = angle(0.62, 0, 0),
-        RightAnkle = angle(-0.20, 0, 0),
-    }),
-    dashFrame(0.72, {
-        Root = angle(-0.10, 0, 0),
-        Waist = angle(-0.48, 0, 0),
-        Neck = angle(0.24, 0, 0),
-        LeftShoulder = angle(0.62, 0, -0.30),
-        LeftElbow = angle(-0.68, 0, 0),
-        RightShoulder = angle(0.62, 0, 0.30),
-        RightElbow = angle(-0.68, 0, 0),
-        LeftHip = angle(-0.42, 0, 0),
-        LeftKnee = angle(0.48, 0, 0),
-        RightHip = angle(-0.28, 0, 0),
-        RightKnee = angle(0.34, 0, 0),
-    }),
-    dashFrame(1.00, {}),
-}
-
-local LEFT_DASH_FRAMES = {
-    dashFrame(0.00, {
-        Root = angle(0, 0, 0.06),
-        Waist = angle(0, 0, 0.14),
-        Neck = angle(0, 0, -0.04),
-        LeftShoulder = angle(0.10, 0, -0.20),
-        LeftElbow = angle(-0.34, 0, 0),
-        RightShoulder = angle(0.10, 0, 0.20),
-        RightElbow = angle(-0.34, 0, 0),
-        LeftHip = angle(-0.12, 0, -0.08),
-        LeftKnee = angle(0.28, 0, 0),
-        RightHip = angle(-0.12, 0, 0.08),
-        RightKnee = angle(0.28, 0, 0),
-    }),
-    dashFrame(0.14, {
-        Root = angle(0, 0, 0.24),
-        Waist = angle(0, 0, 0.58),
-        Neck = angle(0, 0, -0.18),
-        LeftShoulder = angle(-0.62, 0, -0.88),
-        LeftElbow = angle(-0.82, 0, 0),
-        LeftWrist = angle(-0.12, 0, 0),
-        RightShoulder = angle(-0.92, 0, 0.48),
-        RightElbow = angle(-0.72, 0, 0),
-        RightWrist = angle(-0.10, 0, 0),
-        LeftHip = angle(0.42, 0, -0.34),
-        LeftKnee = angle(-0.42, 0, 0),
-        LeftAnkle = angle(0.18, 0, 0),
-        RightHip = angle(-0.54, 0, 0.22),
-        RightKnee = angle(0.62, 0, 0),
-        RightAnkle = angle(-0.16, 0, 0),
-    }),
-    dashFrame(0.38, {
-        Root = angle(0, 0, 0.30),
-        Waist = angle(0, 0, 0.76),
-        Neck = angle(0, 0, -0.24),
-        LeftShoulder = angle(-0.42, 0, -1.38),
-        LeftElbow = angle(-0.94, 0, 0),
-        LeftWrist = angle(-0.20, 0, 0),
-        RightShoulder = angle(-1.34, 0, 0.58),
-        RightElbow = angle(-0.82, 0, 0),
-        RightWrist = angle(-0.14, 0, 0),
-        LeftHip = angle(0.78, 0, -0.42),
-        LeftKnee = angle(-0.72, 0, 0),
-        LeftAnkle = angle(0.26, 0, 0),
-        RightHip = angle(-0.72, 0, 0.30),
-        RightKnee = angle(0.48, 0, 0),
-        RightAnkle = angle(-0.18, 0, 0),
-    }),
-    dashFrame(0.72, {
-        Root = angle(0, 0, 0.18),
-        Waist = angle(0, 0, 0.48),
-        Neck = angle(0, 0, -0.14),
-        LeftShoulder = angle(-0.34, 0, -0.92),
-        LeftElbow = angle(-0.66, 0, 0),
-        RightShoulder = angle(-0.88, 0, 0.36),
-        RightElbow = angle(-0.62, 0, 0),
-        LeftHip = angle(0.42, 0, -0.26),
-        LeftKnee = angle(-0.34, 0, 0),
-        RightHip = angle(-0.42, 0, 0.18),
-        RightKnee = angle(0.32, 0, 0),
-    }),
-    dashFrame(1.00, {}),
-}
-
-local function mirrorDashFrames(frames)
-    local mirrored = {}
-    local swap = {
-        LeftShoulder = "RightShoulder", RightShoulder = "LeftShoulder",
-        LeftElbow = "RightElbow", RightElbow = "LeftElbow",
-        LeftWrist = "RightWrist", RightWrist = "LeftWrist",
-        LeftHip = "RightHip", RightHip = "LeftHip",
-        LeftKnee = "RightKnee", RightKnee = "LeftKnee",
-        LeftAnkle = "RightAnkle", RightAnkle = "LeftAnkle",
-    }
-
-    for _, frame in ipairs(frames) do
-        local joints = {}
-        for _, jointName in ipairs(DASH_JOINT_ORDER) do
-            local targetName = swap[jointName] or jointName
-            local value = frame.joints[jointName]
-            joints[targetName] = angle(value[1], -value[2], -value[3])
+    if #keys == 1 or time <= keys[1][1] then
+        return keys[1][2]
+    end
+    local last = keys[#keys]
+    if time >= last[1] then
+        return last[2]
+    end
+    for index = 1, #keys - 1 do
+        local a, b = keys[index], keys[index + 1]
+        if time >= a[1] and time <= b[1] then
+            local duration = b[1] - a[1]
+            if duration <= 0 then
+                return b[2]
+            end
+            local t = (time - a[1]) / duration
+            local t2, t3 = t * t, t * t * t
+            return (2 * t3 - 3 * t2 + 1) * a[2]
+                + (t3 - 2 * t2 + t) * duration * a[4]
+                + (-2 * t3 + 3 * t2) * b[2]
+                + (t3 - t2) * duration * b[3]
         end
-        table.insert(mirrored, dashFrame(frame.time, joints))
     end
-    return mirrored
+    return last[2]
 end
 
-local RIGHT_DASH_FRAMES = mirrorDashFrames(LEFT_DASH_FRAMES)
+local function samplePrismaVector(curves, time)
+    if not curves then
+        return Vector3.zero
+    end
+    return Vector3.new(
+        samplePrismaCurve(curves[1], time),
+        samplePrismaCurve(curves[2], time),
+        samplePrismaCurve(curves[3], time)
+    )
+end
+
+local function prismaRotation(degrees)
+    return CFrame.fromEulerAnglesYXZ(
+        math.rad(-degrees.X),
+        math.rad(-degrees.Y),
+        math.rad(degrees.Z)
+    )
+end
+
+local function prismaPosition(position)
+    return Vector3.new(position.X, position.Y, -position.Z)
+end
+
+local function prismaJointDelta(clip, sourceJointName, time)
+    local jointData = clip.joints[sourceJointName]
+    if not jointData then
+        return CFrame.identity
+    end
+    local base = CFrame.new(prismaPosition(samplePrismaVector(jointData.p, 0)))
+        * prismaRotation(samplePrismaVector(jointData.r, 0))
+    local current = CFrame.new(prismaPosition(samplePrismaVector(jointData.p, time)))
+        * prismaRotation(samplePrismaVector(jointData.r, time))
+    return base:ToObjectSpace(current)
+end
 
 local function dashPose(direction, phase)
-    local frames
-    if direction.Z < -0.35 then
-        frames = FORWARD_DASH_FRAMES
-    elseif direction.Z > 0.35 then
-        frames = BACKWARD_DASH_FRAMES
-    elseif direction.X < 0 then
-        frames = LEFT_DASH_FRAMES
-    else
-        frames = RIGHT_DASH_FRAMES
-    end
+    local clip = PrismaAnimationData.dash
+    local time = math.clamp(phase, 0, 1) * clip.duration
+    local pose = makePose()
 
-    local fromFrame = frames[1]
-    local toFrame = frames[#frames]
-
-    for index = 1, #frames - 1 do
-        if phase <= frames[index + 1].time then
-            fromFrame = frames[index]
-            toFrame = frames[index + 1]
-            break
+    for motorName, sourceName in pairs(DASH_SOURCE_FOR_MOTOR) do
+        local delta
+        if motorName == "Root" then
+            delta = prismaJointDelta(clip, "Root", time)
+                * prismaJointDelta(clip, "LowerTorso", time)
+        else
+            delta = prismaJointDelta(clip, sourceName, time)
+        end
+        local aliases = motorName == "Root" and {"Root", "RootJoint"} or {motorName}
+        local motor = findMotor(table.unpack(aliases))
+        if motor then
+            pose[motor] = delta
         end
     end
 
-    local span = math.max(toFrame.time - fromFrame.time, 0.0001)
-    local alpha = smoothstep((phase - fromFrame.time) / span)
-    local pose = makePose()
-
-    for _, jointName in ipairs(DASH_JOINT_ORDER) do
-        local a = fromFrame.joints[jointName]
-        local b = toFrame.joints[jointName]
-        local x = a[1] + (b[1] - a[1]) * alpha
-        local y = a[2] + (b[2] - a[2]) * alpha
-        local z = a[3] + (b[3] - a[3]) * alpha
-        local motor = findMotor(table.unpack(DASH_JOINT_ALIASES[jointName]))
-        if motor then
-            pose[motor] = CFrame.Angles(x, y, z)
+    -- Reorient the imported body motion to match the selected dash direction.
+    local yaw = 0
+    if direction.Z > 0.35 then
+        yaw = math.pi
+    elseif direction.X < -0.35 then
+        yaw = -math.pi / 2
+    elseif direction.X > 0.35 then
+        yaw = math.pi / 2
+    end
+    if yaw ~= 0 then
+        local rootMotor = findMotor("Root", "RootJoint")
+        if rootMotor and pose[rootMotor] then
+            pose[rootMotor] = CFrame.Angles(0, yaw, 0) * pose[rootMotor]
         end
     end
 
@@ -866,6 +684,7 @@ RunService.PreSimulation:Connect(function(deltaTime)
     local moving = humanoid.MoveDirection.Magnitude > 0.08
     local airborne = humanoid.FloorMaterial == Enum.Material.Air
     local isDashing = now < dashUntil
+    local isDashAnimating = now < dashAnimationUntil
 
     if isDashing then
         local elapsed = now - dashStarted
@@ -917,11 +736,12 @@ RunService.PreSimulation:Connect(function(deltaTime)
         return
     end
 
-    if isDashing then
+    if isDashAnimating then
         local elapsed = now - dashStarted
-        local phase = math.clamp(elapsed / DASH_DURATION, 0, 1)
+        local animationDuration = PrismaAnimationData.dash.duration
+        local phase = math.clamp(elapsed / animationDuration, 0, 1)
         local fadeIn = smoothstep(elapsed / DASH_BLEND_IN)
-        local fadeOut = smoothstep((DASH_DURATION - elapsed) / DASH_BLEND_OUT)
+        local fadeOut = smoothstep((animationDuration - elapsed) / DASH_BLEND_OUT)
         applyPose(dashPose(dashLocalDirection, phase), math.min(fadeIn, fadeOut), true)
     elseif airborne then
         applyPose(jumpPose(rootPart.AssemblyLinearVelocity.Y, now - (landedAt or now)), 1)
@@ -943,36 +763,37 @@ end)
 
 local combatJointCache = setmetatable({}, { __mode = "k" })
 
-local COMBAT_GUARD_POSE = {
-    Root = CFrame.new(0, 0, 0, 0, -0.077989609, 0, 0.996954172),
-    Waist = CFrame.new(0, 0, 0, -0.060340521, 0.064745169, 0.003977955, 0.9960679),
-    Neck = CFrame.identity,
+local function defenderRotation(sourceName)
+    local euler = PrismaAnimationData.defender[sourceName] or {0, 0, 0}
+    return CFrame.fromEulerAnglesYXZ(
+        math.rad(-euler[1]),
+        math.rad(-euler[2]),
+        math.rad(euler[3])
+    )
+end
 
-    RightShoulder = CFrame.new(0, 0, 0, 0.56762576, 0.255107542, -0.19074136, 0.759169857),
-    RightElbow = CFrame.new(0, 0, 0, 0.569564409, 0.000000417, 0.000000339, 0.821946704),
-    RightWrist = CFrame.new(0, 0, 0, 0.024909224, 0.001922655, -0.076956641, 0.99672138),
-
-    LeftShoulder = CFrame.new(0, 0, 0, 0.476406286, -0.091923727, 0.282699452, 0.827446735),
-    LeftElbow = CFrame.new(0, 0, 0, 0.542301116, -0.000000183, -0.000000492, 0.840184206),
-    LeftWrist = CFrame.new(0, 0, 0, -0.000000268, 0.000000151, 0.184517767, 0.982829178),
-
-    RightHip = CFrame.new(0, 0, 0, 0.123184002, -0.453800461, 0.063504908, 0.880260172),
-    LeftHip = CFrame.new(0, 0, 0, 0.218291682, -0.000000015, 0.000000004, 0.97588357),
-    RightKnee = CFrame.new(0, 0, 0, -0.143883289, 0.00000003, -0.000000313, 0.989594664),
-    LeftKnee = CFrame.new(0, 0, 0, -0.220297614, -0.000000044, 0.000000004, 0.975432705),
-    RightAnkle = CFrame.identity,
-    LeftAnkle = CFrame.new(0, 0, 0, -0.151884463, -0.000000009, -0.000000012, 0.988398255),
+-- Defender.prisma is a saved static R15 pose. Root and LowerTorso both map
+-- onto Roblox's single Root Motor6D.
+local COMBAT_DEFENDER_POSE = {
+    Root = defenderRotation("Root") * defenderRotation("LowerTorso"),
+    Waist = defenderRotation("UpperTorso"),
+    Neck = defenderRotation("Head"),
+    RightShoulder = defenderRotation("RightUpperArm"),
+    RightElbow = defenderRotation("RightLowerArm"),
+    RightWrist = defenderRotation("RightHand"),
+    LeftShoulder = defenderRotation("LeftUpperArm"),
+    LeftElbow = defenderRotation("LeftLowerArm"),
+    LeftWrist = defenderRotation("LeftHand"),
+    RightHip = defenderRotation("RightUpperLeg"),
+    RightKnee = defenderRotation("RightLowerLeg"),
+    RightAnkle = defenderRotation("RightFoot"),
+    LeftHip = defenderRotation("LeftUpperLeg"),
+    LeftKnee = defenderRotation("LeftLowerLeg"),
+    LeftAnkle = defenderRotation("LeftFoot"),
 }
 
-
--- ORIGINAL PRISMA3D ANIMATION CURVES ----------------------------------------
--- Prisma stores localEulerAnglesHint in degrees; CFrame.Angles requires radians.
--- The source rig's forward axis is +Z, while Roblox forward is -Z. [publish]
-
-local CombatAnimationData = require(script.Parent:WaitForChild("CombatAnimationData"))
-
 local COMBAT_JOINT_NAMES = {}
-for jointName in pairs(COMBAT_GUARD_POSE) do
+for jointName in pairs(COMBAT_DEFENDER_POSE) do
     COMBAT_JOINT_NAMES[jointName] = true
 end
 
@@ -1113,35 +934,50 @@ local function renderCombatCharacter(targetCharacter, serverNow)
     end
 
     local joints = getCombatJoints(targetCharacter)
-    local clip
-    local elapsed = 0
+    local entryClip = CombatAnimationData.combate
+    local entryStartTime = targetCharacter:GetAttribute("CombatPoseStartTime") or serverNow
+    if entryStartTime <= 0 then
+        entryStartTime = serverNow
+    end
+    local entryElapsed = math.clamp(serverNow - entryStartTime, 0, entryClip.duration)
+
+    local attackClip
+    local attackElapsed = 0
     if targetCharacter:GetAttribute("CombatAttackActive") == true then
         local attackIndex = targetCharacter:GetAttribute("CombatAttackIndex") or 1
+        attackClip = attackIndex == 1 and CombatAnimationData.jab
+            or attackIndex == 2 and CombatAnimationData.direto
+            or CombatAnimationData.chute
         local startTime = targetCharacter:GetAttribute("CombatAttackStartTime") or 0
-        clip = CombatAnimationData[attackIndex == 1 and "punch1" or "punch2"]
         if startTime > 0 then
-            elapsed = math.max(0, serverNow - startTime)
+            attackElapsed = math.max(0, serverNow - startTime)
         else
-            clip = nil
+            attackClip = nil
         end
-        if clip and elapsed > clip.duration then
-            clip = nil
+        if attackClip and attackElapsed > attackClip.duration then
+            attackClip = nil
         end
     end
 
-    local guardStartTime = targetCharacter:GetAttribute("CombatPoseStartTime")
-    if not guardStartTime or guardStartTime <= 0 then
-        guardStartTime = serverNow
+    local blockAlpha = 0
+    if targetCharacter:GetAttribute("CombatBlocking") == true then
+        local blockStart = targetCharacter:GetAttribute("CombatBlockStartTime") or serverNow
+        blockAlpha = smoothstep((serverNow - blockStart) / 0.12)
+    else
+        local blockEnd = targetCharacter:GetAttribute("CombatBlockEndTime") or 0
+        if blockEnd > 0 then
+            blockAlpha = 1 - smoothstep((serverNow - blockEnd) / 0.14)
+        end
     end
-    local guardAlpha = smoothstep((serverNow - guardStartTime) / 1.5)
 
-    for jointName, guardTransform in pairs(COMBAT_GUARD_POSE) do
+    for jointName, defenderTransform in pairs(COMBAT_DEFENDER_POSE) do
         local joint = joints[jointName]
         if joint and joint.Parent then
-            if clip then
-                joint.Transform = guardTransform * getAttackDelta(clip, jointName, elapsed)
+            local baseTransform = getAttackDelta(entryClip, jointName, entryElapsed)
+            if attackClip then
+                joint.Transform = baseTransform * getAttackDelta(attackClip, jointName, attackElapsed)
             else
-                joint.Transform = CFrame.identity:Lerp(guardTransform, guardAlpha)
+                joint.Transform = baseTransform:Lerp(defenderTransform, blockAlpha)
             end
         end
     end
