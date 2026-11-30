@@ -463,9 +463,16 @@ local function spawnTrainingOpponent(player, character)
 	end
 
 	local previous = trainingNPCs[player]
-	if previous and previous.model and not previous.respawnAt then
+	if previous and previous.model and previous.model.Parent then
 		local previousHumanoid = previous.model:FindFirstChildOfClass("Humanoid")
-		if previousHumanoid and previousHumanoid.Health <= 0 then
+		if previousHumanoid and previousHumanoid.Health > 0 and not previous.respawnAt then
+			-- Keep the same opponent through player respawns. Its AI already
+			-- follows player.Character dynamically, so replacing it here would
+			-- incorrectly restore its health and reset its combat state.
+			previous.ownerCharacter = character
+			return
+		end
+		if previousHumanoid and previousHumanoid.Health <= 0 and not previous.respawnAt then
 			local diedAt = previous.model:GetAttribute("DiedAt") or Workspace:GetServerTimeNow()
 			previous.respawnAt = diedAt + NPC_RESPAWN_COOLDOWN
 		end
