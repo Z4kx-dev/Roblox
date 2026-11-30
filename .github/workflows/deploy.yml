@@ -32,6 +32,9 @@ jobs:
       - name: Validate Korczak World Stage 1
         run: python3 tools/validate_korczak_stage1.py
 
+      - name: Validate Korczak World Stage 2
+        run: python3 tools/validate_korczak_stage2.py
+
       - name: Inspect Prisma3D animation projects
         run: python3 tools/inspect_prisma.py
 

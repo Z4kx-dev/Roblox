@@ -8,6 +8,16 @@ Somente **Korczak World**, o universo crossover, está sendo desenvolvido. Outer
 
 A experiência atual inicia no lobby visual. O avatar original da conta Roblox é apresentado no centro, sem personagem substituto e sem movimentação controlável. O projeto está na Etapa 1: fundação do jogador, perfil e lobby.
 
+## Etapa 2 implementada
+
+- Perfil atualizado para schema 2 com migração preservando os dados existentes: Ouro, Gemas, conquistas, habilidades desbloqueadas/equipadas e resgates únicos de missões.
+- Progressão preserva XP por nível `5L² + 10L + 20`, limite 1.000 e três pontos por nível.
+- Atributos têm efeitos derivados no servidor: Vida `100 + Vitalidade×12 + Defesa×2`; Energia `100 + Energia×15`; dano `1 + Força×0,015`; redução `min(Defesa×0,003, 65%)`; velocidade `clamp(16 + Agilidade×0,08, 16, 24)`; regeneração `2 + Energia×0,08`.
+- Catálogo com cinco raridades, armas, armaduras, acessórios, consumíveis e materiais; bônus de equipamento e requisitos de nível.
+- Economia de Ouro/Gemas, compras validadas no servidor, consumíveis, habilidades com custo/requisito e quatro espaços, missões com recompensas resgatáveis uma única vez, conquistas e tabelas de drop ponderadas.
+- Remotes limitados por frequência e sem parâmetros de recompensa fornecidos pelo cliente. Ações são salvas antes da confirmação.
+- Execução dos efeitos de habilidades em combate, NPCs que entregam missões e drops físicos ficam conectados à Etapa 3, quando o mundo jogável existir.
+
 ## Etapa 1 implementada
 
 ### Estrutura Rojo
@@ -66,6 +76,7 @@ A validação da progressão testa as transições e os limites matemáticos dos
 O workflow executa:
 1. `tools/validate_project.py`: regressões dos arquivos legados preservados.
 2. `tools/validate_korczak_stage1.py`: verificações estruturais da Etapa 1.
+3. `tools/validate_korczak_stage2.py`: validação dos sistemas e fórmulas da Etapa 2.
 3. Inspeção e conversão dos arquivos Prisma3D.
 4. Build Rojo.
 5. Publicação automática quando a mensagem do commit contém `[publish]`.
@@ -92,7 +103,6 @@ Commits contendo `[publish]` também acionam a publicação automática do place
 Nunca coloque a chave de API diretamente nos arquivos do projeto.
 
 ## Próximas etapas
-- Etapa 2: movimentação, combate, animações e habilidades do Korczak World.
-- Etapa 3: mundo, NPCs, inimigos, chefes e multiplayer.
-- Etapa 4: inventário, equipamentos, missões, economia e farm.
+- Etapa 3: mundo jogável, combate, animações, execução de habilidades, NPCs, inimigos, chefes e multiplayer.
+- Etapa 4: conteúdo, crafting, raids e progressão avançada.
 - Etapa 5: acabamento, otimização, segurança e testes de lançamento.

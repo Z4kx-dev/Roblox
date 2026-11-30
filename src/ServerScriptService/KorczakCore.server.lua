@@ -7,6 +7,7 @@ local StarterPlayer=game:GetService("StarterPlayer")
 local Config=require(ReplicatedStorage:WaitForChild("KorczakConfig"))
 if Config.RuntimeMode~="Lobby" then return end
 local Profiles=require(script.Parent:WaitForChild("KorczakWorldProfileService"))
+local Gameplay=require(script.Parent:WaitForChild("KorczakGameplayService"))
 Players.CharacterAutoLoads=false
 Players.RespawnTime=5
 pcall(function() StarterPlayer.CharacterRigType=Enum.HumanoidRigType.R15 end)
@@ -22,6 +23,8 @@ local allocateStat=remote("LobbyAllocateStat","RemoteEvent")
 local applyOutfit=remote("LobbyApplyOutfit","RemoteEvent")
 local profileUpdated=remote("LobbyProfileUpdated","RemoteEvent")
 local feedback=remote("LobbyActionFeedback","RemoteEvent")
+local gameplayAction=remote("KorczakGameplayAction","RemoteEvent")
+local getCatalog=remote("KorczakGetCatalog","RemoteFunction")
 local function part(parent,name,size,cf,color,material,shape)
  local p=Instance.new("Part"); p.Name=name; p.Size=size; p.CFrame=cf; p.Anchored=true
  p.CanCollide=true; p.CanTouch=false; p.Material=material; p.Color=color
@@ -69,6 +72,25 @@ local function allow(player,key,delay)
  cooldowns[player]=cooldowns[player] or {}; local now=os.clock(); local last=cooldowns[player][key] or 0
  if now-last<delay then return false end; cooldowns[player][key]=now; return true
 end
+getCatalog.OnServerInvoke=function(player) if not Profiles:IsLoaded(player) then return nil end return Gameplay.CatalogSnapshot() end
+local function commitGameplay(player,ok,message)
+ if not ok then feedback:FireClient(player,false,message); return end
+ if not Profiles:Save(player) then player:SetAttribute("ProfileReady",false); player:Kick("Falha ao salvar seu progresso. Entre novamente."); return end
+ profileUpdated:FireClient(player,Profiles:GetClientSnapshot(player),"ProfileUpdated")
+ feedback:FireClient(player,true,message)
+end
+gameplayAction.OnServerEvent:Connect(function(player,action,a,b)
+ if not Profiles:IsLoaded(player) or typeof(action)~="string" or not allow(player,"gameplay",.3) then return end
+ local ok,msg=false,"Ação inválida."
+ if action=="Purchase" and typeof(a)=="string" then ok,msg=Gameplay.Purchase(player,Profiles,a)
+ elseif action=="Equip" and typeof(a)=="string" then ok,msg=Gameplay.Equip(player,Profiles,a)
+ elseif action=="Unequip" and typeof(a)=="string" then ok,msg=Gameplay.Unequip(player,Profiles,a)
+ elseif action=="UseItem" and typeof(a)=="string" then ok,msg=Gameplay.Use(player,Profiles,a)
+ elseif action=="UnlockSkill" and typeof(a)=="string" then ok,msg=Gameplay.UnlockSkill(player,Profiles,a)
+ elseif action=="AssignSkill" and typeof(a)=="string" and typeof(b)=="string" then ok,msg=Gameplay.AssignSkill(player,Profiles,tonumber(a),b)
+ elseif action=="ClaimMission" and typeof(a)=="string" then ok,msg=Gameplay.ClaimMission(player,Profiles,a) end
+ commitGameplay(player,ok,msg)
+end)
 getProfile.OnServerInvoke=function(player)
  if not Profiles:IsLoaded(player) then return nil end; return Profiles:GetClientSnapshot(player)
 end
@@ -132,6 +154,7 @@ local function setupPlayer(player)
  if player.Parent then
   local ok,err=pcall(function() player:LoadCharacterAsync() end)
   if not ok then warn("[KorczakLobby] "..tostring(err)); player:Kick("Não foi possível carregar seu avatar. Tente novamente."); return end
+  Gameplay.ApplyStats(player,Profiles.Profiles[player])
   profileUpdated:FireClient(player,Profiles:GetClientSnapshot(player),"ProfileLoaded")
  end
  task.spawn(function()

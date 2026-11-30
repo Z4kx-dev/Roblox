@@ -129,6 +129,11 @@ local function normalize(data,userId)
   inventory=inventory,equipment=equipment,
   objectives=sanitizeProgressList(data.objectives),missions=sanitizeProgressList(data.missions),
   history=sanitizeHistory(data.history),
+  gold=integer(data.gold,0,Config.MaxGold or 2000000000,0),gems=integer(data.gems,0,Config.MaxGems or 2000000000,0),
+  achievements=(function() local r={} if typeof(data.achievements)=="table" then for _,v in ipairs(data.achievements) do if typeof(v)=="string" and #r<200 then table.insert(r,safeText(v,80)) end end end return r end)(),
+  unlockedSkills=(function() local r={} if typeof(data.unlockedSkills)=="table" then for _,v in ipairs(data.unlockedSkills) do if typeof(v)=="string" and #r<100 then table.insert(r,safeText(v,80)) end end end if not table.find(r,"impact_basic") then table.insert(r,"impact_basic") end return r end)(),
+  activeSkills=(function() local r={} if typeof(data.activeSkills)=="table" then for i=1,4 do local v=data.activeSkills[i] if typeof(v)=="string" then r[i]=safeText(v,80) end end end if not r[1] then r[1]="impact_basic" end return r end)(),
+  claimedMissions=(function() local r={} if typeof(data.claimedMissions)=="table" then for _,v in ipairs(data.claimedMissions) do if typeof(v)=="string" and #r<100 then table.insert(r,safeText(v,80)) end end end return r end)(),
   createdAt=integer(data.createdAt,0,9007199254740000,os.time()),
  }
 end
@@ -152,7 +157,10 @@ local function snapshot(p)
   experienceToNextLevel=required,statPoints=p.statPoints,stats=stats,notes=p.notes,
   shirtAssetId=p.shirtAssetId,pantsAssetId=p.pantsAssetId,
   inventory=cloneRecords(p.inventory),equipment=table.clone(p.equipment),
-  objectives=cloneRecords(p.objectives),missions=cloneRecords(p.missions),history=cloneRecords(p.history)}
+  objectives=cloneRecords(p.objectives),missions=cloneRecords(p.missions),history=cloneRecords(p.history),
+  gold=p.gold or 0,gems=p.gems or 0,achievements=table.clone(p.achievements or {}),
+  unlockedSkills=table.clone(p.unlockedSkills or {"impact_basic"}),activeSkills=table.clone(p.activeSkills or {"impact_basic"}),
+  claimedMissions=table.clone(p.claimedMissions or {})}
 end
 
 function Service:IsLoaded(player)
@@ -213,6 +221,8 @@ function Service:Save(player)
     previous.notes=s.notes; previous.shirtAssetId=s.shirtAssetId; previous.pantsAssetId=s.pantsAssetId
     previous.inventory=s.inventory; previous.equipment=s.equipment
     previous.objectives=s.objectives; previous.missions=s.missions; previous.history=s.history
+    previous.gold=s.gold; previous.gems=s.gems; previous.achievements=s.achievements
+    previous.unlockedSkills=s.unlockedSkills; previous.activeSkills=s.activeSkills; previous.claimedMissions=s.claimedMissions
     previous.createdAt=tonumber(previous.createdAt) or s.createdAt
     previous.updatedAt=os.time()
     previous.sessionLock.expiresAt=os.time()+Config.SessionLockSeconds
@@ -376,6 +386,44 @@ function Service:SetMission(player,record)
  self:RecordActivity(player,"Missão","Atualizou: "..safeText(record.title,100,"Missão"))
  return true
 end
+
+function Service:AddCurrency(player,currency,amount)
+ local p=self.Profiles[player]; amount=validPositiveInteger(amount,1000000000)
+ if not p or not amount or (currency~="Gold" and currency~="Gems") then return false end
+ local key=currency=="Gold" and "gold" or "gems"
+ local cap=currency=="Gold" and (Config.MaxGold or 2000000000) or (Config.MaxGems or 2000000000)
+ p[key]=math.min(cap,(p[key] or 0)+amount)
+ self:RecordActivity(player,"Economia","Recebeu "..amount.." "..currency)
+ return true
+end
+function Service:SpendCurrency(player,currency,amount)
+ local p=self.Profiles[player]; amount=validPositiveInteger(amount,1000000000)
+ if not p or not amount or (currency~="Gold" and currency~="Gems") then return false end
+ local key=currency=="Gold" and "gold" or "gems"
+ if (p[key] or 0)<amount then return false end
+ p[key]-=amount
+ self:RecordActivity(player,"Economia","Gastou "..amount.." "..currency)
+ return true
+end
+function Service:UnlockSkill(player,id)
+ local p=self.Profiles[player]
+ if not p or typeof(id)~="string" or #id>80 then return false end
+ if table.find(p.unlockedSkills,id) then return true end
+ table.insert(p.unlockedSkills,id); return true
+end
+function Service:SetActiveSkill(player,slot,id)
+ local p=self.Profiles[player]
+ if not p or typeof(slot)~="number" or slot%1~=0 or slot<1 or slot>4 or typeof(id)~="string" or not table.find(p.unlockedSkills,id) then return false end
+ p.activeSkills[slot]=id; return true
+end
+function Service:AddAchievement(player,id)
+ local p=self.Profiles[player]
+ if not p or typeof(id)~="string" or #id>80 then return false,false end
+ if table.find(p.achievements,id) then return true,false end
+ if #p.achievements>=200 then return false,false end
+ table.insert(p.achievements,id); self:RecordActivity(player,"Conquista","Desbloqueou "..id); return true,true
+end
+
 function Service:ApplyOutfit(player,shirtId,pantsId)
  local p=self.Profiles[player]
  if not p then return false,"Perfil indisponível." end

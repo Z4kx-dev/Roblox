@@ -120,6 +120,7 @@ local function showTab(tab)
  if tab=="Personagem" then
   addTitle("PERSONAGEM","Este é o avatar original da sua conta Roblox.")
   text(page,"PlayerName",player.DisplayName.."  @"..player.Name,UDim2.new(1,-16,0,28),UDim2.fromOffset(8,82),Enum.Font.GothamBold).TextSize=14
+  local wallet=text(page,"Wallet","OURO  "..tostring(profile.gold or 0).."   •   GEMAS  "..tostring(profile.gems or 0),UDim2.new(1,-16,0,20),UDim2.fromOffset(8,108),Enum.Font.GothamBold,Color3.fromRGB(241,207,143)); wallet.TextSize=10
   local level=text(page,"Level","NÍVEL  "..tostring(profile.level or 1),UDim2.new(1,-16,0,26),UDim2.fromOffset(8,112),Enum.Font.GothamBold,Color3.fromRGB(241,207,143)); level.TextSize=14
   local req=tonumber(profile.experienceToNextLevel) or 0; local cur=tonumber(profile.experience) or 0
   local back=Instance.new("Frame"); back.Position=UDim2.fromOffset(8,146); back.Size=UDim2.new(1,-22,0,10); back.BackgroundColor3=Color3.fromRGB(42,50,67); back.BorderSizePixel=0; back.Parent=page; round(back,5)
@@ -162,7 +163,10 @@ local function showTab(tab)
    y+=64
   else
    for index,item in ipairs(items) do
-    local row=text(page,"Item_"..index,(item.name or item.itemId).."  x"..tostring(item.quantity or 1).."  •  "..tostring(item.rarity or "Comum"),UDim2.new(1,-20,0,34),UDim2.fromOffset(8,y),Enum.Font.GothamMedium,Color3.fromRGB(230,234,243)); row.TextSize=11
+    local row=text(page,"Item_"..index,(item.name or item.itemId).."  x"..tostring(item.quantity or 1).."  •  "..tostring(item.rarity or "Comum"),UDim2.new(1,-112,0,34),UDim2.fromOffset(8,y),Enum.Font.GothamMedium,Color3.fromRGB(230,234,243)); row.TextSize=11
+    local def=catalog and catalog.items and catalog.items[item.itemId]
+    if def and def.slot then makeButton(page,"Equip_"..index,"EQUIPAR",UDim2.fromOffset(88,28),UDim2.new(1,-98,0,y+2),function() gameplayAction:FireServer("Equip",item.itemId) end)
+    elseif def and def.category=="Consumable" then makeButton(page,"Use_"..index,"USAR",UDim2.fromOffset(88,28),UDim2.new(1,-98,0,y+2),function() gameplayAction:FireServer("UseItem",item.itemId) end) end
     y+=38
    end
   end
@@ -257,6 +261,7 @@ profileUpdated.OnClientEvent:Connect(function(data,reason)
  elseif reason=="OutfitSaved" then toast("Aparência salva.",true) end
 end)
 feedback.OnClientEvent:Connect(function(ok,message) toast(message,ok==true) end)
+pcall(function() catalog=getCatalog:InvokeServer() end)
 local function bindLayout()
  layout()
  local cam=workspace.CurrentCamera
