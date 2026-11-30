@@ -40,6 +40,7 @@ A experiência atual inicia no lobby visual. O avatar original da conta Roblox �
 - Personagem centralizado em um pedestal, imobilizado no servidor.
 - Câmera Scriptable e controles de movimento desativados no cliente.
 - Interface adaptável para computador e telas móveis.
+- Sinalização explícita ao cliente quando o perfil termina de carregar, inclusive em conexões lentas.
 - Cinco áreas do menu: Personagem, Inventário, Anotações, Objetivos e Missões.
 - Personalização inicial de camisa e calça por IDs do catálogo Roblox; ID 0 preserva a peça original da conta.
 - Anotações privadas salvas no perfil.
