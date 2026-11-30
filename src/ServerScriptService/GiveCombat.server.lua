@@ -56,7 +56,7 @@ local lastNpcThink = 0
 local function createCombatTool(parent)
 	local tool = Instance.new("Tool")
 	tool.Name = TOOL_NAME
-	tool.ToolTip = "Combate"
+	tool.ToolTip = ""
 	tool.RequiresHandle = false
 	tool.CanBeDropped = false
 	tool.Parent = parent
