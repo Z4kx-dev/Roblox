@@ -151,6 +151,7 @@ local nextAttackAt = setmetatable({}, { __mode = "k" })
 local nextComboIndex = setmetatable({}, { __mode = "k" })
 local activeAttacks = setmetatable({}, { __mode = "k" })
 local lastDashAnimationAt = setmetatable({}, { __mode = "k" })
+local nextDashMirrored = setmetatable({}, { __mode = "k" })
 local trainingNPCs = {}
 local lastNpcThink = 0
 
@@ -205,10 +206,14 @@ local function setupCombatCharacter(character, isNPC)
 	character:SetAttribute("CombatBlockEndTime", 0)
 	character:SetAttribute("DashAnimationStartTime", 0)
 	character:SetAttribute("DashAnimationDirection", Vector3.new(0, 0, -1))
+	character:SetAttribute("DashAnimationMirrored", false)
 	character:SetAttribute("CombatBlockImpactAt", 0)
 
 	-- Server-owned health and explicit life-state attributes.
 	local owningPlayer = Players:GetPlayerFromCharacter(character)
+	if owningPlayer then
+		nextDashMirrored[owningPlayer] = false
+	end
 	humanoid.MaxHealth = MAX_CHARACTER_HEALTH
 	humanoid.Health = MAX_CHARACTER_HEALTH
 	humanoid.BreakJointsOnDeath = true
@@ -473,6 +478,9 @@ dashAnimationEvent.OnServerEvent:Connect(function(player, localDirection)
 		return
 	end
 	lastDashAnimationAt[player] = now
+	local mirroredVariant = nextDashMirrored[player] == true
+	character:SetAttribute("DashAnimationMirrored", mirroredVariant)
+	nextDashMirrored[player] = not mirroredVariant
 	character:SetAttribute("DashAnimationDirection", localDirection.Unit)
 	character:SetAttribute("DashAnimationStartTime", now)
 end)
