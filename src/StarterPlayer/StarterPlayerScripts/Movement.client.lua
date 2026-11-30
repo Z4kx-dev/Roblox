@@ -59,6 +59,7 @@ local dashStarted = 0
 local dashUntil = 0
 local dashWorldDirection = Vector3.zero
 local dashMirroredVariant = false
+local nextDashMirroredVariant = false
 local shiftLockEnabled = false
 local wasAirborne = false
 local landedAt = 0
@@ -133,6 +134,7 @@ local function setupCharacter(newCharacter)
     dashUntil = 0
     dashWorldDirection = Vector3.zero
     dashMirroredVariant = false
+    nextDashMirroredVariant = false
     wasAirborne = false
     landedAt = 0
     runClock = 0
@@ -232,7 +234,8 @@ local function performDashDirection(localDirection)
     dashStarted = lastDash
     dashUntil = dashStarted + DASH_DURATION
     dashWorldDirection = worldDirection
-    dashMirroredVariant = not dashMirroredVariant
+    dashMirroredVariant = nextDashMirroredVariant
+    nextDashMirroredVariant = not nextDashMirroredVariant
     character:SetAttribute("DashAnimationMirrored", dashMirroredVariant)
     spawnDashStreaks(worldDirection)
     local dashServerStart = workspace:GetServerTimeNow()
