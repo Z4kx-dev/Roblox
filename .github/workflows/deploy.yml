@@ -12,7 +12,7 @@ on:
         default: false
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -25,6 +25,12 @@ jobs:
       - name: Inspect Prisma3D animation projects
         run: python3 tools/inspect_prisma.py
 
+      - name: Install Prisma3D parser
+        run: python3 -m pip install --user msgpack
+
+      - name: Convert original Prisma3D animations
+        run: python3 tools/convert_prisma_animations.py
+
       - name: Upload Prisma3D inspection
         uses: actions/upload-artifact@v4
         with:
@@ -32,6 +38,16 @@ jobs:
           path: prisma-inspection/
           if-no-files-found: error
           retention-days: 7
+
+      - name: Commit generated R15 animation data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/StarterPlayer/StarterPlayerScripts/CombatAnimationData.lua
+          if ! git diff --cached --quiet; then
+            git commit -m "Generate R15 animations from Prisma3D projects"
+            git push origin HEAD:main
+          fi
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
