@@ -573,7 +573,16 @@ local function spawnTrainingOpponent(player, character)
 	}
 end
 
+local initializedPlayers = setmetatable({}, { __mode = "k" })
+
 local function setupPlayer(player)
+	-- PlayerAdded and the initial GetPlayers() sweep can overlap during startup.
+	-- Guard setup so tools, event listeners and training NPCs are never duplicated.
+	if initializedPlayers[player] then
+		return
+	end
+	initializedPlayers[player] = true
+
 	player:SetAttribute("LifeState", "ALIVE")
 	player:SetAttribute("MaxHealth", MAX_CHARACTER_HEALTH)
 	player:SetAttribute("Health", MAX_CHARACTER_HEALTH)
