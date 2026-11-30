@@ -293,9 +293,47 @@ local function createMobileControls()
     )
 
     local jumpButton = makeButton(
-        "JumpButton", "↑", UDim2.new(0, 211, 0.5, 0),
+        "JumpButton", "", UDim2.new(0, 211, 0.5, 0),
         46, Color3.fromRGB(112, 220, 177)
     )
+
+    local function iconPart(parent, position, size, rotation, color, radius)
+        local part = Instance.new("Frame")
+        part.Position = position
+        part.Size = size
+        part.Rotation = rotation or 0
+        part.BackgroundColor3 = color or Color3.fromRGB(245, 248, 255)
+        part.BorderSizePixel = 0
+        part.Parent = parent
+        local corner = Instance.new("UICorner")
+        corner.CornerRadius = UDim.new(0, radius or 3)
+        corner.Parent = part
+        return part
+    end
+
+    -- Hand-built vector-like glyphs keep the controls crisp without image assets.
+    dashButton.Text = ""
+    iconPart(dashButton, UDim2.new(0.43, 0, 0.17, 0), UDim2.new(0, 8, 0, 17), 24)
+    iconPart(dashButton, UDim2.new(0.30, 0, 0.42, 0), UDim2.new(0, 15, 0, 8), -24)
+    iconPart(dashButton, UDim2.new(0.43, 0, 0.57, 0), UDim2.new(0, 8, 0, 15), 24)
+
+    sprintButton.Text = ""
+    iconPart(sprintButton, UDim2.new(0.59, 0, 0.18, 0), UDim2.fromOffset(7, 7), 0, Color3.fromRGB(245, 248, 255), 7)
+    iconPart(sprintButton, UDim2.new(0.43, 0, 0.39, 0), UDim2.fromOffset(7, 16), 28)
+    iconPart(sprintButton, UDim2.new(0.27, 0, 0.49, 0), UDim2.fromOffset(14, 5), -25)
+    iconPart(sprintButton, UDim2.new(0.47, 0, 0.67, 0), UDim2.fromOffset(15, 5), 42)
+    iconPart(sprintButton, UDim2.new(0.26, 0, 0.68, 0), UDim2.fromOffset(13, 5), -48)
+
+    shiftLockButton.Text = ""
+    iconPart(shiftLockButton, UDim2.new(0.27, 0, 0.44, 0), UDim2.fromOffset(20, 15), 0, Color3.fromRGB(245, 248, 255), 4)
+    iconPart(shiftLockButton, UDim2.new(0.35, 0, 0.20, 0), UDim2.fromOffset(14, 15), 0, Color3.fromRGB(245, 248, 255), 7)
+    iconPart(shiftLockButton, UDim2.new(0.42, 0, 0.53, 0), UDim2.fromOffset(4, 6), 0, Color3.fromRGB(43, 49, 62), 2)
+
+    jumpButton.Text = ""
+    iconPart(jumpButton, UDim2.new(0.44, 0, 0.25, 0), UDim2.fromOffset(6, 23), 0)
+    iconPart(jumpButton, UDim2.new(0.27, 0, 0.22, 0), UDim2.fromOffset(6, 16), -45)
+    iconPart(jumpButton, UDim2.new(0.58, 0, 0.22, 0), UDim2.fromOffset(6, 16), 45)
+
     jumpButton.Activated:Connect(function()
         if humanoid and humanoid.Health > 0 then
             humanoid.Jump = true
