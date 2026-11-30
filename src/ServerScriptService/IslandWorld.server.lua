@@ -303,6 +303,13 @@ local function makeTree(x,z,scale,variant)
 	end
 end
 
+local function inSettlementArea(x,z)
+	return (math.abs(x)<220 and z> -50 and z<290)
+		or (math.abs(x)<210 and z>330 and z<565)
+		or (x> -525 and x< -280 and z>170 and z<390)
+		or (x> -170 and x<145 and z> -575 and z< -405)
+end
+
 local treePositions={
 	{-520,-350,1.25},{-450,-420,1.1},{-350,-490,1.25},{-230,-540,1.1},{-100,-560,1.2},
 	{90,-540,1.2},{180,-500,1.15},{250,-430,1.2},{350,-390,1.3},{410,-320,1.1},
@@ -311,15 +318,14 @@ local treePositions={
 	{360,330,1.2},{440,250,1.15},{570,160,1.3},{580,-120,1.1},{-300,-300,1.2},
 	{-250,-230,1.1},{300,-250,1.25},{350,-190,1.15},{-170,310,1.1},{180,280,1.15}
 }
-for _,data in ipairs(treePositions) do makeTree(data[1],data[2],data[3]) end
+for _,data in ipairs(treePositions) do
+	if not inSettlementArea(data[1],data[2]) then makeTree(data[1],data[2],data[3]) end
+end
 for i=1,105 do
 	local angle=rng:NextNumber(0,math.pi*2)
 	local radius=rng:NextNumber(250,610)
 	local x,z=math.cos(angle)*radius,math.sin(angle)*radius
-	local inSettlement=(math.abs(x)<220 and z> -50 and z<290)
-		or (math.abs(x)<210 and z>330 and z<565)
-		or (x> -525 and x< -280 and z>170 and z<390)
-		or (x> -170 and x<145 and z> -575 and z< -405)
+	local inSettlement=inSettlementArea(x,z)
 	local inLake=math.abs(x-315)<105 and math.abs(z+300)<105
 	if not inSettlement and not inLake and math.sqrt(x*x+z*z)<coastRadius(angle)-28 then
 		makeTree(x,z,rng:NextNumber(0.72,1.18))
@@ -330,10 +336,7 @@ for i=1,190 do
 	local angle=rng:NextNumber(0,math.pi*2)
 	local radius=rng:NextNumber(120,650)
 	local x,z=math.cos(angle)*radius,math.sin(angle)*radius
-	local inSettlement=(math.abs(x)<220 and z> -50 and z<290)
-		or (math.abs(x)<210 and z>330 and z<565)
-		or (x> -525 and x< -280 and z>170 and z<390)
-		or (x> -170 and x<145 and z> -575 and z< -405)
+	local inSettlement=inSettlementArea(x,z)
 	if not inSettlement and not (math.abs(x-315)<105 and math.abs(z+300)<105) and math.sqrt(x*x+z*z)<coastRadius(angle)-18 then
 		local y=groundHeight(x,z)
 		local s=rng:NextNumber(2,5)
@@ -1150,6 +1153,18 @@ local function animalPiece(model,name,pos,size,color,material,shape)
 	if shape=="ball" then return ball(model,name,pos,size,color,material,{canCollide=false,canTouch=false,canQuery=false}) end
 	return block(model,name,pos,size,color,material,nil,{canCollide=false,canTouch=false,canQuery=false})
 end
+local function setAnimalPath(animal)
+	if animal.behavior=="fly" or animal.behavior=="swim" then animal.pathWaypoints=nil animal.pathIndex=nil return end
+	local pathObject=PathfindingService:CreatePath({AgentRadius=1.5,AgentHeight=5,AgentCanJump=false,WaypointSpacing=5})
+	local ok=pcall(function() pathObject:ComputeAsync(animal.root.Position,animal.goal) end)
+	if ok and pathObject.Status==Enum.PathStatus.Success then
+		local waypoints=pathObject:GetWaypoints()
+		if #waypoints>1 then animal.pathWaypoints=waypoints animal.pathIndex=2 return end
+	end
+	animal.pathWaypoints=nil
+	animal.pathIndex=nil
+end
+
 local function createAnimal(species,x,z,scale,habitat,behavior)
 	scale=scale or 1
 	local y=habitat and habitat.y or groundHeight(x,z)
@@ -1257,12 +1272,14 @@ task.spawn(function()
 						local target=current+away.Unit*rng:NextNumber(12,24)
 						local h=animal.behavior=="fly" and animal.habitat.y or groundHeight(target.X,target.Z)
 						animal.goal=Vector3.new(target.X,h+3*animal.scale,target.Z)
+						setAnimalPath(animal)
 						animal.model:SetAttribute("Behavior","flee")
 						animal.lastDecision=now+2
 					elseif player and animal.behavior=="friendly" then
 						local target=player.Character.HumanoidRootPart.Position
 						local h=groundHeight(target.X,target.Z)
 						animal.goal=Vector3.new(target.X+rng:NextNumber(-4,4),h+3*animal.scale,target.Z+rng:NextNumber(-4,4))
+						setAnimalPath(animal)
 						animal.model:SetAttribute("Behavior","approach")
 						animal.lastDecision=now+5
 					else
@@ -1275,12 +1292,25 @@ task.spawn(function()
 						elseif animal.behavior=="swim" then ty=animal.habitat.y+rng:NextNumber(-5,5)
 						else ty=groundHeight(tx,tz) end
 						animal.goal=Vector3.new(tx,ty+3*animal.scale,tz)
+						setAnimalPath(animal)
 						animal.model:SetAttribute("Behavior",animal.behavior=="graze" and "grazing" or animal.behavior)
 						animal.lastDecision=now+rng:NextNumber(5,13)
 					end
 				end
 				local current=animal.root.Position
-				local delta=animal.goal-current
+				local target=animal.goal
+				if animal.pathWaypoints and animal.pathIndex then
+					local waypoint=animal.pathWaypoints[animal.pathIndex]
+					if waypoint then
+						target=waypoint.Position+Vector3.new(0,3*animal.scale,0)
+						if (target-current).Magnitude<2.5 then
+							animal.pathIndex+=1
+							waypoint=animal.pathWaypoints[animal.pathIndex]
+							target=waypoint and (waypoint.Position+Vector3.new(0,3*animal.scale,0)) or animal.goal
+						end
+					end
+				end
+				local delta=target-current
 				if delta.Magnitude>1 then
 					local step=math.min(delta.Magnitude,animal.speed*0.25)
 					local nextPosition=current+delta.Unit*step
