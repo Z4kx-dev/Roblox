@@ -74,13 +74,27 @@ getProfile.OnServerInvoke=function(player)
 end
 saveNotes.OnServerEvent:Connect(function(player,value)
  if not allow(player,"notes",1) then return end
- if not Profiles:UpdateNotes(player,value) then feedback:FireClient(player,false,"Não foi possível salvar as anotações."); return end
+ if not Profiles:UpdateNotes(player,value) then feedback:FireClient(player,false,"Não foi possível atualizar as anotações."); return end
+ Profiles:RecordActivity(player,"Anotações","Atualizou suas anotações")
+ if not Profiles:Save(player) then
+  player:SetAttribute("ProfileReady",false)
+  feedback:FireClient(player,false,"Falha ao persistir o perfil. Sua sessão será encerrada para proteger os dados.")
+  player:Kick("Falha ao salvar seus dados. Entre novamente.")
+  return
+ end
  profileUpdated:FireClient(player,Profiles:GetClientSnapshot(player),"NotesSaved")
 end)
 allocateStat.OnServerEvent:Connect(function(player,key)
  if not allow(player,"stat",.12) then return end
  local ok,message=Profiles:AllocateStat(player,key)
  if not ok then feedback:FireClient(player,false,message); return end
+ Profiles:RecordActivity(player,"Atributos","Distribuiu um ponto em "..key)
+ if not Profiles:Save(player) then
+  player:SetAttribute("ProfileReady",false)
+  feedback:FireClient(player,false,"Falha ao persistir o perfil. Sua sessão será encerrada para proteger os dados.")
+  player:Kick("Falha ao salvar seus dados. Entre novamente.")
+  return
+ end
  profileUpdated:FireClient(player,Profiles:GetClientSnapshot(player),"ProfileUpdated")
 end)
 applyOutfit.OnServerEvent:Connect(function(player,shirt,pants)
@@ -88,6 +102,13 @@ applyOutfit.OnServerEvent:Connect(function(player,shirt,pants)
  if typeof(shirt)~="number" or typeof(pants)~="number" then feedback:FireClient(player,false,"IDs das roupas precisam ser números."); return end
  local ok,message=Profiles:ApplyOutfit(player,shirt,pants)
  if not ok then feedback:FireClient(player,false,message); return end
+ Profiles:RecordActivity(player,"Aparência","Atualizou as roupas do personagem")
+ if not Profiles:Save(player) then
+  player:SetAttribute("ProfileReady",false)
+  feedback:FireClient(player,false,"Falha ao persistir o perfil. Sua sessão será encerrada para proteger os dados.")
+  player:Kick("Falha ao salvar seus dados. Entre novamente.")
+  return
+ end
  if player.Character then task.defer(freezeAvatar,player,player.Character) end
  profileUpdated:FireClient(player,Profiles:GetClientSnapshot(player),"OutfitSaved")
  feedback:FireClient(player,true,"A aparência foi atualizada.")
@@ -118,7 +139,14 @@ local function setupPlayer(player)
    task.wait(Config.SessionRenewInterval)
    if not player.Parent or not Profiles:IsLoaded(player) then break end
    if not Profiles:Renew(player) then player:SetAttribute("ProfileReady",false); player:Kick("Sua sessão perdeu a proteção de dados. Entre novamente."); break end
-   if os.clock()-lastSave>=Config.AutosaveInterval then Profiles:Save(player); lastSave=os.clock() end
+   if os.clock()-lastSave>=Config.AutosaveInterval then
+    if not Profiles:Save(player) then
+     player:SetAttribute("ProfileReady",false)
+     player:Kick("Não foi possível salvar seu progresso. Entre novamente para proteger seus dados.")
+     break
+    end
+    lastSave=os.clock()
+   end
   end
  end)
 end
