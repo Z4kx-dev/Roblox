@@ -28,7 +28,7 @@ checks={
 "achievement reward is server-side":"function G.UnlockAchievement" in game and "function Service:AddAchievement" in pf,
 "remote actions rate-limited":"gameplayAction.OnServerEvent" in core and 'allow(player,"gameplay",.3)' in core,
 "save before action confirmation":"commitGameplay" in core and "Profiles:Save(player)" in core,
-"client receives wallet and equipment controls":"profile.gold" in client and "KorczakGameplayAction" in client,
+"client receives wallet and equipment controls":"profile.gold" in client and "gameplayAction" in client and "EQUIPAR" in client,
 "configured currency limits":"MaxGold=" in cfg and "MaxGems=" in cfg,
 }
 for k,v in checks.items():

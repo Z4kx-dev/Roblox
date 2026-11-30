@@ -111,6 +111,7 @@ allocateStat.OnServerEvent:Connect(function(player,key)
  local ok,message=Profiles:AllocateStat(player,key)
  if not ok then feedback:FireClient(player,false,message); return end
  Profiles:RecordActivity(player,"Atributos","Distribuiu um ponto em "..key)
+ Gameplay.ApplyStats(player,Profiles.Profiles[player])
  if not Profiles:Save(player) then
   player:SetAttribute("ProfileReady",false)
   feedback:FireClient(player,false,"Falha ao persistir o perfil. Sua sessão será encerrada para proteger os dados.")

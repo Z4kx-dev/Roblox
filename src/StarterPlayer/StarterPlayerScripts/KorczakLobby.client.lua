@@ -14,7 +14,10 @@ local allocateStat=ReplicatedStorage:WaitForChild("LobbyAllocateStat",30)
 local applyOutfit=ReplicatedStorage:WaitForChild("LobbyApplyOutfit",30)
 local profileUpdated=ReplicatedStorage:WaitForChild("LobbyProfileUpdated",30)
 local feedback=ReplicatedStorage:WaitForChild("LobbyActionFeedback",30)
-if not(getProfile and saveNotes and allocateStat and applyOutfit and profileUpdated and feedback) then warn("[KorczakLobby] Remotes ausentes."); return end
+local gameplayAction=ReplicatedStorage:WaitForChild("KorczakGameplayAction",30)
+local getCatalog=ReplicatedStorage:WaitForChild("KorczakGetCatalog",30)
+local catalog=nil
+if not(getProfile and saveNotes and allocateStat and applyOutfit and profileUpdated and feedback and gameplayAction and getCatalog) then warn("[KorczakLobby] Remotes ausentes."); return end
 
 pcall(function()
  local module=require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule"))
