@@ -194,7 +194,14 @@ def main():
             ]
             if not timeline:
                 raise RuntimeError(f"{action}: no animation keyframes found")
-            start, end = min(timeline), max(timeline)
+            timeline = sorted(set(timeline))
+            # The final authored key is an unwanted trailing hold in these two
+            # clips. End playback at the preceding keyframe instead.
+            if action in {"corrida", "dashtras"}:
+                if len(timeline) < 2:
+                    raise RuntimeError(f"{action}: not enough keyframes to trim the final frame")
+                timeline = timeline[:-1]
+            start, end = timeline[0], timeline[-1]
         if end <= start:
             raise RuntimeError(f"{action}: invalid animation range {start}..{end}")
         joints = {}
