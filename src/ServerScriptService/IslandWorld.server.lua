@@ -1352,6 +1352,9 @@ local function spawnEnemy(def,index)
 	description:Destroy()
 	if not ok or not modelOrError then
 		warn("[Ilha] Nao foi possivel criar inimigo R15: "..tostring(modelOrError))
+		task.delay(10,function()
+			if enemiesFolder.Parent then spawnEnemy(def,index) end
+		end)
 		return
 	end
 	local model=modelOrError
@@ -1363,7 +1366,13 @@ local function spawnEnemy(def,index)
 	model.Parent=enemiesFolder
 	local humanoid=model:FindFirstChildOfClass("Humanoid")
 	local root=model:FindFirstChild("HumanoidRootPart")
-	if not humanoid or not root then model:Destroy() return end
+	if not humanoid or not root then
+		model:Destroy()
+		task.delay(10,function()
+			if enemiesFolder.Parent then spawnEnemy(def,index) end
+		end)
+		return
+	end
 	model:PivotTo(CFrame.new(def.pos))
 	humanoid.DisplayName=def.name
 	humanoid.MaxHealth=def.health
