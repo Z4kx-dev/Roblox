@@ -24,6 +24,67 @@ local function levelFor(total)
  end
  return level,0,0
 end
+local function safeText(value,limit,default)
+ if typeof(value)~="string" then return default or "" end
+ return string.sub(value,1,limit)
+end
+local function sanitizeProgressList(data)
+ local result={}
+ if typeof(data)~="table" then return result end
+ for _,entry in ipairs(data) do
+  if #result>=100 then break end
+  if typeof(entry)=="table" and typeof(entry.id)=="string" and #entry.id>0 then
+   local status=entry.status
+   if status~="ACTIVE" and status~="COMPLETED" and status~="FAILED" then status="ACTIVE" end
+   table.insert(result,{
+    id=safeText(entry.id,80),title=safeText(entry.title,120,"Sem título"),
+    description=safeText(entry.description,300),progress=integer(entry.progress,0,1000000,0),
+    target=integer(entry.target,1,1000000,1),status=status,
+   })
+  end
+ end
+ return result
+end
+local function sanitizeInventory(data)
+ local result={}
+ if typeof(data)~="table" then return result end
+ for _,entry in ipairs(data) do
+  if #result>=200 then break end
+  if typeof(entry)=="table" and typeof(entry.itemId)=="string" and #entry.itemId>0 then
+   table.insert(result,{
+    itemId=safeText(entry.itemId,80),name=safeText(entry.name,100,"Item"),
+    category=safeText(entry.category,40,"Misc"),rarity=safeText(entry.rarity,30,"Common"),
+    quantity=integer(entry.quantity,1,9999,1),
+   })
+  end
+ end
+ return result
+end
+local function sanitizeEquipment(data)
+ local result={}
+ if typeof(data)~="table" then return result end
+ for _,slot in ipairs({"Weapon","Armor","Accessory1","Accessory2"}) do
+  if typeof(data[slot])=="string" then result[slot]=safeText(data[slot],80) end
+ end
+ return result
+end
+local function sanitizeHistory(data)
+ local result={}
+ if typeof(data)~="table" then return result end
+ for _,entry in ipairs(data) do
+  if #result>=40 then break end
+  if typeof(entry)=="table" and typeof(entry.message)=="string" then
+   table.insert(result,{at=integer(entry.at,0,9007199254740000,os.time()),
+    category=safeText(entry.category,32,"Geral"),message=safeText(entry.message,140)})
+  end
+ end
+ return result
+end
+local function cloneRecords(records)
+ local result={}
+ for _,entry in ipairs(records or {}) do table.insert(result,table.clone(entry)) end
+ return result
+end
 local function defaults()
  local stats={}
  for _,def in ipairs(Config.StatDefinitions) do stats[def.key]=1 end
@@ -44,6 +105,9 @@ local function normalize(data,userId)
   statPoints=integer(data.statPoints,0,1000000,0),stats=stats,notes=notes,
   shirtAssetId=integer(data.shirtAssetId,0,2147483647,0),
   pantsAssetId=integer(data.pantsAssetId,0,2147483647,0),
+  inventory=sanitizeInventory(data.inventory),equipment=sanitizeEquipment(data.equipment),
+  objectives=sanitizeProgressList(data.objectives),missions=sanitizeProgressList(data.missions),
+  history=sanitizeHistory(data.history),
   createdAt=integer(data.createdAt,0,9007199254740000,os.time()),
  }
 end
@@ -65,7 +129,9 @@ local function snapshot(p)
  for _,def in ipairs(Config.StatDefinitions) do stats[def.key]=p.stats[def.key] or 1 end
  return {worldId=Config.GameId,level=level,totalXP=p.totalXP,experience=current,
   experienceToNextLevel=required,statPoints=p.statPoints,stats=stats,notes=p.notes,
-  shirtAssetId=p.shirtAssetId,pantsAssetId=p.pantsAssetId}
+  shirtAssetId=p.shirtAssetId,pantsAssetId=p.pantsAssetId,
+  inventory=cloneRecords(p.inventory),equipment=table.clone(p.equipment),
+  objectives=cloneRecords(p.objectives),missions=cloneRecords(p.missions),history=cloneRecords(p.history)}
 end
 
 function Service:IsLoaded(player)
@@ -121,6 +187,8 @@ function Service:Save(player)
     previous.schemaVersion=s.schemaVersion; previous.worldId=s.worldId; previous.userId=s.userId
     previous.totalXP=s.totalXP; previous.statPoints=s.statPoints; previous.stats=s.stats
     previous.notes=s.notes; previous.shirtAssetId=s.shirtAssetId; previous.pantsAssetId=s.pantsAssetId
+    previous.inventory=s.inventory; previous.equipment=s.equipment
+    previous.objectives=s.objectives; previous.missions=s.missions; previous.history=s.history
     previous.createdAt=tonumber(previous.createdAt) or s.createdAt
     previous.updatedAt=os.time()
     previous.sessionLock.expiresAt=os.time()+Config.SessionLockSeconds
@@ -194,6 +262,85 @@ function Service:AddExperience(player,amount)
  player:SetAttribute("ExperienceGained",amount)
  player:SetAttribute("ExperienceAt",workspace:GetServerTimeNow())
  applyAttributes(player,p)
+ return true
+end
+function Service:RecordActivity(player,category,message)
+ local p=self.Profiles[player]
+ if not p then return false end
+ table.insert(p.history,1,{at=os.time(),category=safeText(category,32,"Geral"),message=safeText(message,140)})
+ while #p.history>40 do table.remove(p.history) end
+ return true
+end
+function Service:AddItem(player,item)
+ local p=self.Profiles[player]
+ if not p or typeof(item)~="table" or typeof(item.itemId)~="string" or #item.itemId<1 or #item.itemId>80 then return false end
+ local quantity=integer(item.quantity,1,9999,1)
+ for _,existing in ipairs(p.inventory) do
+  if existing.itemId==item.itemId then
+   existing.quantity=math.min(9999,existing.quantity+quantity)
+   self:RecordActivity(player,"Inventário","Recebeu "..existing.name.." x"..quantity)
+   return true
+  end
+ end
+ if #p.inventory>=200 then return false end
+ table.insert(p.inventory,{itemId=item.itemId,name=safeText(item.name,100,"Item"),
+  category=safeText(item.category,40,"Misc"),rarity=safeText(item.rarity,30,"Common"),quantity=quantity})
+ self:RecordActivity(player,"Inventário","Recebeu "..safeText(item.name,100,"Item").." x"..quantity)
+ return true
+end
+function Service:RemoveItem(player,itemId,quantity)
+ local p=self.Profiles[player]
+ if not p or typeof(itemId)~="string" then return false end
+ quantity=integer(quantity,1,9999,1)
+ for index,item in ipairs(p.inventory) do
+  if item.itemId==itemId then
+   if item.quantity<quantity then return false end
+   item.quantity-=quantity
+   if item.quantity<=0 then table.remove(p.inventory,index) end
+   self:RecordActivity(player,"Inventário","Removeu "..item.name.." x"..quantity)
+   return true
+  end
+ end
+ return false
+end
+function Service:EquipItem(player,itemId,slot)
+ local p=self.Profiles[player]
+ local validSlot=slot=="Weapon" or slot=="Armor" or slot=="Accessory1" or slot=="Accessory2"
+ if not p or not validSlot or typeof(itemId)~="string" then return false end
+ local found=false
+ for _,item in ipairs(p.inventory) do if item.itemId==itemId then found=true break end end
+ if not found then return false end
+ p.equipment[slot]=itemId
+ self:RecordActivity(player,"Equipamento","Equipou um item no espaço "..slot)
+ return true
+end
+function Service:UnequipItem(player,slot)
+ local p=self.Profiles[player]
+ if not p or (slot~="Weapon" and slot~="Armor" and slot~="Accessory1" and slot~="Accessory2") then return false end
+ p.equipment[slot]=nil
+ self:RecordActivity(player,"Equipamento","Removeu o equipamento "..slot)
+ return true
+end
+local function upsertProgress(list,record)
+ if typeof(record)~="table" or typeof(record.id)~="string" or #record.id<1 or #record.id>80 then return false end
+ local status=record.status
+ if status~="ACTIVE" and status~="COMPLETED" and status~="FAILED" then status="ACTIVE" end
+ local normalized={id=record.id,title=safeText(record.title,120,"Sem título"),
+  description=safeText(record.description,300),progress=integer(record.progress,0,1000000,0),
+  target=integer(record.target,1,1000000,1),status=status}
+ for index,entry in ipairs(list) do if entry.id==record.id then list[index]=normalized; return true end end
+ if #list>=100 then return false end
+ table.insert(list,normalized)
+ return true
+end
+function Service:SetObjective(player,record)
+ local p=self.Profiles[player]; if not p or not upsertProgress(p.objectives,record) then return false end
+ self:RecordActivity(player,"Objetivo","Atualizou: "..safeText(record.title,100,"Objetivo"))
+ return true
+end
+function Service:SetMission(player,record)
+ local p=self.Profiles[player]; if not p or not upsertProgress(p.missions,record) then return false end
+ self:RecordActivity(player,"Missão","Atualizou: "..safeText(record.title,100,"Missão"))
  return true
 end
 function Service:ApplyOutfit(player,shirtId,pantsId)
