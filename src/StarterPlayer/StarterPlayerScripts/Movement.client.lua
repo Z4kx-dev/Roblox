@@ -1015,11 +1015,17 @@ local function renderCombatCharacter(targetCharacter, serverNow)
             or PrismaAnimationData.chute
         local startTime = targetCharacter:GetAttribute("CombatAttackStartTime") or 0
         if startTime > 0 then
-            attackElapsed = math.max(0, serverNow - startTime)
+            local elapsed = math.max(0, serverNow - startTime)
+            local attackDuration = targetCharacter:GetAttribute("CombatAttackDuration") or 0.3
+            -- Each combo action occupies exactly 0.3 seconds, while the
+            -- original Prisma3D keyframe timeline is played in full at a
+            -- proportionally faster playback rate.
+            local progress = math.clamp(elapsed / math.max(attackDuration, 0.001), 0, 1)
+            attackElapsed = progress * attackClip.duration
+            if elapsed >= attackDuration then
+                attackClip = nil
+            end
         else
-            attackClip = nil
-        end
-        if attackClip and attackElapsed > attackClip.duration then
             attackClip = nil
         end
     end
