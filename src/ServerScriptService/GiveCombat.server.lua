@@ -22,6 +22,13 @@ local COMBO_GAP = 0.12
 local BLOCK_DAMAGE_MULTIPLIER = 0.20
 local PLAYER_GUARD_DELAY = 1.5
 
+-- LIFE CYCLE
+local MAX_CHARACTER_HEALTH = 100
+local PLAYER_RESPAWN_TIME = 5
+local NPC_RESPAWN_COOLDOWN = 10
+
+Players.RespawnTime = PLAYER_RESPAWN_TIME
+
 local function getRemote(name)
 	local remote = ReplicatedStorage:FindFirstChild(name)
 	if remote and not remote:IsA("RemoteEvent") then
@@ -75,6 +82,26 @@ local function setupCombatCharacter(character, isNPC)
 	character:SetAttribute("CombatBlocking", false)
 	character:SetAttribute("CombatBlockImpactAt", 0)
 
+	-- Server-owned health and explicit life-state attributes.
+	humanoid.MaxHealth = MAX_CHARACTER_HEALTH
+	humanoid.Health = MAX_CHARACTER_HEALTH
+	humanoid.BreakJointsOnDeath = true
+	character:SetAttribute("MaxHealth", MAX_CHARACTER_HEALTH)
+	character:SetAttribute("Health", MAX_CHARACTER_HEALTH)
+	character:SetAttribute("LifeState", "ALIVE")
+	character:SetAttribute("DiedAt", 0)
+	character:SetAttribute("RespawnReadyAt", 0)
+
+	humanoid.HealthChanged:Connect(function(health)
+		character:SetAttribute("Health", math.clamp(health, 0, humanoid.MaxHealth))
+		character:SetAttribute("MaxHealth", humanoid.MaxHealth)
+		if health <= 0 then
+			character:SetAttribute("LifeState", "DEAD")
+		elseif character:GetAttribute("LifeState") ~= "DEAD" then
+			character:SetAttribute("LifeState", "ALIVE")
+		end
+	end)
+
 	if humanoid.RigType ~= Enum.HumanoidRigType.R15 then
 		character:SetAttribute("CombatPoseStatus", "RIG_NOT_R15")
 		warn("[Combate] O personagem precisa estar configurado como R15.")
@@ -111,9 +138,17 @@ local function setupCombatCharacter(character, isNPC)
 		end
 	end)
 	humanoid.Died:Connect(function()
+		character:SetAttribute("LifeState", "DEAD")
+		character:SetAttribute("Health", 0)
+		character:SetAttribute("DiedAt", Workspace:GetServerTimeNow())
+		character:SetAttribute("CombatPoseActive", false)
 		character:SetAttribute("CombatBlocking", false)
 		character:SetAttribute("CombatAttackActive", false)
+		character:SetAttribute("CombatAttackStartTime", 0)
+		character:SetAttribute("CombatPoseStatus", "DEAD")
 		activeAttacks[character] = nil
+		nextAttackAt[character] = nil
+		nextComboIndex[character] = nil
 	end)
 	updateEquippedState()
 
@@ -290,6 +325,27 @@ local function spawnTrainingOpponent(player, character)
 	end
 
 	local previous = trainingNPCs[player]
+	if previous and previous.respawnAt then
+		local remaining = previous.respawnAt - Workspace:GetServerTimeNow()
+		if remaining > 0 then
+			previous.ownerCharacter = character
+			if not previous.respawnScheduled then
+				previous.respawnScheduled = true
+				task.delay(remaining, function()
+					if trainingNPCs[player] ~= previous then
+						return
+					end
+					previous.respawnScheduled = false
+					local currentCharacter = player.Character
+					local currentHumanoid = currentCharacter and currentCharacter:FindFirstChildOfClass("Humanoid")
+					if currentCharacter and currentHumanoid and currentHumanoid.Health > 0 then
+						spawnTrainingOpponent(player, currentCharacter)
+					end
+				end)
+			end
+			return
+		end
+	end
 	if previous and previous.model then
 		previous.model:Destroy()
 	end
@@ -359,10 +415,13 @@ local function spawnTrainingOpponent(player, character)
 		owner = player,
 		lastMoveAt = 0,
 		lastBlockAt = 0,
+		respawnAt = nil,
+		respawnScheduled = false,
 	}
 end
 
 local function setupPlayer(player)
+	player:SetAttribute("LifeState", "ALIVE")
 	local starterGear = player:WaitForChild("StarterGear")
 	local backpack = player:WaitForChild("Backpack")
 	if not starterGear:FindFirstChild(TOOL_NAME) then
@@ -378,8 +437,15 @@ local function setupPlayer(player)
 	end
 
 	player.CharacterAdded:Connect(function(character)
+		player:SetAttribute("LifeState", "ALIVE")
 		task.spawn(setupCombatCharacter, character, false)
 		task.spawn(spawnTrainingOpponent, player, character)
+	end)
+	player.CharacterRemoving:Connect(function(character)
+		local humanoid = character:FindFirstChildOfClass("Humanoid")
+		if humanoid and humanoid.Health <= 0 then
+			player:SetAttribute("LifeState", "DEAD")
+		end
 	end)
 	if player.Character then
 		task.spawn(setupCombatCharacter, player.Character, false)
@@ -416,7 +482,25 @@ RunService.Heartbeat:Connect(function()
 		local ownerRoot = getRoot(ownerCharacter)
 
 		if not npc or not npc.Parent or not npcHumanoid or npcHumanoid.Health <= 0 then
-			trainingNPCs[player] = nil
+			if not state.respawnAt then
+				state.respawnAt = now + NPC_RESPAWN_COOLDOWN
+				state.respawnScheduled = true
+				if npc and npc.Parent then
+					npc:SetAttribute("LifeState", "DEAD")
+					npc:SetAttribute("RespawnReadyAt", state.respawnAt)
+				end
+				task.delay(NPC_RESPAWN_COOLDOWN, function()
+					if trainingNPCs[player] ~= state then
+						return
+					end
+					state.respawnScheduled = false
+					local currentCharacter = player.Character
+					local currentHumanoid = currentCharacter and currentCharacter:FindFirstChildOfClass("Humanoid")
+					if currentCharacter and currentHumanoid and currentHumanoid.Health > 0 then
+						spawnTrainingOpponent(player, currentCharacter)
+					end
+				end)
+			end
 		elseif not ownerHumanoid or ownerHumanoid.Health <= 0 or not ownerRoot then
 			npcHumanoid:MoveTo(npcRoot.Position)
 			npc:SetAttribute("CombatBlocking", false)
