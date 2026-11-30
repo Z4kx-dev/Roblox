@@ -5,6 +5,7 @@ local StarterGui = game:GetService("StarterGui")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local player = Players.LocalPlayer
 local TOOL_NAME = "Combate"
@@ -102,6 +103,95 @@ end
 
 local healthBar = makeBar(gui, "HealthBar", 18, "VIDA", Color3.fromRGB(239, 82, 91))
 local staminaBar = makeBar(gui, "StaminaBar", 68, "ENERGIA", Color3.fromRGB(83, 205, 157))
+
+-- Level and XP panel.
+local progressionPanel = Instance.new("Frame")
+progressionPanel.Name = "ProgressionPanel"
+progressionPanel.Position = UDim2.fromOffset(18, 118)
+progressionPanel.Size = UDim2.fromOffset(226, 52)
+progressionPanel.BackgroundColor3 = Color3.fromRGB(13, 18, 28)
+progressionPanel.BackgroundTransparency = 0.12
+progressionPanel.BorderSizePixel = 0
+progressionPanel.Parent = gui
+rounded(progressionPanel, 9)
+
+local levelLabel = Instance.new("TextLabel")
+levelLabel.Name = "Level"
+levelLabel.Position = UDim2.fromOffset(10, 5)
+levelLabel.Size = UDim2.fromOffset(90, 15)
+levelLabel.BackgroundTransparency = 1
+levelLabel.Font = Enum.Font.GothamBold
+levelLabel.Text = "NÍVEL 1"
+levelLabel.TextColor3 = Color3.fromRGB(255, 222, 137)
+levelLabel.TextSize = 11
+levelLabel.TextXAlignment = Enum.TextXAlignment.Left
+levelLabel.Parent = progressionPanel
+
+local xpLabel = Instance.new("TextLabel")
+xpLabel.Name = "Experience"
+xpLabel.AnchorPoint = Vector2.new(1, 0)
+xpLabel.Position = UDim2.new(1, -10, 0, 5)
+xpLabel.Size = UDim2.fromOffset(112, 15)
+xpLabel.BackgroundTransparency = 1
+xpLabel.Font = Enum.Font.GothamBold
+xpLabel.Text = "XP 0 / 35"
+xpLabel.TextColor3 = Color3.fromRGB(220, 228, 241)
+xpLabel.TextSize = 10
+xpLabel.TextXAlignment = Enum.TextXAlignment.Right
+xpLabel.Parent = progressionPanel
+
+local xpTrack = Instance.new("Frame")
+xpTrack.Position = UDim2.fromOffset(10, 29)
+xpTrack.Size = UDim2.new(1, -20, 0, 10)
+xpTrack.BackgroundColor3 = Color3.fromRGB(43, 49, 62)
+xpTrack.BorderSizePixel = 0
+xpTrack.Parent = progressionPanel
+rounded(xpTrack, 5)
+
+local xpFill = Instance.new("Frame")
+xpFill.Name = "Fill"
+xpFill.Size = UDim2.fromScale(0, 1)
+xpFill.BackgroundColor3 = Color3.fromRGB(255, 194, 91)
+xpFill.BorderSizePixel = 0
+xpFill.Parent = xpTrack
+rounded(xpFill, 5)
+
+local levelUpBanner = Instance.new("TextLabel")
+levelUpBanner.Name = "LevelUpBanner"
+levelUpBanner.AnchorPoint = Vector2.new(0.5, 0)
+levelUpBanner.Position = UDim2.new(0.5, 0, 0, 34)
+levelUpBanner.Size = UDim2.fromOffset(280, 42)
+levelUpBanner.BackgroundColor3 = Color3.fromRGB(30, 39, 54)
+levelUpBanner.BackgroundTransparency = 1
+levelUpBanner.Text = ""
+levelUpBanner.TextTransparency = 1
+levelUpBanner.Font = Enum.Font.GothamBlack
+levelUpBanner.TextSize = 18
+levelUpBanner.TextColor3 = Color3.fromRGB(255, 222, 137)
+levelUpBanner.Visible = false
+levelUpBanner.Parent = gui
+rounded(levelUpBanner, 10)
+local levelUpStroke = Instance.new("UIStroke")
+levelUpStroke.Color = Color3.fromRGB(255, 194, 91)
+levelUpStroke.Transparency = 1
+levelUpStroke.Thickness = 1.5
+levelUpStroke.Parent = levelUpBanner
+
+local xpGainLabel = Instance.new("TextLabel")
+xpGainLabel.Name = "ExperienceGain"
+xpGainLabel.AnchorPoint = Vector2.new(0.5, 0)
+xpGainLabel.Position = UDim2.new(0.5, 0, 0, 77)
+xpGainLabel.Size = UDim2.fromOffset(180, 24)
+xpGainLabel.BackgroundTransparency = 1
+xpGainLabel.Text = ""
+xpGainLabel.TextTransparency = 1
+xpGainLabel.Font = Enum.Font.GothamBold
+xpGainLabel.TextSize = 14
+xpGainLabel.TextColor3 = Color3.fromRGB(117, 235, 180)
+xpGainLabel.Parent = gui
+
+local levelBannerToken = 0
+local xpGainToken = 0
 
 -- The item symbol is drawn from native GUI shapes, not an external image asset.
 local slot = Instance.new("TextButton")
@@ -275,6 +365,63 @@ local function updateHealth()
     healthBar.value.Text = string.format("%d / %d", math.floor(current + 0.5), math.floor(maximum + 0.5))
 end
 
+local function updateProgression()
+    local level = player:GetAttribute("Level") or 1
+    local current = player:GetAttribute("Experience") or 0
+    local required = player:GetAttribute("ExperienceToNextLevel") or 35
+    levelLabel.Text = "NÍVEL " .. tostring(level)
+    xpLabel.Text = string.format("XP %d / %d", math.floor(current), math.floor(required))
+    local ratio = required > 0 and math.clamp(current / required, 0, 1) or 1
+    xpFill.Size = UDim2.fromScale(ratio, 1)
+end
+
+local function showLevelUp()
+    local level = player:GetAttribute("LevelUpTo") or player:GetAttribute("Level") or 1
+    levelBannerToken += 1
+    local token = levelBannerToken
+    levelUpBanner.Text = "NÍVEL " .. tostring(level) .. " ALCANÇADO!"
+    levelUpBanner.Visible = true
+    levelUpBanner.BackgroundTransparency = 1
+    levelUpBanner.TextTransparency = 1
+    levelUpStroke.Transparency = 1
+    TweenService:Create(levelUpBanner, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+        BackgroundTransparency = 0.08,
+        TextTransparency = 0,
+    }):Play()
+    TweenService:Create(levelUpStroke, TweenInfo.new(0.18), {Transparency = 0.05}):Play()
+    task.delay(1.65, function()
+        if token ~= levelBannerToken then return end
+        local fade = TweenService:Create(levelUpBanner, TweenInfo.new(0.28), {
+            BackgroundTransparency = 1,
+            TextTransparency = 1,
+        })
+        fade:Play()
+        TweenService:Create(levelUpStroke, TweenInfo.new(0.28), {Transparency = 1}):Play()
+        fade.Completed:Wait()
+        if token == levelBannerToken then
+            levelUpBanner.Visible = false
+        end
+    end)
+end
+
+local function showExperienceGain()
+    local amount = player:GetAttribute("ExperienceGained") or 0
+    if amount <= 0 then return end
+    xpGainToken += 1
+    local token = xpGainToken
+    xpGainLabel.Text = "+" .. tostring(amount) .. " XP"
+    xpGainLabel.TextTransparency = 0
+    xpGainLabel.Position = UDim2.new(0.5, 0, 0, 77)
+    local tween = TweenService:Create(xpGainLabel, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+        Position = UDim2.new(0.5, 0, 0, 55),
+        TextTransparency = 1,
+    })
+    tween:Play()
+    task.delay(0.82, function()
+        if token == xpGainToken then xpGainLabel.Text = "" end
+    end)
+end
+
 local function updateStamina()
     local current = player:GetAttribute("Stamina")
     local maximum = player:GetAttribute("MaxStamina")
@@ -306,6 +453,11 @@ player.CharacterRemoving:Connect(function()
 end)
 player:GetAttributeChangedSignal("Stamina"):Connect(updateStamina)
 player:GetAttributeChangedSignal("MaxStamina"):Connect(updateStamina)
+player:GetAttributeChangedSignal("Level"):Connect(updateProgression)
+player:GetAttributeChangedSignal("Experience"):Connect(updateProgression)
+player:GetAttributeChangedSignal("ExperienceToNextLevel"):Connect(updateProgression)
+player:GetAttributeChangedSignal("ExperienceAt"):Connect(showExperienceGain)
+player:GetAttributeChangedSignal("LevelUpAt"):Connect(showLevelUp)
 
 local backpack = player:WaitForChild("Backpack")
 backpack.ChildAdded:Connect(refreshSlot)
@@ -320,4 +472,5 @@ if player.Character then
 end
 updateStamina()
 updateHealth()
+updateProgression()
 refreshSlot()
