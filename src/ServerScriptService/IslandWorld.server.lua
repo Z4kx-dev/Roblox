@@ -688,6 +688,7 @@ local portal=part(ruins,"Portal adormecido",Vector3.new(18,25,1),CFrame.new(rx,r
 addLight(portal,Color3.fromRGB(87,190,224),1.5,28)
 local portalPrompt=addPrompt(portal,"Examinar","Portal dos Mundos",14,0.7)
 portalPrompt.Triggered:Connect(function(player)
+	if player:GetAttribute("ProfileReady") ~= true then return end
 	local event=ReplicatedStorage:FindFirstChild("IslandMessageEvent")
 	if event then event:FireClient(player,"O portal ainda está adormecido. Há marcas de quatro mundos diferentes ao redor do arco...","SEGREDO DESCOBERTO","As quatro marcas aguardam seus respectivos mundos.") end
 end)
@@ -718,14 +719,14 @@ end
 local secretChest=block(cave,"Baú esquecido",Vector3.new(cx,cy+3,cz+91),Vector3.new(8,5,6),Color3.fromRGB(117,75,43),Enum.Material.WoodPlanks)
 block(cave,"Tampa do baú",Vector3.new(cx,cy+6,cz+91),Vector3.new(8.5,1.5,6.5),Color3.fromRGB(166,119,61),Enum.Material.Wood)
 local chestPrompt=addPrompt(secretChest,"Abrir","Baú da Maré Antiga",10,1)
-local chestClaimed={}
 chestPrompt.Triggered:Connect(function(player)
-	if chestClaimed[player.UserId] then
+	if player:GetAttribute("ProfileReady") ~= true then return end
+	if player:GetAttribute("IslandClaim_CaveChest") then
 		local event=ReplicatedStorage:FindFirstChild("IslandMessageEvent")
 		if event then event:FireClient(player,"O baú está vazio. Você já encontrou o tesouro.","BAÚ ANTIGO","") end
 		return
 	end
-	chestClaimed[player.UserId]=true
+	player:SetAttribute("IslandClaim_CaveChest",true)
 	player:SetAttribute("Gold",(player:GetAttribute("Gold") or 0)+125)
 	local event=ReplicatedStorage:FindFirstChild("IslandMessageEvent")
 	if event then event:FireClient(player,"Você encontrou 125 moedas antigas escondidas na gruta!","TESOURO SECRETO","+125 moedas") end
