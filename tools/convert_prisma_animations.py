@@ -27,6 +27,11 @@ CLIP_SPECS = {
     "dash": ("Dash", 0.0, 1.0),
     # This extra project is the transition into the default combat stance.
     "combate": ("combate", 0.0, 1.5),
+    "corrida": ("corrida", None, None),
+    "andarcombate": ("andarcombate", None, None),
+    "corrercombate": ("corrercombate_", None, None),
+    "dashlado": ("Dashlado", None, None),
+    "dashtras": ("dashtras", None, None),
 }
 BONE_NAMES = {
     "Root", "LowerTorso", "UpperTorso", "Head",
@@ -35,7 +40,10 @@ BONE_NAMES = {
     "RightUpperLeg", "RightLowerLeg", "RightFoot",
     "LeftUpperLeg", "LeftLowerLeg", "LeftFoot",
 }
-REQUIRED_ACTIONS = {"jab", "direto", "chute", "dash", "combate"}
+REQUIRED_ACTIONS = {
+    "jab", "direto", "chute", "dash", "combate",
+    "corrida", "andarcombate", "corrercombate", "dashlado", "dashtras",
+}
 
 
 def unpack_prisma(project_name: str):
@@ -173,6 +181,21 @@ def main():
         if len(clip_files) != 1:
             raise RuntimeError(f"{project_name}: expected one .pclip, found {len(clip_files)}")
         clip = msgpack.unpackb(clip_files[0].read_bytes()[4:], raw=False, strict_map_key=False)
+        # Locomotion and directional dash projects use their complete authored
+        # timeline. Determine its exact bounds from every keyed channel.
+        if start is None or end is None:
+            timeline = [
+                key[0]
+                for track in clip[2].values()
+                for channel in track[0]
+                if channel and channel[0]
+                for key in channel[0]
+            ]
+            if not timeline:
+                raise RuntimeError(f"{action}: no animation keyframes found")
+            start, end = min(timeline), max(timeline)
+        if end <= start:
+            raise RuntimeError(f"{action}: invalid animation range {start}..{end}")
         joints = {}
 
         for track_name, track in clip[2].items():
