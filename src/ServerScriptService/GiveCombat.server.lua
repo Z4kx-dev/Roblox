@@ -767,7 +767,7 @@ RunService.Heartbeat:Connect(function()
 				end
 			else
 				npcHumanoid:MoveTo(npcRoot.Position)
-				npc:SetAttribute("CombatBlocking", false)
+				setCombatBlocking(npc, false)
 			end
 		end
 	end
