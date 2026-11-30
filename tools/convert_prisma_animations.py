@@ -190,6 +190,7 @@ def main():
                 for channel in track[0]
                 if channel and channel[0]
                 for key in channel[0]
+                if key[0] > -100
             ]
             if not timeline:
                 raise RuntimeError(f"{action}: no animation keyframes found")
