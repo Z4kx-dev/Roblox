@@ -54,12 +54,12 @@ local function setupCharacter(character)
         local tool = character:FindFirstChild(TOOL_NAME)
         local equipped = tool ~= nil and tool:IsA("Tool")
         local wasEquipped = character:GetAttribute("CombatPoseActive") == true
-        character:SetAttribute("CombatPoseActive", equipped)
-        character:SetAttribute("CombatPoseStatus", equipped and "EQUIPPED" or "READY")
-
         if equipped and not wasEquipped then
             character:SetAttribute("CombatPoseStartTime", workspace:GetServerTimeNow())
         end
+
+        character:SetAttribute("CombatPoseActive", equipped)
+        character:SetAttribute("CombatPoseStatus", equipped and "EQUIPPED" or "READY")
 
         if not equipped then
             character:SetAttribute("CombatAttackActive", false)
