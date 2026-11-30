@@ -20,7 +20,7 @@ O mapa principal é gerado por `src/ServerScriptService/IslandWorld.server.lua` 
 - Segredos exploráveis, incluindo um baú antigo, um patinho dourado e um portal adormecido para futuros mundos do crossover.
 - HUD de missões e moedas em `IslandHUD.client.lua`.
 
-O cenário é criado em runtime no servidor. Não exige Roblox Studio.
+O cenário é criado em runtime no servidor. Não exige Roblox Studio. As missões concedem moedas e XP integrados à progressão de combate.
 
 ## Automação
 
