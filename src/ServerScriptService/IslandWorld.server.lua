@@ -908,6 +908,7 @@ local function createVillager(def,index)
 	model:SetAttribute("DailyState","idle")
 	model:SetAttribute("RelationshipSystem",true)
 	prompt.Triggered:Connect(function(player)
+		if player:GetAttribute("ProfileReady") ~= true then return end
 		local now=os.clock()
 		if now-(record.lastTalk[player.UserId] or 0)<5 then return end
 		record.lastTalk[player.UserId]=now
@@ -1257,10 +1258,12 @@ for i,pos in ipairs(fragmentPositions) do
 	addLight(fragment,Color3.fromRGB(255,211,125),0.7,11)
 	local prompt = addPrompt(fragment,"Recolher","Fragmento de mapa",10,0.25)
 	prompt.Triggered:Connect(function(player)
+		if player:GetAttribute("ProfileReady") ~= true then return end
 		if (player:GetAttribute("IslandQuest_map_State") or "NONE")~="ACTIVE" then return end
 		local count=player:GetAttribute("IslandQuest_map_Progress") or 0
-		if fragment:GetAttribute("CollectedBy_"..player.UserId) then return end
-		fragment:SetAttribute("CollectedBy_"..player.UserId,true)
+		local fragmentClaim="IslandQuest_map_Fragment_"..i
+		if player:GetAttribute(fragmentClaim) then return end
+		player:SetAttribute(fragmentClaim,true)
 		count += 1
 		player:SetAttribute("IslandQuest_map_Progress",count)
 		local event=ReplicatedStorage:FindFirstChild("IslandMessageEvent")
@@ -1275,9 +1278,11 @@ for i,pos in ipairs(crystalQuestPositions) do
 	addLight(crystal,Color3.fromRGB(99,217,235),1,15)
 	local prompt=addPrompt(crystal,"Absorver","Cristal da maré",9,0.4)
 	prompt.Triggered:Connect(function(player)
+		if player:GetAttribute("ProfileReady") ~= true then return end
 		if (player:GetAttribute("IslandQuest_light_State") or "NONE")~="ACTIVE" then return end
-		if crystal:GetAttribute("CollectedBy_"..player.UserId) then return end
-		crystal:SetAttribute("CollectedBy_"..player.UserId,true)
+		local crystalClaim="IslandQuest_light_Crystal_"..i
+		if player:GetAttribute(crystalClaim) then return end
+		player:SetAttribute(crystalClaim,true)
 		local count=(player:GetAttribute("IslandQuest_light_Progress") or 0)+1
 		player:SetAttribute("IslandQuest_light_Progress",count)
 		local event=ReplicatedStorage:FindFirstChild("IslandMessageEvent")
@@ -1289,14 +1294,14 @@ end
 local duck = ball(buildings,"Patinho dourado",Vector3.new(88,63,110),Vector3.new(2.4,2,2.7),Color3.fromRGB(255,203,56),Enum.Material.Metal)
 ball(buildings,"Bico do patinho",Vector3.new(88,62.7,108.6),Vector3.new(1,0.65,0.9),Color3.fromRGB(255,126,48),Enum.Material.SmoothPlastic)
 local duckPrompt=addPrompt(duck,"Investigar","Objeto estranho na chaminé",8,0.5)
-local duckClaims={}
 duckPrompt.Triggered:Connect(function(player)
+	if player:GetAttribute("ProfileReady") ~= true then return end
 	local event=ReplicatedStorage:FindFirstChild("IslandMessageEvent")
-	if duckClaims[player.UserId] then
+	if player:GetAttribute("IslandClaim_Duck") then
 		if event then event:FireClient(player,"O patinho continua observando tudo em silêncio.","SEGREDO","Quack.") end
 		return
 	end
-	duckClaims[player.UserId]=true
+	player:SetAttribute("IslandClaim_Duck",true)
 	player:SetAttribute("Gold",(player:GetAttribute("Gold") or 0)+37)
 	if event then event:FireClient(player,"Um patinho dourado estava escondido na chaminé. Você ganhou 37 moedas.","EASTER EGG: QUACK","+37 moedas") end
 end)
@@ -1349,6 +1354,7 @@ local function spawnEnemy(def,index)
 		return
 	end
 	local model=modelOrError
+	def.pos=Vector3.new(def.pos.X,groundHeight(def.pos.X,def.pos.Z)+3,def.pos.Z)
 	model.Name=def.name.."_"..index
 	model:SetAttribute("IslandEnemy",true)
 	model:SetAttribute("EnemyKind",def.name)
@@ -1486,7 +1492,7 @@ for _,player in ipairs(Players:GetPlayers()) do
 	end)
 end
 Players.PlayerAdded:Connect(function(player)
-	player:SetAttribute("Gold",0)
+	if player:GetAttribute("Gold")==nil then player:SetAttribute("Gold",0) end
 	task.delay(3,function()
 		if player.Parent and messageEvent then
 			messageEvent:FireClient(player,"Bem-vindo à Ilha do Horizonte. Explore o porto, conheça os habitantes e descubra o que existe além das ruínas.","ILHA DO HORIZONTE","Fale com a Capitã Mara para começar.")
@@ -1548,6 +1554,7 @@ for i,d in ipairs(discoveries) do
  local marker=part(exploration,"Marco de descoberta "..i,Vector3.new(3,5,3),CFrame.new(x,markerY,z),Color3.fromRGB(240,207,133),Enum.Material.Neon,{transparency=1,canCollide=false,canTouch=false,canQuery=false})
  local prompt=addPrompt(marker,"Registrar descoberta",d[1],13,0.45)
  prompt.Triggered:Connect(function(player)
+  if player:GetAttribute("ProfileReady") ~= true then return end
   if not firstClaim(player,"Discovery_"..i) then explorationMessage(player,"Este lugar já consta no seu diário de campo.",d[1],"Descoberta registrada") return end
   local count=(player:GetAttribute("IslandDiscoveries") or 0)+1
   player:SetAttribute("IslandDiscoveries",count)
@@ -1571,6 +1578,7 @@ for i,c in ipairs(caches) do
  local chest=block(cacheFolder,c[1],pos,Vector3.new(5,3.5,4),Color3.fromRGB(111,72,43),Enum.Material.WoodPlanks)
  block(cacheFolder,"Ferragens",pos+Vector3.new(0,1.3,0),Vector3.new(5.2,0.45,4.2),Color3.fromRGB(174,131,70),Enum.Material.Metal)
  addPrompt(chest,"Investigar",c[1],9,0.8).Triggered:Connect(function(player)
+  if player:GetAttribute("ProfileReady") ~= true then return end
   if not firstClaim(player,"Cache_"..i) then explorationMessage(player,"O esconderijo já foi vasculhado.",c[1],"Nada mais foi encontrado") return end
   player:SetAttribute("Gold",(player:GetAttribute("Gold") or 0)+c[4])
   grantIslandXP(player,c[5])
@@ -1593,6 +1601,7 @@ for i,n in ipairs(nodes) do
  local visual=ball(gatherFolder,n[2].." "..i,pos,herbs and Vector3.new(2,2.4,2) or Vector3.new(3.5,1,1.5),herbs and Color3.fromRGB(91,151,83) or Color3.fromRGB(147,119,83),herbs and Enum.Material.Grass or Enum.Material.Wood)
  if herbs then for j=1,3 do ball(gatherFolder,"Folha",pos+Vector3.new(math.cos(j*2.1),0.6,math.sin(j*2.1)),Vector3.new(1.2,0.35,0.7),Color3.fromRGB(112,177,91),Enum.Material.Grass) end end
  addPrompt(visual,"Coletar",n[2],8,0.35).Triggered:Connect(function(player)
+  if player:GetAttribute("ProfileReady") ~= true then return end
   if not firstClaim(player,"Gather_"..i) then explorationMessage(player,"Você já recolheu este recurso.",n[2],"") return end
   local attr=herbs and "IslandHerbs" or "IslandSalvage"
   local total=(player:GetAttribute(attr) or 0)+1
@@ -1614,6 +1623,7 @@ for _,c in ipairs(contracts) do
  local gui=Instance.new("SurfaceGui") gui.Face=Enum.NormalId.Front gui.CanvasSize=Vector2.new(500,300) gui.Parent=board
  local label=Instance.new("TextLabel") label.Size=UDim2.fromScale(1,1) label.BackgroundTransparency=1 label.Text=c.name.."\n"..c.goal.." alvos" label.TextColor3=Color3.fromRGB(255,229,183) label.TextScaled=true label.Font=Enum.Font.GothamBold label.Parent=gui
  addPrompt(board,"Aceitar contrato",c.name,12,0.5).Triggered:Connect(function(player)
+  if player:GetAttribute("ProfileReady") ~= true then return end
   local state=player:GetAttribute("IslandContract_"..c.id.."_State") or "NONE"
   local progress=player:GetAttribute("IslandContract_"..c.id.."_Progress") or 0
   if state=="NONE" then
