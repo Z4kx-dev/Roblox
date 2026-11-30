@@ -51,14 +51,14 @@ end
 local ATTACKS = {
     {
         {t = 0.00, pose = {}},
-        {t = 0.20, pose = {Root = rad(0, 3, 0), Waist = rad(-5, 18, 0), RightShoulder = rad(-42, 5, 4), RightElbow = rad(-18, 0, 0), RightWrist = rad(0, 0, 0), LeftShoulder = rad(5, 0, -4)}},
-        {t = 0.42, pose = {Root = rad(0, 0, 0), Waist = rad(0, 0, 0), RightShoulder = rad(0, 0, 0), RightElbow = rad(0, 0, 0), RightWrist = rad(0, 0, 0), LeftShoulder = rad(0, 0, 0)}},
+        {t = 0.30, pose = {Root = rad(0, 3, 0), Waist = rad(-5, 18, 0), RightShoulder = rad(-42, 5, 4), RightElbow = rad(-18, 0, 0), RightWrist = rad(0, 0, 0), LeftShoulder = rad(5, 0, -4)}},
+        {t = 0.82, pose = {Root = rad(0, 0, 0), Waist = rad(0, 0, 0), RightShoulder = rad(0, 0, 0), RightElbow = rad(0, 0, 0), RightWrist = rad(0, 0, 0), LeftShoulder = rad(0, 0, 0)}},
         {t = 1.00, pose = {}},
     },
     {
-        {t = 0.00, pose = {Root = rad(0, 5, 0), Waist = rad(0, 8, 0), LeftShoulder = rad(16, 8, -12), LeftElbow = rad(-26, 0, 0), LeftWrist = rad(4, 0, 0), RightShoulder = rad(-4, 0, 3)}},
-        {t = 0.20, pose = {Root = rad(0, -3, 0), Waist = rad(-5, -18, 0), LeftShoulder = rad(-44, -5, -4), LeftElbow = rad(-16, 0, 0), LeftWrist = rad(0, 0, 0), RightShoulder = rad(5, 0, 4)}},
-        {t = 0.42, pose = {Root = rad(0, 0, 0), Waist = rad(0, 0, 0), LeftShoulder = rad(0, 0, 0), LeftElbow = rad(0, 0, 0), LeftWrist = rad(0, 0, 0), RightShoulder = rad(0, 0, 0)}},
+        {t = 0.00, pose = {}},
+        {t = 0.30, pose = {Root = rad(0, -3, 0), Waist = rad(-5, -18, 0), LeftShoulder = rad(-44, -5, -4), LeftElbow = rad(-16, 0, 0), LeftWrist = rad(0, 0, 0), RightShoulder = rad(5, 0, 4)}},
+        {t = 0.82, pose = {Root = rad(0, 0, 0), Waist = rad(0, 0, 0), LeftShoulder = rad(0, 0, 0), LeftElbow = rad(0, 0, 0), LeftWrist = rad(0, 0, 0), RightShoulder = rad(0, 0, 0)}},
         {t = 1.00, pose = {}},
     },
 }
@@ -193,10 +193,13 @@ RunService.PreSimulation:Connect(function()
     local attackIndex = character:GetAttribute("CombatAttackIndex") or nextPunch
     local pose = sampleAttack(ATTACKS[attackIndex], phase)
 
-    for name, offset in pairs(pose) do
+    -- Write a complete combat pose every frame: guard on every joint,
+    -- with only the currently animated joints displaced by the punch.
+    -- This fully replaces idle/walk/run animation transforms while equipped.
+    for name, guardTransform in pairs(GUARD) do
         local joint = jointMap[name]
         if joint and joint.Parent then
-            joint.Transform = getGuardTransform(name) * offset
+            joint.Transform = guardTransform * (pose[name] or CFrame.identity)
         end
     end
 
