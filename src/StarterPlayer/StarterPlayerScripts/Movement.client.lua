@@ -162,16 +162,19 @@ end
 local function spawnDashStreaks(worldDirection)
     if not rootPart then return end
     local palette = {
-        Color3.fromRGB(248, 248, 248),
-        Color3.fromRGB(185, 190, 198),
-        Color3.fromRGB(105, 110, 120),
-        Color3.fromRGB(35, 38, 44),
+        Color3.fromRGB(255, 255, 255),
+        Color3.fromRGB(220, 228, 240),
+        Color3.fromRGB(155, 165, 180),
+        Color3.fromRGB(75, 82, 96),
     }
-    for i = 1, 9 do
-        local length = 0.45 + math.random() * 0.75
-        local side = (math.random() - 0.5) * 2.8
-        local height = (math.random() - 0.5) * 2.2
-        local behind = 0.65 + math.random() * 1.5
+
+    -- A denser, brighter burst makes the dash readable without changing
+    -- its movement, timing, or authored animation.
+    for i = 1, 18 do
+        local length = 0.75 + math.random() * 1.15
+        local side = (math.random() - 0.5) * 3.2
+        local height = (math.random() - 0.5) * 2.5
+        local behind = 0.45 + math.random() * 1.65
         local position = rootPart.Position - worldDirection * behind
             + rootPart.CFrame.RightVector * side + Vector3.new(0, height, 0)
         local streak = Instance.new("Part")
@@ -181,19 +184,20 @@ local function spawnDashStreaks(worldDirection)
         streak.CanTouch = false
         streak.CanQuery = false
         streak.CastShadow = false
-        streak.Material = Enum.Material.SmoothPlastic
+        streak.Material = Enum.Material.Neon
         streak.Color = palette[math.random(1, #palette)]
-        streak.Transparency = 0.12 + math.random() * 0.28
-        streak.Size = Vector3.new(0.018 + math.random() * 0.018, 0.018, length)
+        streak.Transparency = 0.02 + math.random() * 0.16
+        local thickness = 0.035 + math.random() * 0.035
+        streak.Size = Vector3.new(thickness, thickness, length)
         streak.CFrame = CFrame.lookAt(position, position - worldDirection)
-            * CFrame.Angles(0, 0, (math.random() - 0.5) * 0.12)
+            * CFrame.Angles(0, 0, (math.random() - 0.5) * 0.18)
         streak.Parent = workspace
-        local fadeTime = 0.12 + math.random() * 0.08
+        local fadeTime = 0.20 + math.random() * 0.10
         TweenService:Create(streak, TweenInfo.new(fadeTime, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
             Transparency = 1,
-            Size = Vector3.new(0.006, 0.006, length * 0.45),
+            Size = Vector3.new(0.008, 0.008, length * 0.55),
         }):Play()
-        Debris:AddItem(streak, fadeTime + 0.03)
+        Debris:AddItem(streak, fadeTime + 0.04)
     end
 end
 
