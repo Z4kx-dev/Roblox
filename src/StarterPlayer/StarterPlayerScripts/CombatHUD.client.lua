@@ -317,7 +317,11 @@ local function isOverGuiControl(position)
     for _, object in ipairs(playerGui:GetGuiObjectsAtPosition(position.X, position.Y)) do
         local current = object
         while current and current ~= playerGui do
-            if current:IsA("GuiButton") or current:IsA("TextBox") then
+            -- Roblox's mobile thumbstick, jump button and other touch controls
+            -- live under TouchGui. They are movement input, never attack taps.
+            if current.Name == "TouchGui"
+                or current:IsA("GuiButton")
+                or current:IsA("TextBox") then
                 return true
             end
             current = current.Parent
@@ -326,7 +330,13 @@ local function isOverGuiControl(position)
     return false
 end
 
-UserInputService.InputBegan:Connect(function(input)
+UserInputService.InputBegan:Connect(function(input, gameProcessedEvent)
+    -- CoreGui consumes the virtual thumbstick and jump control. Ignore those
+    -- inputs even if their touch position is outside our custom HUD.
+    if gameProcessedEvent then
+        return
+    end
+
     local isScreenClick = input.UserInputType == Enum.UserInputType.MouseButton1
         or input.UserInputType == Enum.UserInputType.Touch
     if not isScreenClick then
