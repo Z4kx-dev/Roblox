@@ -803,19 +803,19 @@ local npcDefinitions={
 	{name="Nilo",role="Cartógrafo",kind="map",faction="Guilda dos Cartógrafos",personality="curioso",coat=Color3.fromRGB(76,119,121),skin=Color3.fromRGB(190,143,105),hair=Color3.fromRGB(49,54,50),pos=point(-72,-52),home=point(-95,-32),work=point(-85,-70),social=point(0,75),workStart=8,workEnd=18,walkSpeed=3.4,quest="Pedaços do Mapa",dialog="Meu mapa se partiu durante a tempestade. Encontre os cinco fragmentos perdidos.",rumors={"Há marcas nas pedras da floresta que não aparecem em mapa algum.","Um pescador encontrou madeira entalhada perto da ilha menor."}},
 	{name="Dona Bruma",role="Guardiã do Farol",kind="light",faction="Vigias da Costa",personality="reservada",coat=Color3.fromRGB(125,112,83),skin=Color3.fromRGB(211,177,145),hair=Color3.fromRGB(184,185,177),pos=point(550,10),home=point(555,48),work=point(500,-30),social=point(525,45),workStart=17,workEnd=7,walkSpeed=2.8,quest="Luz para os Navegantes",dialog="Três cristais da gruta podem reacender o farol. Traga-os até mim.",rumors={"A luz do farol falha sempre que a maré muda. Não é coincidência."}},
 	{name="Tav",role="Ferreiro",kind="smith",faction="Ofício dos Ferreiros",personality="impaciente",coat=Color3.fromRGB(93,87,78),skin=Color3.fromRGB(176,126,91),hair=Color3.fromRGB(54,48,42),pos=point(-82,105),home=point(-103,125),work=point(-82,91),social=point(0,75),workStart=7,workEnd=18,walkSpeed=3.1,dialog="O metal daqui guarda histórias. Um dia vou forjar algo digno de outro mundo.",rumors={"A ferraria precisa de minério melhor. As pedras da encosta leste parecem promissoras."}},
-	{name="Luma",role="Pescadora",kind="fisher",faction="Comunidade dos Pescadores",personality="desconfiada",coat=Color3.fromRGB(91,125,136),skin=Color3.fromRGB(224,183,145),hair=Color3.fromRGB(135,83,52),pos=point(83,-75),home=point(105,-95),work=point(95,-55),social=point(-365,260),workStart=4,workEnd=13,walkSpeed=3.8,dialog="Dizem que há uma estrela caída no fundo da lagoa. Eu acredito.",rumors={"Os peixes sumiram da enseada por três manhãs seguidas.","As gaivotas estão evitando o lado norte do porto."}},
+	{name="Luma",role="Pescadora",kind="fisher",faction="Comunidade dos Pescadores",personality="desconfiada",coat=Color3.fromRGB(91,125,136),skin=Color3.fromRGB(224,183,145),hair=Color3.fromRGB(135,83,52),pos=point(83,-75),home=point(105,-95),work=point(95,-55),social=point(83,-75),workStart=4,workEnd=13,walkSpeed=3.8,dialog="Dizem que há uma estrela caída no fundo da lagoa. Eu acredito.",rumors={"Os peixes sumiram da enseada por três manhãs seguidas.","As gaivotas estão evitando o lado norte do porto."}},
 	{name="Vigia Orin",role="Sentinela das Ruínas",kind="guard",faction="Vigias da Costa",personality="vigilante",coat=Color3.fromRGB(84,99,87),skin=Color3.fromRGB(173,132,101),hair=Color3.fromRGB(63,57,47),pos=point(50,-315,4.1),home=point(85,-285),work=point(50,-315,4.1),social=point(0,75),workStart=18,workEnd=7,walkSpeed=4.5,dialog="As ruínas não são antigas. Elas são anteriores ao próprio mapa.",rumors={"Não toque nas runas quando estiverem brilhando. Já vi o que acontece."}},
 	{name="Iara",role="Comerciante",kind="merchant",faction="Liga dos Mercadores",personality="persuasiva",coat=Color3.fromRGB(146,91,65),skin=Color3.fromRGB(203,155,119),hair=Color3.fromRGB(67,44,36),pos=point(112,265),home=point(145,285),work=point(112,252),social=point(0,75),workStart=8,workEnd=20,walkSpeed=3.5,dialog="Mercadoria boa não espera. Se procura algo raro, pergunte antes que o navio parta.",rumors={"Um capitão está pagando caro por mapas da costa leste."}},
 	{name="Bento",role="Taverneiro",kind="innkeeper",faction="Moradores da Vila",personality="sociável",coat=Color3.fromRGB(123,83,58),skin=Color3.fromRGB(211,171,137),hair=Color3.fromRGB(89,62,43),pos=point(78,145),home=point(105,130),work=point(78,137),social=point(0,75),workStart=11,workEnd=2,walkSpeed=3.0,dialog="Sente-se um pouco. Sempre aparece alguém com uma história que vale uma caneca.",rumors={"Ouvi marinheiros discutindo sobre uma embarcação que não aparece no horizonte."}},
-	{name="Ciro",role="Mestre Carpinteiro",kind="carpenter",faction="Construtores do Porto",personality="metódico",coat=Color3.fromRGB(118,87,58),skin=Color3.fromRGB(186,137,97),hair=Color3.fromRGB(74,57,43),pos=point(120,475),home=point(150,450),work=point(120,495),social=point(0,75),workStart=6,workEnd=17,walkSpeed=3.6,dialog="Madeira verde empena. Madeira seca custa tempo. Construir direito é saber esperar.",rumors={"O velho cais range porque algumas estacas foram colocadas antes da última tempestade."}},
-	{name="Ada",role="Agricultora",kind="farmer",faction="Comunidade Rural",personality="paciente",coat=Color3.fromRGB(113,135,82),skin=Color3.fromRGB(218,174,136),hair=Color3.fromRGB(158,108,62),pos=point(-75,-455),home=point(-95,-430),work=point(-55,-480),social=point(0,75),workStart=5,workEnd=17,walkSpeed=3.0,dialog="A terra não dá nada de graça. Primeiro se prepara o solo, depois se planta.",rumors={"A água do lago está mais fria nesta estação. As hortas sentem a mudança."}},
-	{name="Rui",role="Moleiro",kind="miller",faction="Comunidade Rural",personality="bem-humorado",coat=Color3.fromRGB(148,113,76),skin=Color3.fromRGB(190,143,106),hair=Color3.fromRGB(102,78,53),pos=point(175,-445),home=point(205,-420),work=point(175,-465),social=point(0,75),workStart=6,workEnd=16,walkSpeed=3.2,dialog="O vento trabalha comigo. Quando ele para, eu também paro.",rumors={"O moinho está produzindo menos. Talvez as pás precisem de reparo."}},
+	{name="Ciro",role="Mestre Carpinteiro",kind="carpenter",faction="Construtores do Porto",personality="metódico",coat=Color3.fromRGB(118,87,58),skin=Color3.fromRGB(186,137,97),hair=Color3.fromRGB(74,57,43),pos=point(120,475),home=point(150,450),work=point(120,495),social=point(-105,400),workStart=6,workEnd=17,walkSpeed=3.6,dialog="Madeira verde empena. Madeira seca custa tempo. Construir direito é saber esperar.",rumors={"O velho cais range porque algumas estacas foram colocadas antes da última tempestade."}},
+	{name="Ada",role="Agricultora",kind="farmer",faction="Comunidade Rural",personality="paciente",coat=Color3.fromRGB(113,135,82),skin=Color3.fromRGB(218,174,136),hair=Color3.fromRGB(158,108,62),pos=point(-75,-455),home=point(-95,-430),work=point(-55,-480),social=point(-75,-455),workStart=5,workEnd=17,walkSpeed=3.0,dialog="A terra não dá nada de graça. Primeiro se prepara o solo, depois se planta.",rumors={"A água do lago está mais fria nesta estação. As hortas sentem a mudança."}},
+	{name="Rui",role="Moleiro",kind="miller",faction="Comunidade Rural",personality="bem-humorado",coat=Color3.fromRGB(148,113,76),skin=Color3.fromRGB(190,143,106),hair=Color3.fromRGB(102,78,53),pos=point(175,-445),home=point(205,-420),work=point(175,-465),social=point(175,-445),workStart=6,workEnd=16,walkSpeed=3.2,dialog="O vento trabalha comigo. Quando ele para, eu também paro.",rumors={"O moinho está produzindo menos. Talvez as pás precisem de reparo."}},
 	{name="Teca",role="Pescadora do Sul",kind="fisher",faction="Comunidade dos Pescadores",personality="direta",coat=Color3.fromRGB(92,122,133),skin=Color3.fromRGB(173,125,91),hair=Color3.fromRGB(48,42,37),pos=point(-390,245),home=point(-420,285),work=point(-365,220),social=point(-365,260),workStart=4,workEnd=14,walkSpeed=3.8,dialog="O mar muda de humor depressa. Aprendi a não discutir com ele.",rumors={"Há uma corrente forte perto das pedras do sudoeste."}},
-	{name="Tomás",role="Estivador",kind="dockworker",faction="Construtores do Porto",personality="falante",coat=Color3.fromRGB(157,112,70),skin=Color3.fromRGB(195,146,103),hair=Color3.fromRGB(62,48,38),pos=point(-110,400),home=point(-140,375),work=point(-105,430),social=point(0,75),workStart=6,workEnd=18,walkSpeed=4.1,dialog="Caixa pesada, corda molhada e capitão apressado. Todo dia é igual, mas nunca é fácil.",rumors={"Um caixote chegou sem selo. Ninguém no porto admite que seja seu."}},
-	{name="Ema",role="Herbalista",kind="herbalist",faction="Erveiros da Floresta",personality="atenta",coat=Color3.fromRGB(88,119,84),skin=Color3.fromRGB(219,181,147),hair=Color3.fromRGB(91,67,51),pos=point(-265,-205),home=point(-290,-180),work=point(-240,-225),social=point(0,75),workStart=7,workEnd=17,walkSpeed=2.7,dialog="Folhas diferentes servem para coisas diferentes. Não colha o que não conhece.",rumors={"Vi pegadas pequenas perto da gruta. Não eram de gente."}},
+	{name="Tomás",role="Estivador",kind="dockworker",faction="Construtores do Porto",personality="falante",coat=Color3.fromRGB(157,112,70),skin=Color3.fromRGB(195,146,103),hair=Color3.fromRGB(62,48,38),pos=point(-110,400),home=point(-140,375),work=point(-105,430),social=point(-110,400),workStart=6,workEnd=18,walkSpeed=4.1,dialog="Caixa pesada, corda molhada e capitão apressado. Todo dia é igual, mas nunca é fácil.",rumors={"Um caixote chegou sem selo. Ninguém no porto admite que seja seu."}},
+	{name="Ema",role="Herbalista",kind="herbalist",faction="Erveiros da Floresta",personality="atenta",coat=Color3.fromRGB(88,119,84),skin=Color3.fromRGB(219,181,147),hair=Color3.fromRGB(91,67,51),pos=point(-265,-205),home=point(-290,-180),work=point(-240,-225),social=point(-265,-205),workStart=7,workEnd=17,walkSpeed=2.7,dialog="Folhas diferentes servem para coisas diferentes. Não colha o que não conhece.",rumors={"Vi pegadas pequenas perto da gruta. Não eram de gente."}},
 	{name="Soren",role="Instrutor do Dojo",kind="dojo",faction="Escola da Maré Serena",personality="disciplinado",coat=Color3.fromRGB(76,92,79),skin=Color3.fromRGB(202,157,119),hair=Color3.fromRGB(48,43,39),pos=point(174,190),home=point(205,215),work=point(174,215),social=point(0,75),workStart=6,workEnd=19,walkSpeed=3.3,dialog="Força sem controle é apenas ruído. Treine primeiro a atenção.",rumors={"Os guardiões das ruínas usam uma postura que não pertence a nenhuma escola conhecida."}},
 	{name="Lia",role="Mensageira",kind="courier",faction="Moradores da Vila",personality="curiosa",coat=Color3.fromRGB(171,119,82),skin=Color3.fromRGB(229,188,151),hair=Color3.fromRGB(120,78,53),pos=point(12,190),home=point(35,215),work=point(-25,145),social=point(0,75),workStart=7,workEnd=20,walkSpeed=5.2,dialog="Levo recados entre os bairros. Às vezes a mensagem muda antes de chegar.",rumors={"A Capitania recebeu uma carta sem remetente ontem à noite."}},
-	{name="Davi",role="Tratador de Animais",kind="rancher",faction="Comunidade Rural",personality="cuidadoso",coat=Color3.fromRGB(127,111,77),skin=Color3.fromRGB(194,146,108),hair=Color3.fromRGB(85,65,46),pos=point(45,-470),home=point(20,-440),work=point(70,-500),social=point(0,75),workStart=5,workEnd=18,walkSpeed=3.1,dialog="Animal não é ferramenta. Se aprende a observar, ele mostra do que precisa.",rumors={"As ovelhas ficam inquietas quando os corsários se aproximam."}},
+	{name="Davi",role="Tratador de Animais",kind="rancher",faction="Comunidade Rural",personality="cuidadoso",coat=Color3.fromRGB(127,111,77),skin=Color3.fromRGB(194,146,108),hair=Color3.fromRGB(85,65,46),pos=point(45,-470),home=point(20,-440),work=point(70,-500),social=point(45,-470),workStart=5,workEnd=18,walkSpeed=3.1,dialog="Animal não é ferramenta. Se aprende a observar, ele mostra do que precisa.",rumors={"As ovelhas ficam inquietas quando os corsários se aproximam."}},
 	{name="Mina",role="Aprendiz da Ferraria",kind="apprentice",faction="Ofício dos Ferreiros",personality="ambiciosa",coat=Color3.fromRGB(139,104,76),skin=Color3.fromRGB(222,177,141),hair=Color3.fromRGB(93,56,43),pos=point(-105,78),home=point(-125,95),work=point(-65,95),social=point(0,75),workStart=8,workEnd=18,walkSpeed=3.4,dialog="Tav diz que tenho pressa demais. Um dia vou provar que consigo forjar minha própria lâmina.",rumors={"O ferreiro guarda um molde antigo que não deixa ninguém tocar."}},
 	{name="Baltasar",role="Vigia do Porto",kind="guard",faction="Vigias da Costa",personality="observador",coat=Color3.fromRGB(75,91,87),skin=Color3.fromRGB(184,139,104),hair=Color3.fromRGB(70,57,45),pos=point(235,85),home=point(255,110),work=point(205,105),social=point(0,75),workStart=14,workEnd=2,walkSpeed=4.0,dialog="Não existe porto seguro sem alguém prestando atenção.",rumors={"Dois barcos saíram sem registrar destino. Isso não é normal."}}
 }
@@ -865,7 +865,7 @@ local function createVillager(def,index)
 	end
 	local billboard=Instance.new("BillboardGui")
 	billboard.Name="Nome"
-	billboard.Size=UDim2.fromOffset(190,48)
+	billboard.Size=UDim2.fromOffset(190,58)
 	billboard.StudsOffset=Vector3.new(0,11.5,0)
 	billboard.AlwaysOnTop=true
 	billboard.MaxDistance=85
@@ -873,7 +873,7 @@ local function createVillager(def,index)
 	local label=Instance.new("TextLabel")
 	label.Size=UDim2.fromScale(1,1)
 	label.BackgroundTransparency=1
-	label.Text=def.name.."\n"..def.role
+	label.Text=def.name.."\n"..def.role.."\nAguardando"
 	label.TextColor3=Color3.fromRGB(255,241,208)
 	label.TextStrokeTransparency=0.3
 	label.TextScaled=true
@@ -901,7 +901,7 @@ local function createVillager(def,index)
 	bubbleCorner.CornerRadius=UDim.new(0,9)
 	bubbleCorner.Parent=bubble
 	local prompt=addPrompt(root,"Conversar",def.name,13,0.15)
-	local record={model=model,root=root,def=def,bubble=bubbleGui and bubble,goal=def.pos+Vector3.new(0,4,0),state="idle",nextDecision=os.clock()+rng:NextNumber(2,8),bubbleToken=0,lastTalk={},lastSocial=0}
+	local record={model=model,root=root,def=def,label=label,bubble=bubbleGui and bubble,goal=def.pos+Vector3.new(0,4,0),state="idle",nextDecision=os.clock()+rng:NextNumber(2,8),bubbleToken=0,lastTalk={},lastSocial=0}
 	npcRecords[#npcRecords+1]=record
 	model:SetAttribute("DailyState","idle")
 	model:SetAttribute("RelationshipSystem",true)
@@ -980,6 +980,7 @@ local function chooseNpcGoal(record,hour)
 	record.state=state
 	record.model:SetAttribute("DailyState",state)
 	record.model:SetAttribute("CurrentTask",state=="working" and def.role or (state=="resting" and "Descansando" or (state=="patrolling" and "Patrulhando" or "Convivendo")))
+	if record.label then record.label.Text=def.name.."\n"..def.role.."\n"..record.model:GetAttribute("CurrentTask") end
 	record.nextDecision=os.clock()+rng:NextNumber(28,58)
 end
 local routineClock=0
@@ -1074,11 +1075,13 @@ local function createAnimal(species,x,z,scale,habitat,behavior)
 		animalPiece(model,"Cabeça",rootPosition+Vector3.new(0,1.7,-1.4)*scale,Vector3.new(1.45,1.45,1.45)*scale,fur,Enum.Material.SmoothPlastic,"ball")
 		animalPiece(model,"Crista",rootPosition+Vector3.new(0,2.55,-1.45)*scale,Vector3.new(0.65,0.8,0.65)*scale,Color3.fromRGB(174,55,47),Enum.Material.SmoothPlastic,"ball")
 		animalPiece(model,"Bico",rootPosition+Vector3.new(0,1.55,-2.2)*scale,Vector3.new(0.55,0.45,0.8)*scale,Color3.fromRGB(225,175,67),Enum.Material.SmoothPlastic)
+		for side=-1,1,2 do animalPiece(model,"Perna",rootPosition+Vector3.new(side*0.65,-1.35,0.2)*scale,Vector3.new(0.35,2.5,0.35)*scale,Color3.fromRGB(202,145,67),Enum.Material.SmoothPlastic) end
 	elseif species=="Ovelha" then
 		fur=Color3.fromRGB(220,211,185)
 		animalPiece(model,"Corpo",rootPosition,Vector3.new(5,3.5,4.5)*scale,fur,Enum.Material.SmoothPlastic,"ball")
 		for i=1,5 do animalPiece(model,"Lã",rootPosition+Vector3.new((i-3)*0.7,1.2,0.4)*scale,Vector3.new(2,2,2)*scale,Color3.fromRGB(237,228,204),Enum.Material.SmoothPlastic,"ball") end
 		animalPiece(model,"Cabeça",rootPosition+Vector3.new(0,0.7,-2.5)*scale,Vector3.new(2,2,2)*scale,Color3.fromRGB(105,87,74),Enum.Material.SmoothPlastic,"ball")
+		for side=-1,1,2 do animalPiece(model,"Perna",rootPosition+Vector3.new(side*1.35,-1.8,1.2)*scale,Vector3.new(0.6,2.5,0.6)*scale,Color3.fromRGB(104,85,72),Enum.Material.SmoothPlastic) end
 	elseif species=="Cervo" then
 		fur=Color3.fromRGB(139,96,61)
 		animalPiece(model,"Corpo",rootPosition,Vector3.new(5,3,7)*scale,fur,Enum.Material.SmoothPlastic,"ball")
@@ -1092,12 +1095,16 @@ local function createAnimal(species,x,z,scale,habitat,behavior)
 		fur=Color3.fromRGB(157,145,129)
 		animalPiece(model,"Corpo",rootPosition,Vector3.new(2.8,2.1,3.5)*scale,fur,Enum.Material.SmoothPlastic,"ball")
 		animalPiece(model,"Cabeça",rootPosition+Vector3.new(0,1.1,-1.4)*scale,Vector3.new(1.9,1.8,1.8)*scale,fur,Enum.Material.SmoothPlastic,"ball")
-		for side=-1,1,2 do animalPiece(model,"Orelha",rootPosition+Vector3.new(side*0.55,2.6,-1.5)*scale,Vector3.new(0.55,2.5,0.5)*scale,fur,Enum.Material.SmoothPlastic,"ball") end
+		for side=-1,1,2 do
+			animalPiece(model,"Orelha",rootPosition+Vector3.new(side*0.55,2.6,-1.5)*scale,Vector3.new(0.55,2.5,0.5)*scale,fur,Enum.Material.SmoothPlastic,"ball")
+			animalPiece(model,"Perna",rootPosition+Vector3.new(side*0.75,-1.25,0.8)*scale,Vector3.new(0.45,2,0.45)*scale,fur,Enum.Material.SmoothPlastic)
+		end
 	elseif species=="Cachorro" or species=="Gato" then
 		fur=species=="Cachorro" and Color3.fromRGB(151,113,77) or Color3.fromRGB(105,103,99)
 		animalPiece(model,"Corpo",rootPosition,Vector3.new(3.2,2.3,5)*scale,fur,Enum.Material.SmoothPlastic,"ball")
 		animalPiece(model,"Cabeça",rootPosition+Vector3.new(0,1.2,-2.1)*scale,Vector3.new(2.1,2,2)*scale,fur,Enum.Material.SmoothPlastic,"ball")
 		animalPiece(model,"Cauda",rootPosition+Vector3.new(0,1,2.8)*scale,Vector3.new(0.8,2.4,0.8)*scale,fur,Enum.Material.SmoothPlastic,"ball")
+		for side=-1,1,2 do for _,zoff in ipairs({-1.3,1.5}) do animalPiece(model,"Perna",rootPosition+Vector3.new(side*1,-1.3,zoff)*scale,Vector3.new(0.55,2.2,0.55)*scale,fur,Enum.Material.SmoothPlastic) end end
 	elseif species=="Gaivota" then
 		fur=Color3.fromRGB(225,225,212)
 		animalPiece(model,"Corpo",rootPosition,Vector3.new(2.2,1.4,3.4)*scale,fur,Enum.Material.SmoothPlastic,"ball")
