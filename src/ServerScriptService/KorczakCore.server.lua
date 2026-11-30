@@ -49,6 +49,9 @@ local function buildStage()
  spawn.Transparency=1; spawn.CanCollide=false; spawn.CanTouch=false
  Lighting.ClockTime=17.2; Lighting.Brightness=2
  Lighting.Ambient=Color3.fromRGB(92,103,128); Lighting.OutdoorAmbient=Color3.fromRGB(126,137,159)
+ local sky=Lighting:FindFirstChildOfClass("Sky") or Instance.new("Sky")
+ sky.Name="KorczakLobbySky"; sky.Parent=Lighting
+ sky.CelestialBodiesShown=true; sky.StarCount=1800; sky.SunAngularSize=18; sky.MoonAngularSize=10
  Lighting.EnvironmentDiffuseScale=.45; Lighting.EnvironmentSpecularScale=.65
  local atmosphere=Lighting:FindFirstChild("KorczakLobbyAtmosphere") or Instance.new("Atmosphere")
  atmosphere.Name="KorczakLobbyAtmosphere"; atmosphere.Density=.22; atmosphere.Offset=.1
