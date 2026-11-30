@@ -27,6 +27,13 @@ local DASH_DURATION = 0.28
 local DASH_COOLDOWN = 0.68
 local DOUBLE_TAP_WINDOW = 0.28
 
+-- STAMINA
+local MAX_STAMINA = 100
+local DASH_STAMINA_COST = 20
+local SPRINT_STAMINA_DRAIN = 16
+local STAMINA_RECOVERY = 22
+local stamina = MAX_STAMINA
+
 -- ANIMATION TUNING
 local DASH_BLEND_IN = 0.025
 local DASH_BLEND_OUT = 0.075
@@ -48,6 +55,24 @@ local wasAirborne = false
 local landedAt = 0
 local runClock = 0
 local refreshSprintButton
+
+local function publishStamina()
+    player:SetAttribute("Stamina", math.clamp(stamina, 0, MAX_STAMINA))
+    player:SetAttribute("MaxStamina", MAX_STAMINA)
+end
+
+local function setSprinting(enabled)
+    if enabled and (stamina <= 0 or not humanoid or humanoid.Health <= 0) then
+        enabled = false
+    end
+    sprinting = enabled
+    if humanoid then
+        humanoid.WalkSpeed = sprinting and SPRINT_SPEED or WALK_SPEED
+    end
+    if refreshSprintButton then
+        refreshSprintButton()
+    end
+end
 
 local DASH_KEYS = {
     [Enum.KeyCode.W] = Vector3.new(0, 0, -1),
@@ -80,6 +105,8 @@ local function setupCharacter(newCharacter)
     end
 
     sprinting = false
+    stamina = MAX_STAMINA
+    publishStamina()
     lastTap = {}
     lastDash = 0
     dashUntil = 0
@@ -116,7 +143,7 @@ local function performDashDirection(localDirection)
     if not humanoid or not rootPart or humanoid.Health <= 0 then
         return
     end
-    if os.clock() - lastDash < DASH_COOLDOWN then
+    if os.clock() - lastDash < DASH_COOLDOWN or stamina < DASH_STAMINA_COST then
         return
     end
     if not localDirection or localDirection.Magnitude == 0 then
@@ -129,6 +156,8 @@ local function performDashDirection(localDirection)
         return
     end
 
+    stamina = math.max(0, stamina - DASH_STAMINA_COST)
+    publishStamina()
     lastDash = os.clock()
     dashStarted = lastDash
     dashUntil = dashStarted + DASH_DURATION
@@ -147,13 +176,7 @@ local function onInputBegan(input, processed)
     end
 
     if input.KeyCode == Enum.KeyCode.LeftControl or input.KeyCode == Enum.KeyCode.RightControl then
-        sprinting = not sprinting
-        if humanoid then
-            humanoid.WalkSpeed = sprinting and SPRINT_SPEED or WALK_SPEED
-        end
-        if refreshSprintButton then
-            refreshSprintButton()
-        end
+        setSprinting(not sprinting)
         return
     end
 
@@ -201,7 +224,7 @@ local function createMobileControls()
     root.Name = "ControlCluster"
     root.AnchorPoint = Vector2.new(1, 0)
     root.Position = UDim2.new(1, -16, 0, 72)
-    root.Size = UDim2.fromOffset(174, 60)
+    root.Size = UDim2.fromOffset(236, 60)
     root.BackgroundTransparency = 1
     root.Parent = gui
 
@@ -258,16 +281,26 @@ local function createMobileControls()
 
     local dashButton = makeButton(
         "DashButton", "⚡", UDim2.new(0, 28, 0.5, 0),
-        53, Color3.fromRGB(255, 174, 74)
+        49, Color3.fromRGB(255, 174, 74)
     )
     local sprintButton, sprintStroke = makeButton(
-        "SprintButton", "🏃", UDim2.new(0, 91, 0.5, 0),
-        46, Color3.fromRGB(74, 190, 255)
+        "SprintButton", "🏃", UDim2.new(0, 89, 0.5, 0),
+        44, Color3.fromRGB(74, 190, 255)
     )
     local shiftLockButton, shiftLockStroke = makeButton(
-        "ShiftLockButton", "🔒", UDim2.new(0, 151, 0.5, 0),
-        46, Color3.fromRGB(190, 170, 255)
+        "ShiftLockButton", "🔒", UDim2.new(0, 147, 0.5, 0),
+        42, Color3.fromRGB(190, 170, 255)
     )
+
+    local jumpButton = makeButton(
+        "JumpButton", "↑", UDim2.new(0, 211, 0.5, 0),
+        46, Color3.fromRGB(112, 220, 177)
+    )
+    jumpButton.Activated:Connect(function()
+        if humanoid and humanoid.Health > 0 then
+            humanoid.Jump = true
+        end
+    end)
 
     local crosshair = Instance.new("Frame")
     crosshair.Name = "ShiftLockCrosshair"
@@ -315,11 +348,7 @@ local function createMobileControls()
     refreshSprintButton = updateSprintVisual
 
     sprintButton.Activated:Connect(function()
-        sprinting = not sprinting
-        if humanoid then
-            humanoid.WalkSpeed = sprinting and SPRINT_SPEED or WALK_SPEED
-        end
-        updateSprintVisual()
+        setSprinting(not sprinting)
     end)
 
     shiftLockButton.Activated:Connect(function()
@@ -796,6 +825,16 @@ RunService.PreSimulation:Connect(function(deltaTime)
             end
         end
     end
+
+    if sprinting and moving then
+        stamina = math.max(0, stamina - SPRINT_STAMINA_DRAIN * deltaTime)
+        if stamina <= 0 then
+            setSprinting(false)
+        end
+    else
+        stamina = math.min(MAX_STAMINA, stamina + STAMINA_RECOVERY * deltaTime)
+    end
+    publishStamina()
 
     if airborne then
         wasAirborne = true
