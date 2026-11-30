@@ -126,6 +126,45 @@ end
 player:GetAttributeChangedSignal("Gold"):Connect(updateGold)
 updateGold()
 
+
+-- Diário de campo: progresso de exploração, coleta e contratos.
+local field=Instance.new("Frame")
+field.Name="FieldJournal"
+field.AnchorPoint=Vector2.new(1,1)
+field.Position=UDim2.new(1,-18,1,-18)
+field.Size=UDim2.fromOffset(224,116)
+field.BackgroundColor3=Color3.fromRGB(25,34,35)
+field.BackgroundTransparency=0.14
+field.BorderSizePixel=0
+field.Parent=gui
+local fieldCorner=Instance.new("UICorner")
+fieldCorner.CornerRadius=UDim.new(0,10)
+fieldCorner.Parent=field
+local fieldStroke=Instance.new("UIStroke")
+fieldStroke.Color=Color3.fromRGB(192,161,103)
+fieldStroke.Transparency=0.45
+fieldStroke.Parent=field
+makeLabel(field,"FieldTitle",UDim2.new(1,-20,0,23),UDim2.fromOffset(12,7),"DIÁRIO DE CAMPO",Color3.fromRGB(242,204,132),12,Enum.Font.GothamBold)
+local fieldStats=makeLabel(field,"FieldStats",UDim2.new(1,-20,1,-35),UDim2.fromOffset(12,32),"Descobertas: 0 / 8\nErvas: 0 | Materiais: 0\nContratos: nenhum ativo",Color3.fromRGB(238,235,219),12,Enum.Font.Gotham)
+fieldStats.TextYAlignment=Enum.TextYAlignment.Top
+local function updateField()
+ local discoveries=player:GetAttribute("IslandDiscoveries") or 0
+ local herbs=player:GetAttribute("IslandHerbs") or 0
+ local salvage=player:GetAttribute("IslandSalvage") or 0
+ local cs=player:GetAttribute("IslandContract_corsairs_State") or "NONE"
+ local gs=player:GetAttribute("IslandContract_guardians_State") or "NONE"
+ local cp=player:GetAttribute("IslandContract_corsairs_Progress") or 0
+ local gp=player:GetAttribute("IslandContract_guardians_Progress") or 0
+ local active={}
+ if cs=="ACTIVE" then table.insert(active,"Costa "..cp.."/3") elseif cs=="DONE" then table.insert(active,"Costa ✓") end
+ if gs=="ACTIVE" then table.insert(active,"Eclipse "..gp.."/2") elseif gs=="DONE" then table.insert(active,"Eclipse ✓") end
+ fieldStats.Text="Descobertas: "..discoveries.." / 8\nErvas: "..herbs.." | Materiais: "..salvage.."\nContratos: "..(#active>0 and table.concat(active,"  ") or "nenhum ativo")
+end
+for _,attribute in ipairs({"IslandDiscoveries","IslandHerbs","IslandSalvage","IslandContract_corsairs_State","IslandContract_corsairs_Progress","IslandContract_guardians_State","IslandContract_guardians_Progress"}) do
+ player:GetAttributeChangedSignal(attribute):Connect(updateField)
+end
+updateField()
+
 event.OnClientEvent:Connect(function(body,heading,detail)
 	if heading and string.find(heading,"MISSÃO",1,true) then
 		title.Text=heading
