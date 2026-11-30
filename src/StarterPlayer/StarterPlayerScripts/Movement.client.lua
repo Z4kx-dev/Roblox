@@ -13,6 +13,8 @@ local CollectionService = game:GetService("CollectionService")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
+local TweenService = game:GetService("TweenService")
+local Debris = game:GetService("Debris")
 
 local player = Players.LocalPlayer
 local PrismaAnimationData = require(script.Parent:WaitForChild("CombatAnimationData"))
@@ -156,6 +158,44 @@ local function getDashWorldDirection(localDirection)
     return direction.Magnitude > 0 and direction.Unit or Vector3.zero
 end
 
+local function spawnDashStreaks(worldDirection)
+    if not rootPart then return end
+    local palette = {
+        Color3.fromRGB(248, 248, 248),
+        Color3.fromRGB(185, 190, 198),
+        Color3.fromRGB(105, 110, 120),
+        Color3.fromRGB(35, 38, 44),
+    }
+    for i = 1, 9 do
+        local length = 0.45 + math.random() * 0.75
+        local side = (math.random() - 0.5) * 2.8
+        local height = (math.random() - 0.5) * 2.2
+        local behind = 0.65 + math.random() * 1.5
+        local position = rootPart.Position - worldDirection * behind
+            + rootPart.CFrame.RightVector * side + Vector3.new(0, height, 0)
+        local streak = Instance.new("Part")
+        streak.Name = "DashStreak"
+        streak.Anchored = true
+        streak.CanCollide = false
+        streak.CanTouch = false
+        streak.CanQuery = false
+        streak.CastShadow = false
+        streak.Material = Enum.Material.SmoothPlastic
+        streak.Color = palette[math.random(1, #palette)]
+        streak.Transparency = 0.12 + math.random() * 0.28
+        streak.Size = Vector3.new(0.018 + math.random() * 0.018, 0.018, length)
+        streak.CFrame = CFrame.lookAt(position, position - worldDirection)
+            * CFrame.Angles(0, 0, (math.random() - 0.5) * 0.12)
+        streak.Parent = workspace
+        local fadeTime = 0.12 + math.random() * 0.08
+        TweenService:Create(streak, TweenInfo.new(fadeTime, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+            Transparency = 1,
+            Size = Vector3.new(0.006, 0.006, length * 0.45),
+        }):Play()
+        Debris:AddItem(streak, fadeTime + 0.03)
+    end
+end
+
 local function performDashDirection(localDirection)
     if not humanoid or not rootPart or humanoid.Health <= 0 then
         return
@@ -179,6 +219,7 @@ local function performDashDirection(localDirection)
     dashStarted = lastDash
     dashUntil = dashStarted + DASH_DURATION
     dashWorldDirection = worldDirection
+    spawnDashStreaks(worldDirection)
     local dashServerStart = workspace:GetServerTimeNow()
     character:SetAttribute("DashAnimationDirection", localDirection)
     character:SetAttribute("DashAnimationStartTime", dashServerStart)
@@ -971,7 +1012,11 @@ local function renderCombatCharacter(targetCharacter, serverNow)
 
     if dashElapsed >= 0 and dashElapsed <= dashDuration
         and ((targetCharacter == character and dashStarted > 0) or dashStart > 0) then
-        local pose = dashPose(direction, dashElapsed / dashDuration, targetCharacter)
+        local dashProgress = math.clamp(dashElapsed / dashDuration, 0, 1)
+        -- Ease the authored motion across the same 0.28s window so its
+        -- large pose changes feel less abrupt without extending the dash.
+        local easedDashProgress = dashProgress * dashProgress * (3 - 2 * dashProgress)
+        local pose = dashPose(direction, easedDashProgress, targetCharacter)
 
         -- HARD OVERRIDE: while the dash clip is active, erase every animated
         -- Motor6D transform first. This removes the default Animate run cycle,
@@ -1020,7 +1065,10 @@ local function renderCombatCharacter(targetCharacter, serverNow)
             -- original Prisma3D keyframe timeline is played in full at a
             -- proportionally faster playback rate.
             local progress = math.clamp(elapsed / math.max(attackDuration, 0.001), 0, 1)
-            attackElapsed = progress * attackClip.duration
+            -- Softer acceleration/deceleration, with each strike retaining
+            -- its exact 0.30s playback window.
+            local easedProgress = progress * progress * (3 - 2 * progress)
+            attackElapsed = easedProgress * attackClip.duration
             if elapsed >= attackDuration then
                 attackClip = nil
             end
