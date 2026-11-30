@@ -1,6 +1,7 @@
 -- Authoritative R15 combat, blocking, hit detection, and training opponent.
 -- Animation timelines remain client-rendered from the original Prisma3D curves.
 local Players = game:GetService("Players")
+local DataStoreService = game:GetService("DataStoreService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
@@ -9,6 +10,7 @@ local Workspace = game:GetService("Workspace")
 local TOOL_NAME = "Combate"
 local ATTACK_EVENT_NAME = "CombatAttackRequest"
 local DEFENSE_EVENT_NAME = "CombatDefenseRequest"
+local FEEDBACK_EVENT_NAME = "CombatFeedbackEvent"
 local NPC_TAG = "TrainingOpponent"
 local VISION_RADIUS = 20
 local ATTACK_RANGE = 4.6
@@ -21,6 +23,15 @@ local HIT_WINDOW = {
 local COMBO_GAP = 0.12
 local BLOCK_DAMAGE_MULTIPLIER = 0.20
 local PLAYER_GUARD_DELAY = 1.5
+
+-- Progression: low-growth full quadratic XP cost per level.
+local XP_DATASTORE_NAME = "CombatProgression_v1"
+local XP_DAMAGE_RATE = 0.5
+local XP_NPC_KILL_REWARD = 25
+local MAX_LEVEL = 1000
+local DAMAGE_BONUS_PER_LEVEL = 0.02
+local MAX_DAMAGE_BONUS = 0.30
+local progressionStore = DataStoreService:GetDataStore(XP_DATASTORE_NAME)
 
 -- LIFE CYCLE
 local MAX_CHARACTER_HEALTH = 100
@@ -46,6 +57,91 @@ end
 
 local attackEvent = getRemote(ATTACK_EVENT_NAME)
 local defenseEvent = getRemote(DEFENSE_EVENT_NAME)
+local feedbackEvent = getRemote(FEEDBACK_EVENT_NAME)
+
+local function xpForNextLevel(level)
+	-- f(L) = 5L^2 + 10L + 20: a modest, fully quadratic progression.
+	return 5 * level * level + 10 * level + 20
+end
+
+local function calculateProgress(totalXP)
+	local level = 1
+	local remaining = math.max(0, math.floor(totalXP or 0))
+	while level < MAX_LEVEL do
+		local required = xpForNextLevel(level)
+		if remaining < required then
+			return level, remaining, required
+		end
+		remaining -= required
+		level += 1
+	end
+	return level, 0, 0
+end
+
+local function refreshProgressionAttributes(player, totalXP)
+	local level, currentXP, requiredXP = calculateProgress(totalXP)
+	player:SetAttribute("TotalExperience", math.max(0, math.floor(totalXP)))
+	player:SetAttribute("Level", level)
+	player:SetAttribute("Experience", currentXP)
+	player:SetAttribute("ExperienceToNextLevel", requiredXP)
+	player:SetAttribute("CombatDamageMultiplier", 1 + math.min((level - 1) * DAMAGE_BONUS_PER_LEVEL, MAX_DAMAGE_BONUS))
+	return level
+end
+
+local function loadProgression(player)
+	player:SetAttribute("ProgressionLoaded", false)
+	local totalXP = 0
+	local success, data
+	for attempt = 1, 3 do
+		success, data = pcall(function()
+			return progressionStore:GetAsync("u_" .. player.UserId)
+		end)
+		if success then break end
+		task.wait(attempt)
+	end
+	if success then
+		if typeof(data) == "table" then
+			totalXP = math.max(0, math.floor(tonumber(data.totalXP) or 0))
+		end
+		player:SetAttribute("ProgressionLoaded", true)
+	else
+		warn("[Progressao] Nao foi possivel carregar os dados de " .. player.UserId .. ": " .. tostring(data))
+	end
+	refreshProgressionAttributes(player, totalXP)
+end
+
+local function saveProgression(player)
+	if player:GetAttribute("ProgressionLoaded") ~= true then
+		return
+	end
+	local totalXP = math.max(0, math.floor(player:GetAttribute("TotalExperience") or 0))
+	local ok, err = pcall(function()
+		progressionStore:UpdateAsync("u_" .. player.UserId, function(previous)
+			previous = typeof(previous) == "table" and previous or {}
+			previous.totalXP = totalXP
+			previous.updatedAt = os.time()
+			return previous
+		end)
+	end)
+	if not ok then
+		warn("[Progressao] Falha ao salvar dados de " .. player.UserId .. ": " .. tostring(err))
+	end
+end
+
+local function awardExperience(player, amount, reason)
+	if not player or amount <= 0 then return end
+	local oldLevel = player:GetAttribute("Level") or 1
+	local totalXP = math.max(0, math.floor(player:GetAttribute("TotalExperience") or 0)) + math.floor(amount)
+	local newLevel = refreshProgressionAttributes(player, totalXP)
+	player:SetAttribute("ExperienceGained", math.floor(amount))
+	player:SetAttribute("ExperienceReason", reason or "COMBAT")
+	player:SetAttribute("ExperienceAt", Workspace:GetServerTimeNow())
+	if newLevel > oldLevel then
+		player:SetAttribute("LevelUpFrom", oldLevel)
+		player:SetAttribute("LevelUpTo", newLevel)
+		player:SetAttribute("LevelUpAt", Workspace:GetServerTimeNow())
+	end
+end
 
 local nextAttackAt = setmetatable({}, { __mode = "k" })
 local nextComboIndex = setmetatable({}, { __mode = "k" })
@@ -238,20 +334,34 @@ local function applyAttackHit(attacker, attackIndex)
 			hitModels[target] = true
 			local targetHumanoid = target:FindFirstChildOfClass("Humanoid")
 			if targetHumanoid and targetHumanoid.Health > 0 then
-				local damage = ATTACK_DAMAGE[attackIndex] or ATTACK_DAMAGE[1]
+				local baseDamage = ATTACK_DAMAGE[attackIndex] or ATTACK_DAMAGE[1]
+				local attackerPlayer = Players:GetPlayerFromCharacter(attacker)
+				local multiplier = attackerPlayer and (attackerPlayer:GetAttribute("CombatDamageMultiplier") or 1) or 1
+				local damage = math.floor(baseDamage * multiplier * 2 + 0.5) / 2
 				local blocked = isBlockingFromFront(target, attackerRoot)
 				if blocked then
 					damage *= BLOCK_DAMAGE_MULTIPLIER
 					target:SetAttribute("CombatBlockImpactAt", Workspace:GetServerTimeNow())
 				end
+				local healthBefore = targetHumanoid.Health
 				targetHumanoid:TakeDamage(damage)
-				target:SetAttribute("CombatLastDamage", damage)
-				target:SetAttribute("CombatLastDamageAt", Workspace:GetServerTimeNow())
-				local attackerPlayer = Players:GetPlayerFromCharacter(attacker)
-				if attackerPlayer then
-					target:SetAttribute("CombatLastAttackerUserId", attackerPlayer.UserId)
-				elseif attacker:GetAttribute("OwnerUserId") then
-					target:SetAttribute("CombatLastAttackerUserId", attacker:GetAttribute("OwnerUserId"))
+				local actualDamage = math.max(0, healthBefore - targetHumanoid.Health)
+				if actualDamage > 0 then
+					local now = Workspace:GetServerTimeNow()
+					target:SetAttribute("CombatLastDamage", actualDamage)
+					target:SetAttribute("CombatLastDamageAt", now)
+					target:SetAttribute("CombatLastDamageBlocked", blocked)
+					target:SetAttribute("CombatLastAttackerUserId", attackerPlayer and attackerPlayer.UserId or attacker:GetAttribute("OwnerUserId") or 0)
+					local killed = targetHumanoid.Health <= 0
+					feedbackEvent:FireAllClients(target, actualDamage, blocked, killed)
+					if attackerPlayer and CollectionService:HasTag(target, NPC_TAG) then
+						local damageXP = math.max(1, math.floor(actualDamage * XP_DAMAGE_RATE))
+						awardExperience(attackerPlayer, damageXP, "DAMAGE")
+						if killed and target:GetAttribute("CombatKillRewarded") ~= true then
+							target:SetAttribute("CombatKillRewarded", true)
+							awardExperience(attackerPlayer, XP_NPC_KILL_REWARD, "NPC_DEFEATED")
+						end
+					end
 				end
 			end
 		end
@@ -411,6 +521,7 @@ local function spawnTrainingOpponent(player, character)
 	npc:SetAttribute("CombatNPC", true)
 	npc:SetAttribute("OwnerUserId", player.UserId)
 	npc:SetAttribute("VisionRadius", VISION_RADIUS)
+	npc:SetAttribute("CombatKillRewarded", false)
 
 	local folder = Workspace:FindFirstChild("TrainingOpponents")
 	if not folder then
@@ -461,6 +572,12 @@ local function setupPlayer(player)
 	player:SetAttribute("Health", MAX_CHARACTER_HEALTH)
 	player:SetAttribute("DiedAt", 0)
 	player:SetAttribute("RespawnReadyAt", 0)
+	player:SetAttribute("TotalExperience", 0)
+	player:SetAttribute("Level", 1)
+	player:SetAttribute("Experience", 0)
+	player:SetAttribute("ExperienceToNextLevel", xpForNextLevel(1))
+	player:SetAttribute("CombatDamageMultiplier", 1)
+	task.spawn(loadProgression, player)
 	local starterGear = player:WaitForChild("StarterGear")
 	local backpack = player:WaitForChild("Backpack")
 	if not starterGear:FindFirstChild(TOOL_NAME) then
@@ -590,6 +707,7 @@ RunService.Heartbeat:Connect(function()
 end)
 
 Players.PlayerRemoving:Connect(function(player)
+	saveProgression(player)
 	local state = trainingNPCs[player]
 	if state and state.model then
 		state.model:Destroy()
@@ -601,3 +719,27 @@ Players.PlayerAdded:Connect(setupPlayer)
 for _, player in ipairs(Players:GetPlayers()) do
 	task.spawn(setupPlayer, player)
 end
+
+task.spawn(function()
+	while true do
+		task.wait(60)
+		for _, player in ipairs(Players:GetPlayers()) do
+			task.spawn(saveProgression, player)
+		end
+	end
+end)
+
+game:BindToClose(function()
+	local pending = 0
+	for _, player in ipairs(Players:GetPlayers()) do
+		pending += 1
+		task.spawn(function()
+			saveProgression(player)
+			pending -= 1
+		end)
+	end
+	local deadline = os.clock() + 25
+	while pending > 0 and os.clock() < deadline do
+		task.wait(0.1)
+	end
+end)
