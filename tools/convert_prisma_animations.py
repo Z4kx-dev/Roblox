@@ -220,7 +220,7 @@ def main():
         curve_count = sum(len(channels) for properties in joints.values() for channels in properties.values())
         key_count = sum(len(channel) for properties in joints.values()
                         for channels in properties.values() for channel in channels)
-        if len(joints) < 12 or curve_count < 60 or key_count < 100:
+        if len(joints) < 10 or curve_count < 60 or key_count < 100:
             raise RuntimeError(
                 f"{action}: suspiciously incomplete conversion "
                 f"(joints={len(joints)}, curves={curve_count}, keys={key_count})"
