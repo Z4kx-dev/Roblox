@@ -1406,6 +1406,18 @@ local function spawnEnemy(def,index)
 				if event then event:FireClient(player,"Um corsário foi derrotado.","MARÉ DE PROBLEMAS",count.." / 3") end
 			end
 		end
+		for _,contract in ipairs(contracts) do
+			if contract.enemy==def.name and (player:GetAttribute("IslandContract_"..contract.id.."_State") or "NONE")=="ACTIVE" then
+				local attr="IslandContract_"..contract.id.."_Progress"
+				local progress=player:GetAttribute(attr) or 0
+				if progress<contract.goal then
+					progress+=1
+					player:SetAttribute(attr,progress)
+					local event=ReplicatedStorage:FindFirstChild("IslandMessageEvent")
+					if event then event:FireClient(player,"Alvo do contrato derrotado.","CONTRATO EM ANDAMENTO",progress.." / "..contract.goal) end
+				end
+			end
+		end
 	end
 	humanoid.Died:Connect(function()
 		if not alive then return end
@@ -1506,4 +1518,117 @@ for i=1,4 do
 	end
 end
 
-print("[Ilha do Horizonte] Etapas 1, 2 e 3: geografia, arquitetura, sociedade autônoma, rotinas, facções e fauna geradas.")
+
+-- ETAPA 4: diário de exploração, recursos, tesouros e contratos.
+local exploration=folder("Exploracao")
+local function explorationMessage(player,body,title,detail)
+ local event=ReplicatedStorage:FindFirstChild("IslandMessageEvent")
+ if event then event:FireClient(player,body,title,detail or "") end
+end
+local function firstClaim(player,key)
+ local attribute="IslandClaim_"..key
+ if player:GetAttribute(attribute) then return false end
+ player:SetAttribute(attribute,true)
+ return true
+end
+local discoveries={
+ {"Farol da Ponta Leste","Costa Leste",500,-30,18,12,"A luz alcança os recifes que cercam a ponta leste."},
+ {"Gruta da Maré","Costa Oeste",-315,-265,22,16,"A água esculpiu uma passagem por baixo da encosta."},
+ {"Mirante da Floresta","Floresta",-205,-300,20,15,"Do alto, é possível acompanhar o rio até a costa."},
+ {"Moinho do Campo Alto","Terras do Norte",175,-445,16,12,"O vento move as pás e alimenta a produção rural."},
+ {"Ruínas do Eclipse","Ruínas",0,-315,28,22,"As colunas guardam marcas de uma civilização desconhecida."},
+ {"Lago das Águas Frias","Nordeste",315,-300,20,16,"A água nasce nas alturas e alimenta o rio."},
+ {"Povoado das Redes","Sudoeste",-390,245,15,11,"Barcos pequenos e redes secando contam a rotina dos pescadores."},
+ {"Ilhota das Ruínas","Ilha Menor",220,815,35,28,"Uma construção isolada resiste ao vento e à maresia."}
+}
+for i,d in ipairs(discoveries) do
+ local x,z=d[3],d[4]
+ local marker=part(exploration,"Marco de descoberta "..i,Vector3.new(3,5,3),CFrame.new(x,groundHeight(x,z)+5,z),Color3.fromRGB(240,207,133),Enum.Material.Neon,{transparency=1,canCollide=false,canTouch=false,canQuery=false})
+ local prompt=addPrompt(marker,"Registrar descoberta",d[1],13,0.45)
+ prompt.Triggered:Connect(function(player)
+  if not firstClaim(player,"Discovery_"..i) then explorationMessage(player,"Este lugar já consta no seu diário de campo.",d[1],"Descoberta registrada") return end
+  local count=(player:GetAttribute("IslandDiscoveries") or 0)+1
+  player:SetAttribute("IslandDiscoveries",count)
+  player:SetAttribute("IslandRegion_"..string.gsub(d[2]," ","_"),true)
+  player:SetAttribute("Gold",(player:GetAttribute("Gold") or 0)+d[5])
+  grantIslandXP(player,d[6])
+  explorationMessage(player,d[7],"LOCAL DESCOBERTO: "..d[1],d[2].." | +"..d[5].." moedas | +"..d[6].." XP | "..count.." / 8")
+ end)
+end
+
+-- Quatro esconderijos com recompensa individual.
+local cacheFolder=folder("CachesEscondidos",exploration)
+local caches={
+ {"Caixa do Naufrágio",420,345,65,24},
+ {"Esconderijo do Contrabandista",-470,330,80,30},
+ {"Baú da Trilha Alta",365,-420,72,26},
+ {"Relicário da Ilhota",220,815,110,42}
+}
+for i,c in ipairs(caches) do
+ local pos=Vector3.new(c[2],groundHeight(c[2],c[3])+3,c[3])
+ local chest=block(cacheFolder,c[1],pos,Vector3.new(5,3.5,4),Color3.fromRGB(111,72,43),Enum.Material.WoodPlanks)
+ block(cacheFolder,"Ferragens",pos+Vector3.new(0,1.3,0),Vector3.new(5.2,0.45,4.2),Color3.fromRGB(174,131,70),Enum.Material.Metal)
+ addPrompt(chest,"Investigar",c[1],9,0.8).Triggered:Connect(function(player)
+  if not firstClaim(player,"Cache_"..i) then explorationMessage(player,"O esconderijo já foi vasculhado.",c[1],"Nada mais foi encontrado") return end
+  player:SetAttribute("Gold",(player:GetAttribute("Gold") or 0)+c[4])
+  grantIslandXP(player,c[5])
+  explorationMessage(player,"Você encontrou moedas e provisões escondidas.","TESOURO: "..c[1],"+"..c[4].." moedas | +"..c[5].." XP")
+ end)
+end
+
+-- Recursos de campo, contados separadamente no inventário da sessão.
+local gatherFolder=folder("ColetaAmbiental",exploration)
+local nodes={
+ {"Herbs","Ervas medicinais",-250,-180},{"Herbs","Ervas medicinais",-285,-225},
+ {"Herbs","Ervas medicinais",-195,-255},{"Herbs","Ervas medicinais",285,-250},
+ {"Herbs","Ervas medicinais",335,-330},{"Salvage","Madeira à deriva",-425,260},
+ {"Salvage","Madeira à deriva",-365,310},{"Salvage","Madeira à deriva",455,290},
+ {"Salvage","Sucata de naufrágio",405,380},{"Salvage","Sucata de naufrágio",-510,-80}
+}
+for i,n in ipairs(nodes) do
+ local herbs=n[1]=="Herbs"
+ local pos=Vector3.new(n[3],groundHeight(n[3],n[4])+1.5,n[4])
+ local visual=ball(gatherFolder,n[2].." "..i,pos,herbs and Vector3.new(2,2.4,2) or Vector3.new(3.5,1,1.5),herbs and Color3.fromRGB(91,151,83) or Color3.fromRGB(147,119,83),herbs and Enum.Material.Grass or Enum.Material.Wood)
+ if herbs then for j=1,3 do ball(gatherFolder,"Folha",pos+Vector3.new(math.cos(j*2.1),0.6,math.sin(j*2.1)),Vector3.new(1.2,0.35,0.7),Color3.fromRGB(112,177,91),Enum.Material.Grass) end end
+ addPrompt(visual,"Coletar",n[2],8,0.35).Triggered:Connect(function(player)
+  if not firstClaim(player,"Gather_"..i) then explorationMessage(player,"Você já recolheu este recurso.",n[2],"") return end
+  local attr=herbs and "IslandHerbs" or "IslandSalvage"
+  local total=(player:GetAttribute(attr) or 0)+1
+  player:SetAttribute(attr,total)
+  grantIslandXP(player,2)
+  explorationMessage(player,herbs and "Ervas úteis guardadas na sua bolsa." or "Peças aproveitáveis recolhidas entre os destroços.","RECURSO COLETADO",n[2].." | Total: "..total)
+ end)
+end
+
+-- Contratos independentes para os dois grupos de inimigos já existentes.
+local contractFolder=folder("QuadroDeContratos",exploration)
+local contracts={
+ {id="corsairs",name="Limpeza da Costa",enemy="Corsário da Névoa",goal=3,gold=105,xp=60,x=18,z=370},
+ {id="guardians",name="Vigília do Eclipse",enemy="Guardião das Ruínas",goal=2,gold=135,xp=80,x=18,z=-285}
+}
+for _,c in ipairs(contracts) do
+ local pos=Vector3.new(c.x,groundHeight(c.x,c.z)+5,c.z)
+ local board=block(contractFolder,"Quadro - "..c.name,pos,Vector3.new(8,7,1),Color3.fromRGB(105,72,46),Enum.Material.WoodPlanks)
+ local gui=Instance.new("SurfaceGui") gui.Face=Enum.NormalId.Front gui.CanvasSize=Vector2.new(500,300) gui.Parent=board
+ local label=Instance.new("TextLabel") label.Size=UDim2.fromScale(1,1) label.BackgroundTransparency=1 label.Text=c.name.."\n"..c.goal.." alvos" label.TextColor3=Color3.fromRGB(255,229,183) label.TextScaled=true label.Font=Enum.Font.GothamBold label.Parent=gui
+ addPrompt(board,"Aceitar contrato",c.name,12,0.5).Triggered:Connect(function(player)
+  local state=player:GetAttribute("IslandContract_"..c.id.."_State") or "NONE"
+  local progress=player:GetAttribute("IslandContract_"..c.id.."_Progress") or 0
+  if state=="NONE" then
+   player:SetAttribute("IslandContract_"..c.id.."_State","ACTIVE")
+   player:SetAttribute("IslandContract_"..c.id.."_Progress",0)
+   explorationMessage(player,"Contrato aceito. Derrote os alvos e retorne ao quadro para receber o pagamento.","CONTRATO: "..c.name,"0 / "..c.goal)
+  elseif state=="ACTIVE" and progress>=c.goal then
+   player:SetAttribute("IslandContract_"..c.id.."_State","DONE")
+   player:SetAttribute("Gold",(player:GetAttribute("Gold") or 0)+c.gold)
+   grantIslandXP(player,c.xp)
+   explorationMessage(player,"Contrato concluído. O pagamento foi entregue.","CONTRATO CONCLUÍDO","+"..c.gold.." moedas | +"..c.xp.." XP")
+  elseif state=="ACTIVE" then
+   explorationMessage(player,"O contrato continua ativo. Complete os alvos antes de voltar.","CONTRATO: "..c.name,progress.." / "..c.goal)
+  else
+   explorationMessage(player,"Este contrato já foi pago.","QUADRO DE CONTRATOS","Concluído")
+  end
+ end)
+end
+
+print("[Ilha do Horizonte] Etapas 1 a 4: mundo, sociedade, exploração, descobertas, coleta, tesouros e contratos gerados.")
