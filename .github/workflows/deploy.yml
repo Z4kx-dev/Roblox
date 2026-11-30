@@ -14,6 +14,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: roblox-build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     name: Build with Rojo
@@ -46,6 +50,8 @@ jobs:
           git add src/StarterPlayer/StarterPlayerScripts/CombatAnimationData.lua
           if ! git diff --cached --quiet; then
             git commit -m "Generate R15 animations from Prisma3D projects"
+            git fetch origin main
+            git rebase origin/main
             git push origin HEAD:main
           fi
 
