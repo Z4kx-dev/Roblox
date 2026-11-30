@@ -1,6 +1,6 @@
 -- Combat input client.
 -- The server validates the equipped tool and replicates the attack timeline.
--- All clients render the same FBX-derived pose snapshots in Movement.client.lua.
+-- All clients render the original Prisma3D keyframe curves in Movement.client.lua.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
