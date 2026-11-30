@@ -1026,11 +1026,18 @@ RunService.PreSimulation:Connect(function()
                     end
                 end
 
+                local guardStartTime = targetCharacter:GetAttribute("CombatPoseStartTime") or serverNow
+                local guardAlpha = smoothstep((serverNow - guardStartTime) / 1.5)
+
                 for jointName, guardTransform in pairs(COMBAT_GUARD_POSE) do
                     local joint = joints[jointName]
                     if joint and joint.Parent then
-                        local delta = clip and getAttackDelta(clip, jointName, elapsed) or CFrame.identity
-                        joint.Transform = guardTransform * delta
+                        if clip then
+                            joint.Transform = guardTransform * getAttackDelta(clip, jointName, elapsed)
+                        else
+                            -- The original combate.prisma clip animates neutral -> guard over 1.5s.
+                            joint.Transform = CFrame.identity:Lerp(guardTransform, guardAlpha)
+                        end
                     end
                 end
             end
