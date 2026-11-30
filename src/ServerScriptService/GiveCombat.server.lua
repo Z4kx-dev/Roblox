@@ -28,6 +28,7 @@ local PLAYER_RESPAWN_TIME = 5
 local NPC_RESPAWN_COOLDOWN = 10
 
 Players.RespawnTime = PLAYER_RESPAWN_TIME
+Players.CharacterAutoLoads = true
 
 local function getRemote(name)
 	local remote = ReplicatedStorage:FindFirstChild(name)
@@ -83,6 +84,7 @@ local function setupCombatCharacter(character, isNPC)
 	character:SetAttribute("CombatBlockImpactAt", 0)
 
 	-- Server-owned health and explicit life-state attributes.
+	local owningPlayer = Players:GetPlayerFromCharacter(character)
 	humanoid.MaxHealth = MAX_CHARACTER_HEALTH
 	humanoid.Health = MAX_CHARACTER_HEALTH
 	humanoid.BreakJointsOnDeath = true
@@ -91,14 +93,30 @@ local function setupCombatCharacter(character, isNPC)
 	character:SetAttribute("LifeState", "ALIVE")
 	character:SetAttribute("DiedAt", 0)
 	character:SetAttribute("RespawnReadyAt", 0)
+	if owningPlayer then
+		owningPlayer:SetAttribute("MaxHealth", MAX_CHARACTER_HEALTH)
+		owningPlayer:SetAttribute("Health", MAX_CHARACTER_HEALTH)
+		owningPlayer:SetAttribute("LifeState", "ALIVE")
+	end
 
 	humanoid.HealthChanged:Connect(function(health)
-		character:SetAttribute("Health", math.clamp(health, 0, humanoid.MaxHealth))
+		local currentHealth = math.clamp(health, 0, humanoid.MaxHealth)
+		character:SetAttribute("Health", currentHealth)
 		character:SetAttribute("MaxHealth", humanoid.MaxHealth)
+		if owningPlayer then
+			owningPlayer:SetAttribute("Health", currentHealth)
+			owningPlayer:SetAttribute("MaxHealth", humanoid.MaxHealth)
+		end
 		if health <= 0 then
 			character:SetAttribute("LifeState", "DEAD")
+			if owningPlayer then
+				owningPlayer:SetAttribute("LifeState", "DEAD")
+			end
 		elseif character:GetAttribute("LifeState") ~= "DEAD" then
 			character:SetAttribute("LifeState", "ALIVE")
+			if owningPlayer then
+				owningPlayer:SetAttribute("LifeState", "ALIVE")
+			end
 		end
 	end)
 
@@ -141,6 +159,10 @@ local function setupCombatCharacter(character, isNPC)
 		character:SetAttribute("LifeState", "DEAD")
 		character:SetAttribute("Health", 0)
 		character:SetAttribute("DiedAt", Workspace:GetServerTimeNow())
+		if owningPlayer then
+			owningPlayer:SetAttribute("LifeState", "DEAD")
+			owningPlayer:SetAttribute("Health", 0)
+		end
 		character:SetAttribute("CombatPoseActive", false)
 		character:SetAttribute("CombatBlocking", false)
 		character:SetAttribute("CombatAttackActive", false)
