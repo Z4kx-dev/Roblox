@@ -38,5 +38,5 @@ assert req(1)==35 and req(2)==60 and req(10)==620
 def derived(s,d,v,a,e):
  return (100+v*12+d*2,100+e*15,1+s*.015,min(.65,d*.003),min(24,max(16,16+a*.08)),2+e*.08)
 assert derived(1,1,1,1,1)==(114,115,1.015,.003,16.08,2.08)
-assert derived(10000,10000,10000,10000,10000)==(140000,150100,151,.65,24,802)
+assert derived(10000,10000,10000,10000,10000)==(140100,150100,151,.65,24,802)
 print(f"[stage2] OK: {len(checks)} structural checks and progression/stat formulas.")

@@ -123,15 +123,15 @@ local function showTab(tab)
  if tab=="Personagem" then
   addTitle("PERSONAGEM","Este é o avatar original da sua conta Roblox.")
   text(page,"PlayerName",player.DisplayName.."  @"..player.Name,UDim2.new(1,-16,0,28),UDim2.fromOffset(8,82),Enum.Font.GothamBold).TextSize=14
-  local wallet=text(page,"Wallet","OURO  "..tostring(profile.gold or 0).."   •   GEMAS  "..tostring(profile.gems or 0),UDim2.new(1,-16,0,20),UDim2.fromOffset(8,108),Enum.Font.GothamBold,Color3.fromRGB(241,207,143)); wallet.TextSize=10
+  local wallet=text(page,"Wallet","OURO  "..tostring(profile.gold or 0).."   •   GEMAS  "..tostring(profile.gems or 0),UDim2.new(1,-16,0,20),UDim2.fromOffset(8,180),Enum.Font.GothamBold,Color3.fromRGB(241,207,143)); wallet.TextSize=10
   local level=text(page,"Level","NÍVEL  "..tostring(profile.level or 1),UDim2.new(1,-16,0,26),UDim2.fromOffset(8,112),Enum.Font.GothamBold,Color3.fromRGB(241,207,143)); level.TextSize=14
   local req=tonumber(profile.experienceToNextLevel) or 0; local cur=tonumber(profile.experience) or 0
   local back=Instance.new("Frame"); back.Position=UDim2.fromOffset(8,146); back.Size=UDim2.new(1,-22,0,10); back.BackgroundColor3=Color3.fromRGB(42,50,67); back.BorderSizePixel=0; back.Parent=page; round(back,5)
   local fill=Instance.new("Frame"); fill.Size=UDim2.fromScale(req>0 and math.clamp(cur/req,0,1) or 1,1); fill.BackgroundColor3=Color3.fromRGB(197,158,91); fill.BorderSizePixel=0; fill.Parent=back; round(fill,5)
   local xp=text(page,"XP",cur.." / "..(req>0 and req or "MAX").." XP",UDim2.new(1,-16,0,20),UDim2.fromOffset(8,160),Enum.Font.Gotham); xp.TextSize=10
-  local points=text(page,"Points","PONTOS DISPONÍVEIS: "..tostring(profile.statPoints or 0),UDim2.new(1,-16,0,24),UDim2.fromOffset(8,190),Enum.Font.GothamBold,Color3.fromRGB(141,215,190)); points.TextSize=12
-  addSection("ATRIBUTOS",220)
-  local y=250
+  local points=text(page,"Points","PONTOS DISPONÍVEIS: "..tostring(profile.statPoints or 0),UDim2.new(1,-16,0,24),UDim2.fromOffset(8,210),Enum.Font.GothamBold,Color3.fromRGB(141,215,190)); points.TextSize=12
+  addSection("ATRIBUTOS",240)
+  local y=270
   for _,def in ipairs(Config.StatDefinitions) do
    local val=profile.stats and profile.stats[def.key] or 1
    local row=text(page,"Stat_"..def.key,def.label.."     "..tostring(val),UDim2.new(1,-76,0,32),UDim2.fromOffset(8,y),Enum.Font.GothamMedium); row.TextSize=12
