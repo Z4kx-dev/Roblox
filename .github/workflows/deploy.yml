@@ -78,8 +78,7 @@ jobs:
     needs: build
     if: >-
       (github.event_name == 'workflow_dispatch' && inputs.publish == true) ||
-      (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish]')) ||
-      vars.ROBLOX_AUTO_PUBLISH == 'true'
+      (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish]'))
     runs-on: ubuntu-latest
     steps:
       - name: Download place artifact
