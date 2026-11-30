@@ -22,7 +22,8 @@ local HIT_WINDOW = {
 	[2] = { start = 0.30, finish = 0.62 },
 	[3] = { start = 0.38, finish = 0.72 },
 }
-local COMBO_GAP = 0
+local COMBO_GAP = 0.05
+local COMBO_END_COOLDOWN = 0.10
 local BLOCK_DAMAGE_MULTIPLIER = 0.20
 local PLAYER_GUARD_DELAY = 1.5
 
@@ -414,7 +415,9 @@ local function beginAttack(character)
 	local index = nextComboIndex[character] or 1
 	local duration = ATTACK_DURATION[index]
 	nextComboIndex[character] = index == 3 and 1 or index + 1
-	nextAttackAt[character] = now + duration + COMBO_GAP
+	-- 0.05s between combo hits; after the third hit, wait 0.10s
+	-- before allowing a fresh sequence.
+	nextAttackAt[character] = now + duration + (index == 3 and COMBO_END_COOLDOWN or COMBO_GAP)
 
 	character:SetAttribute("CombatAttackIndex", index)
 	character:SetAttribute("CombatAttackStartTime", now)
@@ -484,9 +487,13 @@ defenseEvent.OnServerEvent:Connect(function(player, isBlocking)
 		return
 	end
 	if isBlocking then
-		if character:GetAttribute("CombatAttackActive") ~= true then
-			setCombatBlocking(character, true)
-		end
+		-- Defense has absolute priority: interrupt the current attack immediately.
+		character:SetAttribute("CombatAttackActive", false)
+		character:SetAttribute("CombatAttackStartTime", 0)
+		activeAttacks[character] = nil
+		nextComboIndex[character] = 1
+		nextAttackAt[character] = Workspace:GetServerTimeNow()
+		setCombatBlocking(character, true)
 	else
 		setCombatBlocking(character, false)
 	end
