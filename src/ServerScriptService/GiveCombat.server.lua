@@ -14,11 +14,12 @@ local FEEDBACK_EVENT_NAME = "CombatFeedbackEvent"
 local NPC_TAG = "TrainingOpponent"
 local VISION_RADIUS = 20
 local ATTACK_RANGE = 4.6
-local ATTACK_DAMAGE = { [1] = 12, [2] = 15 }
-local ATTACK_DURATION = { [1] = 0.9, [2] = 0.6 }
+local ATTACK_DAMAGE = { [1] = 12, [2] = 15, [3] = 18 }
+local ATTACK_DURATION = { [1] = 0.9, [2] = 0.6, [3] = 0.5 }
 local HIT_WINDOW = {
 	[1] = { start = 0.30, finish = 0.60 },
 	[2] = { start = 0.30, finish = 0.62 },
+	[3] = { start = 0.38, finish = 0.72 },
 }
 local COMBO_GAP = 0.12
 local BLOCK_DAMAGE_MULTIPLIER = 0.20
@@ -164,6 +165,25 @@ local function hasCombatEquipped(character)
 	return tool ~= nil and tool:IsA("Tool")
 end
 
+
+local function setCombatBlocking(character, enabled)
+	if not character or not character.Parent then
+		return
+	end
+	local previous = character:GetAttribute("CombatBlocking") == true
+	if previous == enabled then
+		return
+	end
+	local now = Workspace:GetServerTimeNow()
+	character:SetAttribute("CombatBlocking", enabled)
+	if enabled then
+		character:SetAttribute("CombatBlockStartTime", now)
+		character:SetAttribute("CombatBlockEndTime", 0)
+	else
+		character:SetAttribute("CombatBlockEndTime", now)
+	end
+end
+
 local function setupCombatCharacter(character, isNPC)
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	if not humanoid then
@@ -177,6 +197,8 @@ local function setupCombatCharacter(character, isNPC)
 	character:SetAttribute("CombatAttackDuration", ATTACK_DURATION[1])
 	character:SetAttribute("CombatPoseStartTime", 0)
 	character:SetAttribute("CombatBlocking", false)
+	character:SetAttribute("CombatBlockStartTime", 0)
+	character:SetAttribute("CombatBlockEndTime", 0)
 	character:SetAttribute("CombatBlockImpactAt", 0)
 
 	-- Server-owned health and explicit life-state attributes.
@@ -237,7 +259,7 @@ local function setupCombatCharacter(character, isNPC)
 		if not equipped then
 			character:SetAttribute("CombatAttackActive", false)
 			character:SetAttribute("CombatAttackStartTime", 0)
-			character:SetAttribute("CombatBlocking", false)
+			setCombatBlocking(character, false)
 			character:SetAttribute("CombatPoseStartTime", 0)
 			activeAttacks[character] = nil
 		end
@@ -385,7 +407,7 @@ local function beginAttack(character)
 
 	local index = nextComboIndex[character] or 1
 	local duration = ATTACK_DURATION[index]
-	nextComboIndex[character] = index == 1 and 2 or 1
+	nextComboIndex[character] = index == 3 and 1 or index + 1
 	nextAttackAt[character] = now + duration + COMBO_GAP
 
 	character:SetAttribute("CombatAttackIndex", index)
@@ -434,10 +456,10 @@ defenseEvent.OnServerEvent:Connect(function(player, isBlocking)
 	end
 	if isBlocking then
 		if character:GetAttribute("CombatAttackActive") ~= true then
-			character:SetAttribute("CombatBlocking", true)
+			setCombatBlocking(character, true)
 		end
 	else
-		character:SetAttribute("CombatBlocking", false)
+		setCombatBlocking(character, false)
 	end
 end)
 
@@ -681,7 +703,7 @@ RunService.Heartbeat:Connect(function()
 			end
 		elseif not ownerHumanoid or ownerHumanoid.Health <= 0 or not ownerRoot then
 			npcHumanoid:MoveTo(npcRoot.Position)
-			npc:SetAttribute("CombatBlocking", false)
+			setCombatBlocking(npc, false)
 		else
 			local offset = ownerRoot.Position - npcRoot.Position
 			local distance = offset.Magnitude
@@ -703,7 +725,7 @@ RunService.Heartbeat:Connect(function()
 						and distance <= ATTACK_RANGE + 0.5
 						and now - state.lastBlockAt > 1.1 then
 						state.lastBlockAt = now
-						npc:SetAttribute("CombatBlocking", true)
+						setCombatBlocking(npc, true)
 						task.delay(0.42, function()
 							if npc.Parent then
 								npc:SetAttribute("CombatBlocking", false)
