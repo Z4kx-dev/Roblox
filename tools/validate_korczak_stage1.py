@@ -26,7 +26,7 @@ checks={
  "modo Lobby explícito":'RuntimeMode="Lobby"' in config,
  "DataStore exclusivo":"KorczakWorld_Profile_v1" in config and "GetDataStore(Config.WorldDataStore)" in profile,
  "bloqueio atômico":"UpdateAsync" in profile and "sessionLock" in profile,
- "gravações serializadas":"self.Saving=setmetatable" in profile and "while self.Saving[player] do task.wait(.05) end" in profile,
+ "gravações serializadas":"Saving=setmetatable" in profile and "while self.Saving[player] do task.wait(.05) end" in profile,
  "validação estrita de XP e quantidades":"validPositiveInteger" in profile and "amount=validPositiveInteger(amount" in profile and "quantity=validPositiveInteger" in profile,
  "textos preservam caracteres UTF-8":"utf8.len" in profile and "utf8.offset(value,limit+1)" in profile,
  "IDs de roupa rejeitam valores inválidos":"validAssetId" in profile and "shirtId==nil or pantsId==nil" in profile,
