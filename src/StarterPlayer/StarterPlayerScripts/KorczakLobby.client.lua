@@ -2,6 +2,7 @@
 local Players=game:GetService("Players")
 local ReplicatedStorage=game:GetService("ReplicatedStorage")
 local RunService=game:GetService("RunService")
+local ContextActionService=game:GetService("ContextActionService")
 local StarterGui=game:GetService("StarterGui")
 local UserInputService=game:GetService("UserInputService")
 local Lighting=game:GetService("Lighting")
@@ -9,78 +10,116 @@ local Config=require(ReplicatedStorage:WaitForChild("KorczakConfig"))
 if Config.RuntimeMode~="Lobby" then return end
 local player=Players.LocalPlayer
 local guiParent=player:WaitForChild("PlayerGui")
-local getProfile=ReplicatedStorage:WaitForChild("LobbyGetProfile",30)
-local saveNotes=ReplicatedStorage:WaitForChild("LobbySaveNotes",30)
-local allocateStat=ReplicatedStorage:WaitForChild("LobbyAllocateStat",30)
-local applyOutfit=ReplicatedStorage:WaitForChild("LobbyApplyOutfit",30)
-local profileUpdated=ReplicatedStorage:WaitForChild("LobbyProfileUpdated",30)
-local feedback=ReplicatedStorage:WaitForChild("LobbyActionFeedback",30)
-local gameplayAction=ReplicatedStorage:WaitForChild("KorczakGameplayAction",30)
-local getCatalog=ReplicatedStorage:WaitForChild("KorczakGetCatalog",30)
-local rotateAvatar=ReplicatedStorage:WaitForChild("LobbyRotateAvatar",30)
+local getProfile=ReplicatedStorage:WaitForChild("LobbyGetProfile",10)
+local saveNotes=ReplicatedStorage:WaitForChild("LobbySaveNotes",10)
+local allocateStat=ReplicatedStorage:WaitForChild("LobbyAllocateStat",10)
+local applyOutfit=ReplicatedStorage:WaitForChild("LobbyApplyOutfit",10)
+local profileUpdated=ReplicatedStorage:WaitForChild("LobbyProfileUpdated",10)
+local feedback=ReplicatedStorage:WaitForChild("LobbyActionFeedback",10)
+local gameplayAction=ReplicatedStorage:WaitForChild("KorczakGameplayAction",10)
+local getCatalog=ReplicatedStorage:WaitForChild("KorczakGetCatalog",10)
+local rotateAvatar=ReplicatedStorage:WaitForChild("LobbyRotateAvatar",10)
 local catalog=nil
-if not(getProfile and saveNotes and allocateStat and applyOutfit and profileUpdated and feedback and gameplayAction and getCatalog and rotateAvatar) then warn("[KorczakLobby] Remotes ausentes."); return end
+if not(getProfile and saveNotes and allocateStat and applyOutfit and profileUpdated and feedback and gameplayAction and getCatalog and rotateAvatar) then warn("[KorczakLobby] Um ou mais remotes ainda não chegaram; a interface será exibida em modo parcial.") end
 
-pcall(function()
- local module=require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule"))
- module:GetControls():Disable()
+local function disableDefaultControls()
+ local scripts=player:FindFirstChild("PlayerScripts")
+ local moduleScript=scripts and scripts:FindFirstChild("PlayerModule")
+ if moduleScript then
+  local ok,module=pcall(require,moduleScript)
+  if ok and module and module.GetControls then
+   local success,controls=pcall(function() return module:GetControls() end)
+   if success and controls then pcall(function() controls:Disable() end) end
+  end
+ end
+end
+task.spawn(function()
+ for _=1,40 do disableDefaultControls(); task.wait(.25) end
 end)
+local function sinkLobbyMovement()
+ return Enum.ContextActionResult.Sink
+end
+ContextActionService:BindActionAtPriority("KorczakLobby_BlockMovement",sinkLobbyMovement,false,10000,
+ Enum.KeyCode.W,Enum.KeyCode.A,Enum.KeyCode.S,Enum.KeyCode.D,
+ Enum.KeyCode.Up,Enum.KeyCode.Down,Enum.KeyCode.Left,Enum.KeyCode.Right,
+ Enum.KeyCode.Space,Enum.KeyCode.ButtonA,Enum.KeyCode.Thumbstick1)
+player.CharacterAdded:Connect(function(character)
+ task.defer(disableDefaultControls)
+ local humanoid=character:WaitForChild("Humanoid",10)
+ if humanoid then
+  humanoid.WalkSpeed=0; humanoid.JumpPower=0; humanoid.JumpHeight=0; humanoid.AutoRotate=false
+  pcall(function() humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping,false) end)
+ end
+end)
+disableDefaultControls()
 for _,kind in ipairs({Enum.CoreGuiType.Backpack,Enum.CoreGuiType.Health,Enum.CoreGuiType.PlayerList,Enum.CoreGuiType.EmotesMenu}) do
  pcall(function() StarterGui:SetCoreGuiEnabled(kind,false) end)
 end
 local blur=Lighting:FindFirstChild("KorczakLobbyBlur") or Instance.new("BlurEffect")
 blur.Name="KorczakLobbyBlur"; blur.Size=0; blur.Parent=Lighting
-local cameraConnection
+local cameraBindName="KorczakLobby_CameraLock"
 local function updateCamera()
  local camera=workspace.CurrentCamera
  local character=player.Character
  local root=character and character:FindFirstChild("HumanoidRootPart")
  if not camera or not root then return end
- camera.CameraType=Enum.CameraType.Scriptable; camera.FieldOfView=34
- camera.CFrame=CFrame.lookAt(root.Position+Vector3.new(0,2.15,9.8),root.Position+Vector3.new(0,1.25,0))
+ camera.CameraType=Enum.CameraType.Scriptable
+ camera.CameraSubject=nil
+ camera.FieldOfView=34
+ local target=root.Position+Vector3.new(0,1.25,0)
+ camera.CFrame=CFrame.lookAt(root.Position+Vector3.new(0,2.15,9.8),target)
+ camera.Focus=CFrame.new(target)
 end
 local function bindCamera()
- if cameraConnection then cameraConnection:Disconnect() end
- cameraConnection=RunService.RenderStepped:Connect(updateCamera); updateCamera()
+ RunService:UnbindFromRenderStep(cameraBindName)
+ RunService:BindToRenderStep(cameraBindName,Enum.RenderPriority.Camera.Value+1,updateCamera)
+ updateCamera()
 end
-player.CharacterAdded:Connect(function() task.wait(.2); bindCamera() end)
+player.CharacterAdded:Connect(function() task.wait(.2); bindCamera(); disableDefaultControls() end)
 workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(bindCamera)
 bindCamera()
 
 -- Arrastar fora dos controles gira somente o avatar. A câmera permanece fixa.
+local panel,header
 local rotating=false
 local lastPointerX=nil
-local activeTouch=nil
+local activeTouchId=nil
 local function pointerOverGui(position)
  local ok,objects=pcall(function() return guiParent:GetGuiObjectsAtPosition(position.X,position.Y) end)
- return ok and #objects>0
+ if not ok then return false end
+ for _,object in ipairs(objects) do
+  if object:IsA("GuiButton") or object:IsA("TextBox") then return true end
+  if panel and (object==panel or object:IsDescendantOf(panel)) then return true end
+  if header and (object==header or object:IsDescendantOf(header)) then return true end
+ end
+ -- Frames de fundo transparentes não bloqueiam mais o arraste sobre o avatar.
+ return false
 end
 local function rotateFromX(x)
  if lastPointerX then
   local delta=math.clamp((x-lastPointerX)*0.008,-0.22,0.22)
-  if math.abs(delta)>0.001 then rotateAvatar:FireServer(delta) end
+  if math.abs(delta)>0.001 and rotateAvatar then rotateAvatar:FireServer(delta) end
  end
  lastPointerX=x
 end
 UserInputService.InputBegan:Connect(function(input,processed)
- if processed then return end
  if input.UserInputType==Enum.UserInputType.MouseButton1 then
   local pos=UserInputService:GetMouseLocation()
   if not pointerOverGui(pos) then rotating=true; lastPointerX=pos.X end
  elseif input.UserInputType==Enum.UserInputType.Touch then
-  if not pointerOverGui(input.Position) then activeTouch=input; lastPointerX=input.Position.X end
+  if not pointerOverGui(input.Position) then activeTouchId=input.TouchId; lastPointerX=input.Position.X end
  end
 end)
 UserInputService.InputChanged:Connect(function(input)
  if rotating and input.UserInputType==Enum.UserInputType.MouseMovement then
-  rotateFromX(UserInputService:GetMouseLocation().X)
- elseif activeTouch and input==activeTouch then
+  rotateFromX(input.Position.X)
+ elseif activeTouchId~=nil and input.UserInputType==Enum.UserInputType.Touch and input.TouchId==activeTouchId then
   rotateFromX(input.Position.X)
  end
 end)
 UserInputService.InputEnded:Connect(function(input)
  if input.UserInputType==Enum.UserInputType.MouseButton1 then rotating=false; lastPointerX=nil end
- if activeTouch and input==activeTouch then activeTouch=nil; lastPointerX=nil end
+ if activeTouchId~=nil and input.UserInputType==Enum.UserInputType.Touch and input.TouchId==activeTouchId then activeTouchId=nil; lastPointerX=nil end
 end)
 
 local old=guiParent:FindFirstChild("KorczakLobby"); if old then old:Destroy() end
@@ -107,7 +146,7 @@ local function makeButton(parent,name,value,size,pos,callback)
 end
 local profile={}
 local toast
-local header=Instance.new("Frame"); header.Name="Header"; header.Position=UDim2.new(.2,0,0,14)
+header=Instance.new("Frame"); header.Name="Header"; header.Position=UDim2.new(.2,0,0,14)
 header.Size=UDim2.new(.6,0,0,68); header.BackgroundColor3=Color3.fromRGB(16,21,34); header.BackgroundTransparency=.08
 header.BorderSizePixel=0; header.Parent=gui
 -- Corte diagonal discreto no canto inferior esquerdo, mantendo o restante do header reto.
@@ -128,7 +167,7 @@ addGems.BackgroundColor3=Color3.fromRGB(40,104,82); addGems.BorderSizePixel=0; a
 addGems.Font=Enum.Font.GothamBold; addGems.TextSize=20; addGems.Parent=header; round(addGems,14)
 addGems.Activated:Connect(function() toast("A loja de Gemas será conectada quando o sistema de monetização for definido.",false) end)
 local nav=Instance.new("Frame"); nav.Name="Navigation"; nav.BackgroundTransparency=1; nav.Parent=gui
-local panel=Instance.new("Frame"); panel.Name="ContentPanel"; panel.BackgroundColor3=Color3.fromRGB(17,23,37)
+panel=Instance.new("Frame"); panel.Name="ContentPanel"; panel.BackgroundColor3=Color3.fromRGB(17,23,37)
 panel.Position=UDim2.new(0,82,.5,0); panel.AnchorPoint=Vector2.new(0,.5); panel.Size=UDim2.new(0,350,.76,0)
 panel.BackgroundTransparency=.06; panel.BorderSizePixel=0; panel.Parent=gui; round(panel,16); outline(panel)
 local closePanel=Instance.new("TextButton"); closePanel.Name="ClosePanel"; closePanel.Size=UDim2.fromOffset(30,30)
@@ -154,6 +193,7 @@ toast=function(message,success)
  task.delay(3,function() if t.Parent then t:Destroy() end end)
 end
 local function getSnapshot()
+ if not getProfile then return false end
  local ok,result=pcall(function() return getProfile:InvokeServer() end)
  if ok and typeof(result)=="table" then profile=result; return true end
  return false
@@ -192,15 +232,15 @@ local function showTab(tab)
   for _,def in ipairs(Config.StatDefinitions) do
    local val=profile.stats and profile.stats[def.key] or 1
    local row=text(page,"Stat_"..def.key,def.label.."     "..tostring(val),UDim2.new(1,-76,0,32),UDim2.fromOffset(8,y),Enum.Font.GothamMedium); row.TextSize=12
-   makeButton(page,"Add_"..def.key,"+",UDim2.fromOffset(42,30),UDim2.new(1,-56,0,y),function() allocateStat:FireServer(def.key) end)
+   makeButton(page,"Add_"..def.key,"+",UDim2.fromOffset(42,30),UDim2.new(1,-56,0,y),function() if allocateStat then allocateStat:FireServer(def.key) else toast("Sistema de atributos indisponível.",false) end end)
    y+=36
   end
   addSection("HABILIDADES",y+2); y+=32
   for id,skill in pairs(catalog and catalog.skills or {}) do
    local unlocked=table.find(profile.unlockedSkills or {},id)~=nil
    local row=text(page,"Skill_"..id,skill.name.."  •  Nv. "..tostring(skill.level).."  •  Energia "..tostring(skill.energy),UDim2.new(1,-116,0,32),UDim2.fromOffset(8,y),Enum.Font.GothamMedium,Color3.fromRGB(230,234,243)); row.TextSize=10
-   if unlocked then makeButton(page,"SkillSlot_"..id,"SLOT 1",UDim2.fromOffset(88,28),UDim2.new(1,-98,0,y+2),function() gameplayAction:FireServer("AssignSkill","1",id) end)
-   else makeButton(page,"UnlockSkill_"..id,"DESBLOQ.",UDim2.fromOffset(88,28),UDim2.new(1,-98,0,y+2),function() gameplayAction:FireServer("UnlockSkill",id) end) end
+   if unlocked then makeButton(page,"SkillSlot_"..id,"SLOT 1",UDim2.fromOffset(88,28),UDim2.new(1,-98,0,y+2),function() if gameplayAction then gameplayAction:FireServer("AssignSkill","1",id) end end)
+   else makeButton(page,"UnlockSkill_"..id,"DESBLOQ.",UDim2.fromOffset(88,28),UDim2.new(1,-98,0,y+2),function() if gameplayAction then gameplayAction:FireServer("UnlockSkill",id) end end) end
    y+=36
   end
   addSection("APARÊNCIA",y+2)
@@ -212,7 +252,7 @@ local function showTab(tab)
   makeButton(page,"ApplyOutfit","APLICAR APARÊNCIA",UDim2.new(1,-22,0,38),UDim2.fromOffset(8,y+196),function()
    local s,p=tonumber(shirt.Text),tonumber(pants.Text)
    if not s or not p then toast("Informe IDs numéricos válidos.",false); return end
-   applyOutfit:FireServer(s,p)
+   if applyOutfit then applyOutfit:FireServer(s,p) else toast("Sistema de aparência indisponível.",false) end
   end)
   page.Size=UDim2.new(1,-6,0,y+250)
  elseif tab=="Configurações" then
@@ -224,7 +264,7 @@ local function showTab(tab)
  elseif tab=="Anotações" then
   addTitle("ANOTAÇÕES","Notas privadas salvas no perfil do Korczak World.")
   local box=input("Notes","Escreva suas anotações...",100,profile.notes or "",260)
-  makeButton(page,"SaveNotes","SALVAR ANOTAÇÕES",UDim2.new(1,-22,0,40),UDim2.fromOffset(8,374),function() saveNotes:FireServer(box.Text) end)
+  makeButton(page,"SaveNotes","SALVAR ANOTAÇÕES",UDim2.new(1,-22,0,40),UDim2.fromOffset(8,374),function() if saveNotes then saveNotes:FireServer(box.Text) else toast("Sistema de anotações indisponível.",false) end end)
   local hint=text(page,"Limit","Limite: "..Config.MaxNotesLength.." caracteres.",UDim2.new(1,-16,0,22),UDim2.fromOffset(8,422),Enum.Font.Gotham,Color3.fromRGB(150,164,187)); hint.TextSize=10
   page.Size=UDim2.new(1,-6,0,470)
  elseif tab=="Inventário" then
@@ -239,8 +279,8 @@ local function showTab(tab)
    for index,item in ipairs(items) do
     local row=text(page,"Item_"..index,(item.name or item.itemId).."  x"..tostring(item.quantity or 1).."  •  "..tostring(item.rarity or "Comum"),UDim2.new(1,-112,0,34),UDim2.fromOffset(8,y),Enum.Font.GothamMedium,Color3.fromRGB(230,234,243)); row.TextSize=11
     local def=catalog and catalog.items and catalog.items[item.itemId]
-    if def and def.slot then makeButton(page,"Equip_"..index,"EQUIPAR",UDim2.fromOffset(88,28),UDim2.new(1,-98,0,y+2),function() gameplayAction:FireServer("Equip",item.itemId) end)
-    elseif def and def.category=="Consumable" then makeButton(page,"Use_"..index,"USAR",UDim2.fromOffset(88,28),UDim2.new(1,-98,0,y+2),function() gameplayAction:FireServer("UseItem",item.itemId) end) end
+    if def and def.slot then makeButton(page,"Equip_"..index,"EQUIPAR",UDim2.fromOffset(88,28),UDim2.new(1,-98,0,y+2),function() if gameplayAction then gameplayAction:FireServer("Equip",item.itemId) end end)
+    elseif def and def.category=="Consumable" then makeButton(page,"Use_"..index,"USAR",UDim2.fromOffset(88,28),UDim2.new(1,-98,0,y+2),function() if gameplayAction then gameplayAction:FireServer("UseItem",item.itemId) end end) end
     y+=38
    end
   end
@@ -255,7 +295,7 @@ local function showTab(tab)
   for id,item in pairs(catalog and catalog.items or {}) do
    if item.price then
     local row=text(page,"Shop_"..id,item.name.."  •  "..tostring(item.price).." Ouro  •  Nv. "..tostring(item.level),UDim2.new(1,-116,0,32),UDim2.fromOffset(8,y),Enum.Font.GothamMedium,Color3.fromRGB(230,234,243)); row.TextSize=10
-    makeButton(page,"Buy_"..id,"COMPRAR",UDim2.fromOffset(88,28),UDim2.new(1,-98,0,y+2),function() gameplayAction:FireServer("Purchase",id) end)
+    makeButton(page,"Buy_"..id,"COMPRAR",UDim2.fromOffset(88,28),UDim2.new(1,-98,0,y+2),function() if gameplayAction then gameplayAction:FireServer("Purchase",id) end end)
     y+=36
    end
   end
@@ -300,7 +340,7 @@ local function showTab(tab)
    for _,record in ipairs(profile.missions or {}) do if record.id==id then started=true break end end
    if not started then
     local row=text(page,"AvailableMission_"..id,mission.title.."  •  "..mission.description,UDim2.new(1,-116,0,36),UDim2.fromOffset(8,y),Enum.Font.GothamMedium,Color3.fromRGB(230,234,243)); row.TextSize=10
-    makeButton(page,"StartMission_"..id,"INICIAR",UDim2.fromOffset(88,28),UDim2.new(1,-98,0,y+3),function() gameplayAction:FireServer("StartMission",id) end)
+    makeButton(page,"StartMission_"..id,"INICIAR",UDim2.fromOffset(88,28),UDim2.new(1,-98,0,y+3),function() if gameplayAction then gameplayAction:FireServer("StartMission",id) end end)
     y+=40
    end
   end
@@ -315,7 +355,7 @@ local function showTab(tab)
     local desc=text(page,"MissionDesc_"..index,(item.description or "").."  "..tostring(item.progress or 0).."/"..tostring(item.target or 1),UDim2.new(1,-20,0,42),UDim2.fromOffset(8,y),Enum.Font.Gotham,Color3.fromRGB(166,178,199)); desc.TextSize=10
     y+=48
     if item.status=="COMPLETED" and not table.find(profile.claimedMissions or {},item.id) then
-     makeButton(page,"Claim_"..item.id,"RESGATAR RECOMPENSA",UDim2.new(1,-22,0,30),UDim2.fromOffset(8,y),function() gameplayAction:FireServer("ClaimMission",item.id) end)
+     makeButton(page,"Claim_"..item.id,"RESGATAR RECOMPENSA",UDim2.new(1,-22,0,30),UDim2.fromOffset(8,y),function() if gameplayAction then gameplayAction:FireServer("ClaimMission",item.id) end end)
      y+=36
     end
    end
@@ -383,13 +423,14 @@ local function layout()
  end
  worldCard.Visible=false
 end
-profileUpdated.OnClientEvent:Connect(function(data,reason)
- pcall(function() catalog=getCatalog:InvokeServer() end)
+if profileUpdated then profileUpdated.OnClientEvent:Connect(function(data,reason)
+ pcall(function() if getCatalog then catalog=getCatalog:InvokeServer() end end)
  if typeof(data)=="table" then profile=data; gems.Text=tostring(profile.gems or 0); showTab(active) end
  if reason=="NotesSaved" then toast("Anotações salvas.",true)
  elseif reason=="OutfitSaved" then toast("Aparência salva.",true) end
 end)
-feedback.OnClientEvent:Connect(function(ok,message) toast(message,ok==true) end)
+end) end
+if feedback then feedback.OnClientEvent:Connect(function(ok,message) toast(message,ok==true) end) end
 pcall(function() catalog=getCatalog:InvokeServer() end)
 local function bindLayout()
  layout()
