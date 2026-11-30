@@ -52,7 +52,7 @@ As construções são montadas por peças ancoradas no servidor e posicionadas a
 - Comportamentos distintos para pastar, vagar, fugir de jogadores, aproximar-se de pessoas e nadar ou voar.
 - NPCs e animais são controlados pelo servidor; os habitantes não dependem de comandos do jogador para cumprir suas rotinas.
 
-Os vínculos e reputações são registrados como atributos da sessão do jogador. A rotina diária e o comportamento dos habitantes são simulados no servidor. Persistência entre sessões por DataStore não foi adicionada nesta etapa.
+Os vínculos e reputações são registrados por jogador e persistidos pelo perfil unificado descrito na etapa 5. A rotina diária e o comportamento dos habitantes continuam sendo simulados no servidor, sem salvar a posição momentânea de cada NPC.
  
 ### Sistemas existentes preservados
 
@@ -64,7 +64,7 @@ O script também mantém os sistemas já presentes no projeto: diálogos e miss�
 - Diário de campo com registro individual de oito locais: farol, gruta, mirante, moinho, ruínas, lago, povoado pesqueiro e ilhota.
 - Recompensas de exploração em moedas e experiência, contabilizadas por jogador.
 - Quatro esconderijos com recompensas únicas por jogador.
-- Coleta ambiental de ervas medicinais, madeira à deriva e sucata, com contagem individual no inventário da sessão.
+- Coleta ambiental de ervas medicinais, madeira à deriva e sucata, com contagem individual no perfil do jogador.
 - Quadro de contratos com duas atividades independentes: eliminar três Corsários da Névoa e dois Guardiões das Ruínas.
 - Progresso dos contratos integrado ao crédito de eliminações do servidor; pagamento é retirado no quadro após cumprir os objetivos.
 - HUD com diário de campo, descobertas, materiais coletados e progresso dos contratos.
