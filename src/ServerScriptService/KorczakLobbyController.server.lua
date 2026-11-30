@@ -1,11 +1,15 @@
 -- Controle independente do lobby: não depende do carregamento do perfil.
 local Players=game:GetService("Players")
 local ReplicatedStorage=game:GetService("ReplicatedStorage")
+local StarterPlayer=game:GetService("StarterPlayer")
 local Config=require(ReplicatedStorage:WaitForChild("KorczakConfig"))
 if Config.RuntimeMode~="Lobby" then return end
 
 Players.CharacterAutoLoads=false
 Players.RespawnTime=5
+pcall(function() StarterPlayer.DevComputerMovementMode=Enum.DevComputerMovementMode.Scriptable end)
+pcall(function() StarterPlayer.DevTouchMovementMode=Enum.DevTouchMovementMode.Scriptable end)
+pcall(function() StarterPlayer.CharacterRigType=Enum.HumanoidRigType.R15 end)
 
 local rotate=ReplicatedStorage:FindFirstChild("LobbyRotateAvatar")
 if not rotate then
