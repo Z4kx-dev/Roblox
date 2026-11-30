@@ -27,7 +27,7 @@ for _,kind in ipairs({Enum.CoreGuiType.Backpack,Enum.CoreGuiType.Health,Enum.Cor
  pcall(function() StarterGui:SetCoreGuiEnabled(kind,false) end)
 end
 local blur=Lighting:FindFirstChild("KorczakLobbyBlur") or Instance.new("BlurEffect")
-blur.Name="KorczakLobbyBlur"; blur.Size=5; blur.Parent=Lighting
+blur.Name="KorczakLobbyBlur"; blur.Size=0; blur.Parent=Lighting
 local cameraConnection
 local function updateCamera()
  local camera=workspace.CurrentCamera
@@ -48,10 +48,7 @@ bindCamera()
 local old=guiParent:FindFirstChild("KorczakLobby"); if old then old:Destroy() end
 local gui=Instance.new("ScreenGui"); gui.Name="KorczakLobby"; gui.ResetOnSpawn=false
 gui.IgnoreGuiInset=true; gui.DisplayOrder=100; gui.ZIndexBehavior=Enum.ZIndexBehavior.Sibling; gui.Parent=guiParent
-local bg=Instance.new("Frame"); bg.Name="Background"; bg.Size=UDim2.fromScale(1,1)
-bg.BackgroundColor3=Color3.fromRGB(10,13,22); bg.BorderSizePixel=0; bg.Parent=gui
-local grad=Instance.new("UIGradient"); grad.Rotation=25
-grad.Color=ColorSequence.new({ColorSequenceKeypoint.new(0,Color3.fromRGB(13,20,35)),ColorSequenceKeypoint.new(.5,Color3.fromRGB(22,28,45)),ColorSequenceKeypoint.new(1,Color3.fromRGB(9,12,21))}); grad.Parent=bg
+local bg=Instance.new("Frame"); bg.Name="Background"; bg.Size=UDim2.fromScale(1,1)\nbg.BackgroundTransparency=1; bg.BorderSizePixel=0; bg.Parent=gui
 local function round(obj,r) local c=Instance.new("UICorner"); c.CornerRadius=UDim.new(0,r); c.Parent=obj end
 local function outline(obj)
  local s=Instance.new("UIStroke"); s.Color=Color3.fromRGB(180,151,103); s.Transparency=.58; s.Parent=obj
@@ -69,13 +66,26 @@ local function makeButton(parent,name,value,size,pos,callback)
  b.Text=value; b.TextColor3=Color3.fromRGB(230,234,243); b.TextSize=12; b.Font=Enum.Font.GothamBold
  b.Parent=parent; round(b,9); outline(b); b.Activated:Connect(callback); return b
 end
-local header=Instance.new("Frame"); header.Name="Header"; header.Position=UDim2.fromOffset(24,18)
-header.Size=UDim2.new(1,-48,0,72); header.BackgroundColor3=Color3.fromRGB(16,21,34); header.BackgroundTransparency=.16
-header.BorderSizePixel=0; header.Parent=gui; round(header,14); outline(header)
-local brand=text(header,"Brand","KORCZAK",UDim2.fromOffset(210,30),UDim2.fromOffset(20,8),Enum.Font.GothamBlack,Color3.fromRGB(241,207,143)); brand.TextSize=23
-local subtitle=text(header,"Subtitle","WORLD  /  CROSSOVER RPG",UDim2.fromOffset(260,20),UDim2.fromOffset(22,39),Enum.Font.GothamBold,Color3.fromRGB(158,171,196)); subtitle.TextSize=10
-local status=text(header,"Status","LOBBY  •  KORCZAK WORLD",UDim2.new(0,250,0,24),UDim2.new(1,-270,0,24),Enum.Font.GothamBold,Color3.fromRGB(195,205,221)); status.TextXAlignment=Enum.TextXAlignment.Right
-
+local header=Instance.new("Frame"); header.Name="Header"; header.Position=UDim2.new(.2,0,0,14)
+header.Size=UDim2.new(.6,0,0,68); header.BackgroundColor3=Color3.fromRGB(16,21,34); header.BackgroundTransparency=.08
+header.BorderSizePixel=0; header.Parent=gui
+-- Corte diagonal discreto no canto inferior esquerdo, mantendo o restante do header reto.
+local headerCut=Instance.new("Frame"); headerCut.Name="HeaderCut"; headerCut.Size=UDim2.fromOffset(18,18)
+headerCut.Position=UDim2.new(0,0,1,-18); headerCut.Rotation=0; headerCut.BackgroundColor3=Color3.fromRGB(10,13,22)
+headerCut.BorderSizePixel=0; headerCut.Parent=header
+local avatar=Instance.new("ImageLabel"); avatar.Name="RobloxAvatar"; avatar.Size=UDim2.fromOffset(42,42)
+avatar.Position=UDim2.fromOffset(16,13); avatar.BackgroundColor3=Color3.fromRGB(39,48,65); avatar.BorderSizePixel=0; avatar.Parent=header; round(avatar,21)
+task.spawn(function()
+ local ok,url=pcall(function() return Players:GetUserThumbnailAsync(player.UserId,Enum.ThumbnailType.HeadShot,Enum.ThumbnailSize.Size100x100) end)
+ if ok and avatar.Parent then avatar.Image=url end
+end)
+local playerName=text(header,"PlayerName",player.DisplayName,UDim2.new(.38,0,0,34),UDim2.fromOffset(70,17),Enum.Font.GothamBold,Color3.fromRGB(241,239,231)); playerName.TextSize=16
+local emerald=text(header,"EmeraldIcon","◆",UDim2.fromOffset(24,30),UDim2.new(1,-176,0,18),Enum.Font.GothamBlack,Color3.fromRGB(67,220,163)); emerald.TextSize=22; emerald.TextXAlignment=Enum.TextXAlignment.Center
+local gems=text(header,"EmeraldBalance",tostring(profile.gems or 0),UDim2.fromOffset(82,30),UDim2.new(1,-146,0,18),Enum.Font.GothamBold,Color3.fromRGB(230,239,239)); gems.TextSize=14
+local addGems=Instance.new("TextButton"); addGems.Name="AddCurrency"; addGems.Size=UDim2.fromOffset(28,28); addGems.Position=UDim2.new(1,-48,0,20)
+addGems.BackgroundColor3=Color3.fromRGB(40,104,82); addGems.BorderSizePixel=0; addGems.Text="+"; addGems.TextColor3=Color3.new(1,1,1)
+addGems.Font=Enum.Font.GothamBold; addGems.TextSize=20; addGems.Parent=header; round(addGems,14)
+addGems.Activated:Connect(function() toast("A loja de Gemas será conectada quando o sistema de monetização for definido.",false) end)
 local nav=Instance.new("Frame"); nav.Name="Navigation"; nav.BackgroundTransparency=1; nav.Parent=gui
 local panel=Instance.new("Frame"); panel.Name="ContentPanel"; panel.BackgroundColor3=Color3.fromRGB(17,23,37)
 panel.BackgroundTransparency=.08; panel.BorderSizePixel=0; panel.Parent=gui; round(panel,16); outline(panel)
@@ -262,11 +272,28 @@ local function showTab(tab)
  scroll.CanvasPosition=Vector2.zero
  for name,b in pairs(navButtons) do b.BackgroundColor3=name==tab and Color3.fromRGB(89,72,52) or Color3.fromRGB(37,46,65) end
 end
-local tabs={"Personagem","Inventário","Anotações","Objetivos","Missões"}
+local tabs={"Personagem","Inventário","Missões","Objetivos","Anotações","Configurações"}
+local tabIcons={Personagem="♙",Inventário="▣",Missões="⚑",Objetivos="◎",Anotações="✎",Configurações="⚙"}
 for i,name in ipairs(tabs) do
- local b=makeButton(nav,"Tab_"..name,name,UDim2.fromOffset(184,46),UDim2.fromOffset(0,(i-1)*54),function() showTab(name) end)
- navButtons[name]=b
+ local b=Instance.new("TextButton"); b.Name="Tab_"..name; b.Size=UDim2.fromOffset(44,44)
+ b.BackgroundColor3=Color3.fromRGB(28,36,51); b.BorderSizePixel=0; b.AutoButtonColor=true
+ b.Text=tabIcons[name]; b.TextColor3=Color3.fromRGB(229,235,244); b.TextSize=21; b.Font=Enum.Font.GothamBold
+ b.Parent=nav; round(b,22); outline(b); navButtons[name]=b
+ b.Activated:Connect(function()
+  showTab(name)
+  -- As páginas de gestão permanecem fora da tela inicial; a prévia do avatar fica livre.
+  toast(name.." selecionado.",true)
+ end)
 end
+local play=Instance.new("TextButton"); play.Name="PlayButton"; play.AnchorPoint=Vector2.new(1,1)
+play.Size=UDim2.fromOffset(176,58); play.Position=UDim2.new(1,-28,1,-26)
+play.BackgroundColor3=Color3.fromRGB(190,145,76); play.BorderSizePixel=0; play.AutoButtonColor=true
+play.Text="JOGAR"; play.TextColor3=Color3.fromRGB(20,23,29); play.TextSize=19; play.Font=Enum.Font.GothamBlack; play.Parent=gui
+-- Pequena extensão inclinada cria o vértice puxado do lado esquerdo sem arredondar os cantos.
+local playAccent=Instance.new("Frame"); playAccent.Name="LeftVertex"; playAccent.Size=UDim2.fromOffset(18,58)
+playAccent.Position=UDim2.fromOffset(-9,0); playAccent.BackgroundColor3=play.BackgroundColor3; playAccent.BorderSizePixel=0
+playAccent.Rotation=0; playAccent.Parent=play
+play.Activated:Connect(function() toast("A entrada no mundo jogável será ativada quando o mapa estiver conectado.",false) end)
 local worldCard=Instance.new("Frame"); worldCard.Name="WorldCard"; worldCard.Size=UDim2.fromOffset(208,104)
 worldCard.Position=UDim2.new(0,24,1,-128); worldCard.BackgroundColor3=Color3.fromRGB(16,22,35); worldCard.BackgroundTransparency=.12
 worldCard.BorderSizePixel=0; worldCard.Parent=gui; round(worldCard,13); outline(worldCard)
@@ -278,25 +305,30 @@ local function layout()
  local size=camera and camera.ViewportSize or Vector2.new(1280,720)
  local mobile=size.X<760
  if mobile then
-  header.Position=UDim2.fromOffset(10,8); header.Size=UDim2.new(1,-20,0,58)
-  brand.Position=UDim2.fromOffset(12,4); brand.Size=UDim2.fromOffset(180,26); brand.TextSize=18
-  subtitle.Position=UDim2.fromOffset(14,31); subtitle.Size=UDim2.fromOffset(190,16); status.Visible=false
-  nav.Position=UDim2.new(0,10,1,-66); nav.Size=UDim2.new(1,-20,0,54)
-  local w=(size.X-36)/5
-  for i,name in ipairs(tabs) do local b=navButtons[name]; b.Position=UDim2.fromOffset((i-1)*(w+3),0); b.Size=UDim2.fromOffset(w,50); b.TextSize=9 end
-  panel.Position=UDim2.fromOffset(10,math.max(78,size.Y-390)); panel.Size=UDim2.new(1,-20,0,310); worldCard.Visible=false
+  header.Position=UDim2.new(.06,0,0,8); header.Size=UDim2.new(.88,0,0,58)
+  avatar.Position=UDim2.fromOffset(10,8); avatar.Size=UDim2.fromOffset(40,40)
+  playerName.Position=UDim2.fromOffset(58,0); playerName.Size=UDim2.new(.42,0,1,0); playerName.TextSize=13
+  emerald.Position=UDim2.new(1,-138,0,14); gems.Position=UDim2.new(1,-112,0,14); gems.Size=UDim2.fromOffset(62,28)
+  addGems.Position=UDim2.new(1,-38,0,15); addGems.Size=UDim2.fromOffset(27,27)
+  nav.Position=UDim2.new(0,10,.5,-174); nav.Size=UDim2.fromOffset(48,348)
+  for i,name in ipairs(tabs) do local b=navButtons[name]; b.Position=UDim2.fromOffset(0,(i-1)*58); b.Size=UDim2.fromOffset(42,42); b.TextSize=19 end
+  play.Size=UDim2.fromOffset(138,50); play.Position=UDim2.new(1,-18,1,-18); play.TextSize=16
  else
-  header.Position=UDim2.fromOffset(24,18); header.Size=UDim2.new(1,-48,0,72)
-  brand.Position=UDim2.fromOffset(20,8); brand.Size=UDim2.fromOffset(210,30); brand.TextSize=23
-  subtitle.Position=UDim2.fromOffset(22,39); subtitle.Size=UDim2.fromOffset(260,20); status.Visible=true
-  nav.Position=UDim2.fromOffset(24,126); nav.Size=UDim2.fromOffset(190,270)
-  for i,name in ipairs(tabs) do local b=navButtons[name]; b.Position=UDim2.fromOffset(0,(i-1)*54); b.Size=UDim2.fromOffset(184,46); b.TextSize=12 end
-  panel.Position=UDim2.new(1,-386,0,112); panel.Size=UDim2.new(0,360,1,-136); worldCard.Visible=true
+  header.Position=UDim2.new(.2,0,0,14); header.Size=UDim2.new(.6,0,0,68)
+  avatar.Position=UDim2.fromOffset(16,13); avatar.Size=UDim2.fromOffset(42,42)
+  playerName.Position=UDim2.fromOffset(70,0); playerName.Size=UDim2.new(.45,0,1,0); playerName.TextSize=16
+  emerald.Position=UDim2.new(1,-176,0,18); gems.Position=UDim2.new(1,-146,0,18); gems.Size=UDim2.fromOffset(82,30)
+  addGems.Position=UDim2.new(1,-48,0,20); addGems.Size=UDim2.fromOffset(28,28)
+  nav.Position=UDim2.new(0,24,.5,-184); nav.Size=UDim2.fromOffset(50,368)
+  for i,name in ipairs(tabs) do local b=navButtons[name]; b.Position=UDim2.fromOffset(0,(i-1)*60); b.Size=UDim2.fromOffset(46,46); b.TextSize=21 end
+  play.Size=UDim2.fromOffset(176,58); play.Position=UDim2.new(1,-28,1,-26); play.TextSize=19
  end
+ panel.Visible=false
+ worldCard.Visible=false
 end
 profileUpdated.OnClientEvent:Connect(function(data,reason)
  pcall(function() catalog=getCatalog:InvokeServer() end)
- if typeof(data)=="table" then profile=data; showTab(active) end
+ if typeof(data)=="table" then profile=data; gems.Text=tostring(profile.gems or 0); showTab(active) end
  if reason=="NotesSaved" then toast("Anotações salvas.",true)
  elseif reason=="OutfitSaved" then toast("Aparência salva.",true) end
 end)
@@ -309,6 +341,6 @@ local function bindLayout()
 end
 workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(bindLayout)
 bindLayout()
-if getSnapshot() then showTab("Personagem") else
+panel.Visible=false\nif getSnapshot() then showTab("Personagem") else
  task.spawn(function() for _=1,10 do task.wait(1); if getSnapshot() then showTab(active); return end end end)
 end
