@@ -16,13 +16,13 @@ local NPC_TAG = "TrainingOpponent"
 local VISION_RADIUS = 20
 local ATTACK_RANGE = 4.6
 local ATTACK_DAMAGE = { [1] = 12, [2] = 15, [3] = 18 }
-local ATTACK_DURATION = { [1] = 0.9, [2] = 0.6, [3] = 0.5 }
+local ATTACK_DURATION = { [1] = 0.3, [2] = 0.3, [3] = 0.3 }
 local HIT_WINDOW = {
 	[1] = { start = 0.30, finish = 0.60 },
 	[2] = { start = 0.30, finish = 0.62 },
 	[3] = { start = 0.38, finish = 0.72 },
 }
-local COMBO_GAP = 0.12
+local COMBO_GAP = 0
 local BLOCK_DAMAGE_MULTIPLIER = 0.20
 local PLAYER_GUARD_DELAY = 1.5
 
