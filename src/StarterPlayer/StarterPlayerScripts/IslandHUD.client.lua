@@ -165,6 +165,44 @@ for _,attribute in ipairs({"IslandDiscoveries","IslandHerbs","IslandSalvage","Is
 end
 updateField()
 
+-- Reorganiza o diario em telas estreitas para nao colidir com o painel de missao.
+local viewportConnection
+local function updateResponsiveLayout()
+	local camera = workspace.CurrentCamera
+	local viewportWidth = camera and camera.ViewportSize.X or 1024
+	if viewportWidth < 640 then
+		local panelWidth = math.max(220, viewportWidth - 36)
+		panel.Size = UDim2.fromOffset(panelWidth, 112)
+		panel.Position = UDim2.new(0, 18, 1, -18)
+		field.AnchorPoint = Vector2.new(0, 1)
+		field.Position = UDim2.new(0, 18, 1, -134)
+		field.Size = UDim2.fromOffset(panelWidth, 82)
+		fieldStats.Position = UDim2.fromOffset(12, 30)
+		fieldStats.Size = UDim2.new(1, -24, 1, -34)
+	else
+		panel.Size = UDim2.fromOffset(310, 112)
+		panel.Position = UDim2.new(0, 18, 1, -18)
+		field.AnchorPoint = Vector2.new(1, 1)
+		field.Position = UDim2.new(1, -18, 1, -18)
+		field.Size = UDim2.fromOffset(224, 116)
+		fieldStats.Position = UDim2.fromOffset(12, 32)
+		fieldStats.Size = UDim2.new(1, -20, 1, -35)
+	end
+end
+local function bindViewport()
+	if viewportConnection then
+		viewportConnection:Disconnect()
+		viewportConnection = nil
+	end
+	local camera = workspace.CurrentCamera
+	if camera then
+		viewportConnection = camera:GetPropertyChangedSignal("ViewportSize"):Connect(updateResponsiveLayout)
+	end
+	updateResponsiveLayout()
+end
+workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(bindViewport)
+bindViewport()
+
 event.OnClientEvent:Connect(function(body,heading,detail)
 	if heading and string.find(heading,"MISSÃO",1,true) then
 		title.Text=heading
