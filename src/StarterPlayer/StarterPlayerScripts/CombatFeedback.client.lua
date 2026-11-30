@@ -7,12 +7,14 @@ local Debris = game:GetService("Debris")
 local player = Players.LocalPlayer
 local feedbackEvent = ReplicatedStorage:WaitForChild("CombatFeedbackEvent")
 
+local playerGui = player:WaitForChild("PlayerGui")
+
 local gui = Instance.new("ScreenGui")
 gui.Name = "CombatFeedback"
 gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
 gui.DisplayOrder = 35
-gui.Parent = player:WaitForChild("PlayerGui")
+gui.Parent = playerGui
 
 local hitConfirm = Instance.new("TextLabel")
 hitConfirm.Name = "HitConfirm"
@@ -65,7 +67,7 @@ local function showDamage(target, damage, blocked, killed)
     billboard.LightInfluence = 0
     billboard.Size = UDim2.fromOffset(120, 46)
     billboard.StudsOffsetWorldSpace = Vector3.new(math.random(-8, 8) / 10, 2.8, 0)
-    billboard.Parent = gui
+    billboard.Parent = playerGui
 
     local label = Instance.new("TextLabel")
     label.Size = UDim2.fromScale(1, 1)
