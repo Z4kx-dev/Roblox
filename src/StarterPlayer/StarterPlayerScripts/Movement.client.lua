@@ -28,7 +28,8 @@ end
 local WALK_SPEED = 16
 local SPRINT_SPEED = 25
 local DASH_SPEED = 145
-local DASH_DURATION = 0.28
+local DASH_DURATION = 0.5
+local DASH_DECELERATION_POWER = 1.45
 local COMBAT_ENTRY_PLAYBACK_SPEED = 2
 local DASH_COOLDOWN = 0.68
 local DOUBLE_TAP_WINDOW = 0.28
@@ -57,6 +58,7 @@ local lastDash = 0
 local dashStarted = 0
 local dashUntil = 0
 local dashWorldDirection = Vector3.zero
+local dashMirroredVariant = false
 local shiftLockEnabled = false
 local wasAirborne = false
 local landedAt = 0
@@ -130,6 +132,7 @@ local function setupCharacter(newCharacter)
     dashStarted = 0
     dashUntil = 0
     dashWorldDirection = Vector3.zero
+    dashMirroredVariant = false
     wasAirborne = false
     landedAt = 0
     runClock = 0
@@ -161,22 +164,25 @@ end
 
 local function spawnDashStreaks(worldDirection)
     if not rootPart then return end
+
     local palette = {
         Color3.fromRGB(255, 255, 255),
-        Color3.fromRGB(220, 228, 240),
-        Color3.fromRGB(155, 165, 180),
-        Color3.fromRGB(75, 82, 96),
+        Color3.fromRGB(220, 232, 255),
+        Color3.fromRGB(155, 180, 220),
+        Color3.fromRGB(95, 115, 150),
     }
+    local startPosition = rootPart.Position
+    -- Approximate the distance covered by the same decelerating impulse used
+    -- by the dash physics, then distribute all streaks across that full path.
+    local pathLength = DASH_SPEED * DASH_DURATION / (1 + DASH_DECELERATION_POWER)
+    local right = rootPart.CFrame.RightVector
 
-    -- A denser, brighter burst makes the dash readable without changing
-    -- its movement, timing, or authored animation.
-    for i = 1, 18 do
-        local length = 0.75 + math.random() * 1.15
-        local side = (math.random() - 0.5) * 3.2
-        local height = (math.random() - 0.5) * 2.5
-        local behind = 0.45 + math.random() * 1.65
-        local position = rootPart.Position - worldDirection * behind
-            + rootPart.CFrame.RightVector * side + Vector3.new(0, height, 0)
+    for i = 1, 64 do
+        local progress = (i - 1) / 63
+        local position = startPosition + worldDirection * (pathLength * progress)
+            + right * ((math.random() - 0.5) * 1.8)
+            + Vector3.new(0, (math.random() - 0.5) * 1.8, 0)
+
         local streak = Instance.new("Part")
         streak.Name = "DashStreak"
         streak.Anchored = true
@@ -186,21 +192,23 @@ local function spawnDashStreaks(worldDirection)
         streak.CastShadow = false
         streak.Material = Enum.Material.Neon
         streak.Color = palette[math.random(1, #palette)]
-        streak.Transparency = 0.02 + math.random() * 0.16
-        local thickness = 0.035 + math.random() * 0.035
+        streak.Transparency = 0.04 + math.random() * 0.16
+
+        local length = 0.55 + math.random() * 0.65
+        local thickness = 0.025 + math.random() * 0.035
         streak.Size = Vector3.new(thickness, thickness, length)
         streak.CFrame = CFrame.lookAt(position, position - worldDirection)
-            * CFrame.Angles(0, 0, (math.random() - 0.5) * 0.18)
+            * CFrame.Angles(0, 0, (math.random() - 0.5) * 0.16)
         streak.Parent = workspace
-        local fadeTime = 0.20 + math.random() * 0.10
+
+        local fadeTime = 0.34 + math.random() * 0.12
         TweenService:Create(streak, TweenInfo.new(fadeTime, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
             Transparency = 1,
-            Size = Vector3.new(0.008, 0.008, length * 0.55),
+            Size = Vector3.new(0.006, 0.006, length * 0.6),
         }):Play()
         Debris:AddItem(streak, fadeTime + 0.04)
     end
 end
-
 local function performDashDirection(localDirection)
     if not humanoid or not rootPart or humanoid.Health <= 0 then
         return
@@ -224,6 +232,8 @@ local function performDashDirection(localDirection)
     dashStarted = lastDash
     dashUntil = dashStarted + DASH_DURATION
     dashWorldDirection = worldDirection
+    dashMirroredVariant = not dashMirroredVariant
+    character:SetAttribute("DashAnimationMirrored", dashMirroredVariant)
     spawnDashStreaks(worldDirection)
     local dashServerStart = workspace:GetServerTimeNow()
     character:SetAttribute("DashAnimationDirection", localDirection)
@@ -643,9 +653,13 @@ local function findTargetMotor(targetCharacter, motorName)
     return map[motorName]
 end
 
-local function dashPose(direction, phase, targetCharacter)
+local function dashPose(direction, phase, targetCharacter, mirroredVariant)
     local lateral = math.abs(direction.X) > math.abs(direction.Z)
     local mirrorLeft = lateral and direction.X < 0
+    -- Alternate between the authored Prisma pose and its intelligent
+    -- left/right reflection. The lateral direction correction is combined
+    -- with the alternating style so the two mirrors never stack accidentally.
+    local shouldMirror = mirrorLeft ~= (mirroredVariant == true)
     local clip = lateral and PrismaAnimationData.dashlado
         or direction.Z > 0.35 and PrismaAnimationData.dashtras
         or PrismaAnimationData.dash
@@ -673,7 +687,7 @@ local function dashPose(direction, phase, targetCharacter)
         end
     end
 
-    if mirrorLeft then
+    if shouldMirror then
         local mirrored = {}
         for motor, transform in pairs(pose) do
             local name = motor.Name
@@ -804,7 +818,7 @@ RunService.PreSimulation:Connect(function(deltaTime)
 
         -- The impulse rapidly loses force as the dash progresses.
         -- This creates a distinct burst instead of holding a constant run speed.
-        local falloff = (1 - phase) ^ 1.45
+        local falloff = (1 - phase) ^ DASH_DECELERATION_POWER
         local burstSpeed = DASH_SPEED * falloff
         rootPart.AssemblyLinearVelocity =
             dashWorldDirection * burstSpeed + Vector3.new(0, currentY, 0)
@@ -1063,10 +1077,16 @@ local function renderCombatCharacter(targetCharacter, serverNow)
     if dashElapsed >= 0 and dashElapsed <= dashDuration
         and ((targetCharacter == character and dashStarted > 0) or dashStart > 0) then
         local dashProgress = math.clamp(dashElapsed / dashDuration, 0, 1)
-        -- Ease the authored motion across the same 0.28s window so its
-        -- large pose changes feel less abrupt without extending the dash.
+        -- The complete authored clip is spread across the full 0.5s dash.
+        -- Smoothstep keeps the slower motion controlled at both ends.
         local easedDashProgress = dashProgress * dashProgress * (3 - 2 * dashProgress)
-        local pose = dashPose(direction, easedDashProgress, targetCharacter)
+        local mirroredVariant
+        if targetCharacter == character then
+            mirroredVariant = dashMirroredVariant
+        else
+            mirroredVariant = targetCharacter:GetAttribute("DashAnimationMirrored") == true
+        end
+        local pose = dashPose(direction, easedDashProgress, targetCharacter, mirroredVariant)
         -- Reduce the authored pose travel so the dash reads as one fluid
         -- body movement instead of snapping between distant poses.
         for motor, transform in pairs(pose) do
