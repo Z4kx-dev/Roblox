@@ -166,7 +166,8 @@ path(Vector3.new(0, 26, -265), Vector3.new(0, 26, -365), 10)
 -- Vegetação variada.
 local vegetation = folder("Vegetacao")
 local function makeTree(x, z, scale, variant)
-	local groundY = 25
+	local radialDistance = math.sqrt(x*x + z*z)
+	local groundY = radialDistance > 450 and 14 or (radialDistance > 425 and 19 or 25)
 	local trunkHeight = 12 * scale
 	local trunk = cylinder(vegetation, "Tronco", Vector3.new(x, groundY + trunkHeight / 2, z), 2.4 * scale, trunkHeight, Color3.fromRGB(105, 72, 47), Enum.Material.Wood)
 	trunk.CFrame *= CFrame.Angles(0, 0, rng:NextNumber(-0.08, 0.08))
@@ -327,11 +328,11 @@ beamBetween(dock, "Corda do guindaste", Vector3.new(-2,58,455), Vector3.new(-2,3
 block(dock, "Caixa de carga", Vector3.new(-2,37,455), Vector3.new(7,5,7), Color3.fromRGB(135,92,54), Enum.Material.WoodPlanks)
 -- Barco de pesca.
 local boat = folder("Barco de pesca", dock)
-block(boat, "Casco", Vector3.new(44, 21, 520), Vector3.new(18, 5, 42), Color3.fromRGB(105, 67, 48), Enum.Material.Wood)
-block(boat, "Convés", Vector3.new(44, 24, 520), Vector3.new(16, 1, 36), Color3.fromRGB(153, 112, 72), Enum.Material.WoodPlanks)
-block(boat, "Cabine", Vector3.new(44, 29, 513), Vector3.new(10, 9, 12), Color3.fromRGB(184, 160, 118), Enum.Material.WoodPlanks)
-block(boat, "Mastro", Vector3.new(44, 42, 530), Vector3.new(1.4, 30, 1.4), Color3.fromRGB(96, 68, 45), Enum.Material.Wood)
-block(boat, "Vela", Vector3.new(44, 44, 530), Vector3.new(13, 16, 0.5), Color3.fromRGB(226, 219, 187), Enum.Material.Fabric)
+block(boat, "Casco", Vector3.new(44, 8, 520), Vector3.new(18, 5, 42), Color3.fromRGB(105, 67, 48), Enum.Material.Wood)
+block(boat, "Convés", Vector3.new(44, 11, 520), Vector3.new(16, 1, 36), Color3.fromRGB(153, 112, 72), Enum.Material.WoodPlanks)
+block(boat, "Cabine", Vector3.new(44, 16, 513), Vector3.new(10, 9, 12), Color3.fromRGB(184, 160, 118), Enum.Material.WoodPlanks)
+block(boat, "Mastro", Vector3.new(44, 29, 530), Vector3.new(1.4, 30, 1.4), Color3.fromRGB(96, 68, 45), Enum.Material.Wood)
+block(boat, "Vela", Vector3.new(44, 31, 530), Vector3.new(13, 16, 0.5), Color3.fromRGB(226, 219, 187), Enum.Material.Fabric)
 -- Bóias e redes.
 for i = 1, 8 do
 	local x = rng:NextNumber(-22, 22)
@@ -781,6 +782,11 @@ if not messageEvent then
 end
 for _,player in ipairs(Players:GetPlayers()) do
 	if player:GetAttribute("Gold")==nil then player:SetAttribute("Gold",0) end
+	task.delay(3,function()
+		if player.Parent and messageEvent then
+			messageEvent:FireClient(player,"Bem-vindo à Ilha do Horizonte. Explore o porto, conheça os habitantes e descubra o que existe além das ruínas.","ILHA DO HORIZONTE","Fale com a Capitã Mara para começar.")
+		end
+	end)
 end
 Players.PlayerAdded:Connect(function(player)
 	player:SetAttribute("Gold",0)
