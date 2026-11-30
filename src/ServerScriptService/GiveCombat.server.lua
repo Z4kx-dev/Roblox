@@ -10,6 +10,7 @@ local Workspace = game:GetService("Workspace")
 local TOOL_NAME = "Combate"
 local ATTACK_EVENT_NAME = "CombatAttackRequest"
 local DEFENSE_EVENT_NAME = "CombatDefenseRequest"
+local DASH_ANIMATION_EVENT_NAME = "DashAnimationRequest"
 local FEEDBACK_EVENT_NAME = "CombatFeedbackEvent"
 local NPC_TAG = "TrainingOpponent"
 local VISION_RADIUS = 20
@@ -58,6 +59,7 @@ end
 
 local attackEvent = getRemote(ATTACK_EVENT_NAME)
 local defenseEvent = getRemote(DEFENSE_EVENT_NAME)
+local dashAnimationEvent = getRemote(DASH_ANIMATION_EVENT_NAME)
 local feedbackEvent = getRemote(FEEDBACK_EVENT_NAME)
 
 local function xpForNextLevel(level)
@@ -147,6 +149,7 @@ end
 local nextAttackAt = setmetatable({}, { __mode = "k" })
 local nextComboIndex = setmetatable({}, { __mode = "k" })
 local activeAttacks = setmetatable({}, { __mode = "k" })
+local lastDashAnimationAt = setmetatable({}, { __mode = "k" })
 local trainingNPCs = {}
 local lastNpcThink = 0
 
@@ -199,6 +202,8 @@ local function setupCombatCharacter(character, isNPC)
 	character:SetAttribute("CombatBlocking", false)
 	character:SetAttribute("CombatBlockStartTime", 0)
 	character:SetAttribute("CombatBlockEndTime", 0)
+	character:SetAttribute("DashAnimationStartTime", 0)
+	character:SetAttribute("DashAnimationDirection", Vector3.new(0, 0, -1))
 	character:SetAttribute("CombatBlockImpactAt", 0)
 
 	-- Server-owned health and explicit life-state attributes.
@@ -291,6 +296,7 @@ local function setupCombatCharacter(character, isNPC)
 		character:SetAttribute("CombatBlocking", false)
 		character:SetAttribute("CombatAttackActive", false)
 		character:SetAttribute("CombatAttackStartTime", 0)
+		character:SetAttribute("DashAnimationStartTime", 0)
 		character:SetAttribute("CombatPoseStatus", "DEAD")
 		activeAttacks[character] = nil
 		nextAttackAt[character] = nil
@@ -443,6 +449,29 @@ attackEvent.OnServerEvent:Connect(function(player)
 		return
 	end
 	beginAttack(character)
+end)
+
+
+dashAnimationEvent.OnServerEvent:Connect(function(player, localDirection)
+	if typeof(localDirection) ~= "Vector3" then
+		return
+	end
+	localDirection = Vector3.new(localDirection.X, 0, localDirection.Z)
+	if localDirection.Magnitude < 0.9 or localDirection.Magnitude > 1.1 then
+		return
+	end
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not character or not humanoid or humanoid.Health <= 0 then
+		return
+	end
+	local now = Workspace:GetServerTimeNow()
+	if now - (lastDashAnimationAt[player] or 0) < 0.45 then
+		return
+	end
+	lastDashAnimationAt[player] = now
+	character:SetAttribute("DashAnimationDirection", localDirection.Unit)
+	character:SetAttribute("DashAnimationStartTime", now)
 end)
 
 defenseEvent.OnServerEvent:Connect(function(player, isBlocking)
