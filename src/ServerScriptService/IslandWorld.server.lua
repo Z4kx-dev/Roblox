@@ -85,6 +85,23 @@ local function addLight(parent, color, brightness, range, shadows)
 	return light
 end
 
+local function grantIslandXP(player, amount)
+	local total = math.max(0, math.floor(player:GetAttribute("TotalExperience") or 0)) + math.floor(amount)
+	local level, remaining = 1, total
+	while level < 1000 do
+		local required = 5 * level * level + 10 * level + 20
+		if remaining < required then break end
+		remaining -= required
+		level += 1
+	end
+	local required = level < 1000 and (5 * level * level + 10 * level + 20) or 0
+	player:SetAttribute("TotalExperience", total)
+	player:SetAttribute("Level", level)
+	player:SetAttribute("Experience", remaining)
+	player:SetAttribute("ExperienceToNextLevel", required)
+	player:SetAttribute("CombatDamageMultiplier", 1 + math.min((level - 1) * 0.02, 0.30))
+end
+
 local function addPrompt(parent, action, object, distance, hold)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = action
@@ -405,7 +422,10 @@ end
 -- Gruta da maré: entrada, túnel e cristais luminosos.
 local cave = folder("GrutaDaMare", buildings)
 local cx, cz = -315, -265
-ball(cave, "Morro da gruta", Vector3.new(cx,42,cz), Vector3.new(90,55,85), Color3.fromRGB(78,87,80), Enum.Material.Rock)
+ball(cave, "Rocha esquerda da gruta", Vector3.new(cx-34,42,cz), Vector3.new(35,55,85), Color3.fromRGB(78,87,80), Enum.Material.Rock)
+ball(cave, "Rocha direita da gruta", Vector3.new(cx+34,42,cz), Vector3.new(35,55,85), Color3.fromRGB(78,87,80), Enum.Material.Rock)
+ball(cave, "Teto rochoso da gruta", Vector3.new(cx,62,cz), Vector3.new(48,20,85), Color3.fromRGB(78,87,80), Enum.Material.Rock)
+ball(cave, "Fundo rochoso da gruta", Vector3.new(cx,42,cz-31), Vector3.new(58,55,24), Color3.fromRGB(78,87,80), Enum.Material.Rock)
 block(cave, "Abertura da gruta", Vector3.new(cx,30,cz+37), Vector3.new(34,25,4), Color3.fromRGB(19,28,29), Enum.Material.Slate, nil, {canCollide=false})
 -- O corredor e a câmara ficam visíveis ao entrar no morro.
 block(cave, "Chao da gruta", Vector3.new(cx,25,cz+58), Vector3.new(55,2,70), Color3.fromRGB(74,78,73), Enum.Material.Slate)
@@ -439,7 +459,7 @@ end)
 -- Cachoeira e lagoa escondem a entrada da gruta.
 local waterfall = part(cave, "Cachoeira", Vector3.new(31,39,2), CFrame.new(cx,44,cz+28), Color3.fromRGB(100,198,218), Enum.Material.Glass, {transparency=0.3,canCollide=false})
 addLight(waterfall, Color3.fromRGB(88,193,220), 0.45, 22)
-cylinder(cave, "Lagoa da cachoeira", Vector3.new(cx,17,cz+22), 55, 2, Color3.fromRGB(68,151,173), Enum.Material.Glass)
+cylinder(cave, "Lagoa da cachoeira", Vector3.new(cx,26,cz+22), 55, 2, Color3.fromRGB(68,151,173), Enum.Material.Glass)
 
 -- Trilha suspensa entre as árvores e mirante.
 local lookout = folder("Mirante", buildings)
@@ -546,7 +566,7 @@ local function createVillager(def)
 				local rewards = {captain={gold=90,xp=55},map={gold=110,xp=65},light={gold=140,xp=85}}
 				local reward = rewards[qid]
 				player:SetAttribute("Gold",(player:GetAttribute("Gold") or 0)+reward.gold)
-				player:SetAttribute("TotalExperience",(player:GetAttribute("TotalExperience") or 0)+reward.xp)
+				grantIslandXP(player,reward.xp)
 				player:SetAttribute("IslandQuest_"..qid.."_State","DONE")
 				event:FireClient(player,"Missão concluída. A ilha ficou um pouco mais segura graças a você.","MISSÃO CONCLUÍDA","+"..reward.gold.." moedas  |  +"..reward.xp.." XP")
 			elseif state=="ACTIVE" then
