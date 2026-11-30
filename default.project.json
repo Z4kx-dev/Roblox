@@ -1,21 +1,32 @@
 {
-  "name": "Roblox",
+  "name": "KorczakWorld",
   "tree": {
     "$className": "DataModel",
     "Workspace": {
       "$className": "Workspace",
       "$path": "src/Workspace"
     },
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "$path": "src/ReplicatedStorage"
+    },
     "StarterPlayer": {
       "$className": "StarterPlayer",
       "StarterPlayerScripts": {
         "$className": "StarterPlayerScripts",
-        "$path": "src/StarterPlayer/StarterPlayerScripts"
+        "KorczakLobby": {
+          "$path": "src/StarterPlayer/StarterPlayerScripts/KorczakLobby.client.lua"
+        }
       }
     },
     "ServerScriptService": {
       "$className": "ServerScriptService",
-      "$path": "src/ServerScriptService"
+      "KorczakCore": {
+        "$path": "src/ServerScriptService/KorczakCore.server.lua"
+      },
+      "KorczakWorldProfileService": {
+        "$path": "src/ServerScriptService/KorczakWorldProfileService.lua"
+      }
     }
   }
 }
