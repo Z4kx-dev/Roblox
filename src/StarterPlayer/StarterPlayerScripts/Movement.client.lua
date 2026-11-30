@@ -207,8 +207,16 @@ local function createMobileControls()
     if not UserInputService.TouchEnabled then
         return
     end
-    pcall(function()
-        StarterGui:SetCore("JumpButtonEnabled", false)
+    task.spawn(function()
+        for _ = 1, 12 do
+            local ok = pcall(function()
+                StarterGui:SetCore("JumpButtonEnabled", false)
+            end)
+            if ok then
+                break
+            end
+            task.wait(0.25)
+        end
     end)
 
     local playerGui = player:WaitForChild("PlayerGui")
