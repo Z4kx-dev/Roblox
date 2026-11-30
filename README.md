@@ -58,6 +58,18 @@ Os vínculos e reputações são registrados como atributos da sessão do jogado
 
 O script também mantém os sistemas já presentes no projeto: diálogos e missões, coleta de fragmentos e cristais, inimigos R15, moedas, XP, mensagens, pontos de interesse, rotinas autônomas e fauna. 
 
+
+### Etapa 4: exploração, missões e conteúdo
+
+- Diário de campo com registro individual de oito locais: farol, gruta, mirante, moinho, ruínas, lago, povoado pesqueiro e ilhota.
+- Recompensas de exploração em moedas e experiência, contabilizadas por jogador.
+- Quatro esconderijos com recompensas únicas por jogador.
+- Coleta ambiental de ervas medicinais, madeira à deriva e sucata, com contagem individual no inventário da sessão.
+- Quadro de contratos com duas atividades independentes: eliminar três Corsários da Névoa e dois Guardiões das Ruínas.
+- Progresso dos contratos integrado ao crédito de eliminações do servidor; pagamento é retirado no quadro após cumprir os objetivos.
+- HUD com diário de campo, descobertas, materiais coletados e progresso dos contratos.
+- Os registros de exploração, recursos, caches e contratos usam atributos de sessão. Persistência entre sessões por DataStore não foi adicionada.
+
 ## Automação
 
 Cada push para `main` executa o Rojo e gera `game.rbxlx`, disponível como artefato do GitHub Actions.
