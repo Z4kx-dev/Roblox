@@ -3,6 +3,7 @@ local Players=game:GetService("Players")
 local ReplicatedStorage=game:GetService("ReplicatedStorage")
 local RunService=game:GetService("RunService")
 local StarterGui=game:GetService("StarterGui")
+local UserInputService=game:GetService("UserInputService")
 local Lighting=game:GetService("Lighting")
 local Config=require(ReplicatedStorage:WaitForChild("KorczakConfig"))
 if Config.RuntimeMode~="Lobby" then return end
@@ -16,8 +17,9 @@ local profileUpdated=ReplicatedStorage:WaitForChild("LobbyProfileUpdated",30)
 local feedback=ReplicatedStorage:WaitForChild("LobbyActionFeedback",30)
 local gameplayAction=ReplicatedStorage:WaitForChild("KorczakGameplayAction",30)
 local getCatalog=ReplicatedStorage:WaitForChild("KorczakGetCatalog",30)
+local rotateAvatar=ReplicatedStorage:WaitForChild("LobbyRotateAvatar",30)
 local catalog=nil
-if not(getProfile and saveNotes and allocateStat and applyOutfit and profileUpdated and feedback and gameplayAction and getCatalog) then warn("[KorczakLobby] Remotes ausentes."); return end
+if not(getProfile and saveNotes and allocateStat and applyOutfit and profileUpdated and feedback and gameplayAction and getCatalog and rotateAvatar) then warn("[KorczakLobby] Remotes ausentes."); return end
 
 pcall(function()
  local module=require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule"))
@@ -45,10 +47,47 @@ player.CharacterAdded:Connect(function() task.wait(.2); bindCamera() end)
 workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(bindCamera)
 bindCamera()
 
+-- Arrastar fora dos controles gira somente o avatar. A câmera permanece fixa.
+local rotating=false
+local lastPointerX=nil
+local activeTouch=nil
+local function pointerOverGui(position)
+ local ok,objects=pcall(function() return guiParent:GetGuiObjectsAtPosition(position.X,position.Y) end)
+ return ok and #objects>0
+end
+local function rotateFromX(x)
+ if lastPointerX then
+  local delta=math.clamp((x-lastPointerX)*0.008,-0.22,0.22)
+  if math.abs(delta)>0.001 then rotateAvatar:FireServer(delta) end
+ end
+ lastPointerX=x
+end
+UserInputService.InputBegan:Connect(function(input,processed)
+ if processed then return end
+ if input.UserInputType==Enum.UserInputType.MouseButton1 then
+  local pos=UserInputService:GetMouseLocation()
+  if not pointerOverGui(pos) then rotating=true; lastPointerX=pos.X end
+ elseif input.UserInputType==Enum.UserInputType.Touch then
+  if not pointerOverGui(input.Position) then activeTouch=input; lastPointerX=input.Position.X end
+ end
+end)
+UserInputService.InputChanged:Connect(function(input)
+ if rotating and input.UserInputType==Enum.UserInputType.MouseMovement then
+  rotateFromX(UserInputService:GetMouseLocation().X)
+ elseif activeTouch and input==activeTouch then
+  rotateFromX(input.Position.X)
+ end
+end)
+UserInputService.InputEnded:Connect(function(input)
+ if input.UserInputType==Enum.UserInputType.MouseButton1 then rotating=false; lastPointerX=nil end
+ if activeTouch and input==activeTouch then activeTouch=nil; lastPointerX=nil end
+end)
+
 local old=guiParent:FindFirstChild("KorczakLobby"); if old then old:Destroy() end
 local gui=Instance.new("ScreenGui"); gui.Name="KorczakLobby"; gui.ResetOnSpawn=false
 gui.IgnoreGuiInset=true; gui.DisplayOrder=100; gui.ZIndexBehavior=Enum.ZIndexBehavior.Sibling; gui.Parent=guiParent
-local bg=Instance.new("Frame"); bg.Name="Background"; bg.Size=UDim2.fromScale(1,1)\nbg.BackgroundTransparency=1; bg.BorderSizePixel=0; bg.Parent=gui
+local bg=Instance.new("Frame"); bg.Name="Background"; bg.Size=UDim2.fromScale(1,1)
+bg.BackgroundTransparency=1; bg.BorderSizePixel=0; bg.Parent=gui
 local function round(obj,r) local c=Instance.new("UICorner"); c.CornerRadius=UDim.new(0,r); c.Parent=obj end
 local function outline(obj)
  local s=Instance.new("UIStroke"); s.Color=Color3.fromRGB(180,151,103); s.Transparency=.58; s.Parent=obj
@@ -66,7 +105,9 @@ local function makeButton(parent,name,value,size,pos,callback)
  b.Text=value; b.TextColor3=Color3.fromRGB(230,234,243); b.TextSize=12; b.Font=Enum.Font.GothamBold
  b.Parent=parent; round(b,9); outline(b); b.Activated:Connect(callback); return b
 end
-local profile={}\nlocal toast\nlocal header=Instance.new("Frame"); header.Name="Header"; header.Position=UDim2.new(.2,0,0,14)
+local profile={}
+local toast
+local header=Instance.new("Frame"); header.Name="Header"; header.Position=UDim2.new(.2,0,0,14)
 header.Size=UDim2.new(.6,0,0,68); header.BackgroundColor3=Color3.fromRGB(16,21,34); header.BackgroundTransparency=.08
 header.BorderSizePixel=0; header.Parent=gui
 -- Corte diagonal discreto no canto inferior esquerdo, mantendo o restante do header reto.
@@ -88,9 +129,15 @@ addGems.Font=Enum.Font.GothamBold; addGems.TextSize=20; addGems.Parent=header; r
 addGems.Activated:Connect(function() toast("A loja de Gemas será conectada quando o sistema de monetização for definido.",false) end)
 local nav=Instance.new("Frame"); nav.Name="Navigation"; nav.BackgroundTransparency=1; nav.Parent=gui
 local panel=Instance.new("Frame"); panel.Name="ContentPanel"; panel.BackgroundColor3=Color3.fromRGB(17,23,37)
-panel.BackgroundTransparency=.08; panel.BorderSizePixel=0; panel.Parent=gui; round(panel,16); outline(panel)
-local scroll=Instance.new("ScrollingFrame"); scroll.Name="PageScroll"; scroll.Position=UDim2.fromOffset(12,12)
-scroll.Size=UDim2.new(1,-24,1,-24); scroll.BackgroundTransparency=1; scroll.BorderSizePixel=0
+panel.Position=UDim2.new(0,82,.5,0); panel.AnchorPoint=Vector2.new(0,.5); panel.Size=UDim2.new(0,350,.76,0)
+panel.BackgroundTransparency=.06; panel.BorderSizePixel=0; panel.Parent=gui; round(panel,16); outline(panel)
+local closePanel=Instance.new("TextButton"); closePanel.Name="ClosePanel"; closePanel.Size=UDim2.fromOffset(30,30)
+closePanel.Position=UDim2.new(1,-40,0,8); closePanel.BackgroundColor3=Color3.fromRGB(40,48,64)
+closePanel.BorderSizePixel=0; closePanel.Text="×"; closePanel.TextColor3=Color3.fromRGB(235,239,247)
+closePanel.TextSize=22; closePanel.Font=Enum.Font.GothamBold; closePanel.Parent=panel; round(closePanel,15)
+closePanel.Activated:Connect(function() panel.Visible=false end)
+local scroll=Instance.new("ScrollingFrame"); scroll.Name="PageScroll"; scroll.Position=UDim2.fromOffset(12,46)
+scroll.Size=UDim2.new(1,-24,1,-58); scroll.BackgroundTransparency=1; scroll.BorderSizePixel=0
 scroll.ScrollBarThickness=3; scroll.AutomaticCanvasSize=Enum.AutomaticSize.Y; scroll.CanvasSize=UDim2.new()
 scroll.Parent=panel
 local page=Instance.new("Frame"); page.Name="Page"; page.Size=UDim2.new(1,-6,0,620); page.BackgroundTransparency=1; page.Parent=scroll
@@ -168,6 +215,12 @@ local function showTab(tab)
    applyOutfit:FireServer(s,p)
   end)
   page.Size=UDim2.new(1,-6,0,y+250)
+ elseif tab=="Configurações" then
+  addTitle("CONFIGURAÇÕES","Controles do lobby e preferências de visualização.")
+  text(page,"CameraMode","CÂMERA  •  FIXA",UDim2.new(1,-16,0,30),UDim2.fromOffset(8,100),Enum.Font.GothamBold,Color3.fromRGB(141,215,190)).TextSize=13
+  text(page,"AvatarMode","PERSONAGEM  •  GIRAR AO ARRASTAR",UDim2.new(1,-16,0,42),UDim2.fromOffset(8,140),Enum.Font.GothamBold,Color3.fromRGB(141,215,190)).TextSize=12
+  text(page,"MovementMode","Movimentação, pulo e rotação livre da câmera ficam desativados neste lobby.",UDim2.new(1,-16,0,60),UDim2.fromOffset(8,190),Enum.Font.Gotham,Color3.fromRGB(192,201,218)).TextSize=11
+  page.Size=UDim2.new(1,-6,0,280)
  elseif tab=="Anotações" then
   addTitle("ANOTAÇÕES","Notas privadas salvas no perfil do Korczak World.")
   local box=input("Notes","Escreva suas anotações...",100,profile.notes or "",260)
@@ -281,8 +334,7 @@ for i,name in ipairs(tabs) do
  b.Parent=nav; round(b,22); outline(b); navButtons[name]=b
  b.Activated:Connect(function()
   showTab(name)
-  -- As páginas de gestão permanecem fora da tela inicial; a prévia do avatar fica livre.
-  toast(name.." selecionado.",true)
+  panel.Visible=true
  end)
 end
 local play=Instance.new("TextButton"); play.Name="PlayButton"; play.AnchorPoint=Vector2.new(1,1)
@@ -323,7 +375,12 @@ local function layout()
   for i,name in ipairs(tabs) do local b=navButtons[name]; b.Position=UDim2.fromOffset(0,(i-1)*60); b.Size=UDim2.fromOffset(46,46); b.TextSize=21 end
   play.Size=UDim2.fromOffset(176,58); play.Position=UDim2.new(1,-28,1,-26); play.TextSize=19
  end
- panel.Visible=false
+ panel.Visible=true
+ if mobile then
+  panel.Position=UDim2.new(0,62,.5,0); panel.Size=UDim2.new(1,-74,.72,0)
+ else
+  panel.Position=UDim2.new(0,84,.5,0); panel.Size=UDim2.new(0,360,.76,0)
+ end
  worldCard.Visible=false
 end
 profileUpdated.OnClientEvent:Connect(function(data,reason)
@@ -341,6 +398,8 @@ local function bindLayout()
 end
 workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(bindLayout)
 bindLayout()
-panel.Visible=false\nif getSnapshot() then showTab("Personagem") else
+panel.Visible=true
+showTab("Personagem")
+if getSnapshot() then gems.Text=tostring(profile.gems or 0); showTab("Personagem") else
  task.spawn(function() for _=1,10 do task.wait(1); if getSnapshot() then showTab(active); return end end end)
 end
