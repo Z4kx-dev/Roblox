@@ -403,8 +403,13 @@ local function layout()
   playerName.Position=UDim2.fromOffset(58,0); playerName.Size=UDim2.new(.42,0,1,0); playerName.TextSize=13
   emerald.Position=UDim2.new(1,-138,0,14); gems.Position=UDim2.new(1,-112,0,14); gems.Size=UDim2.fromOffset(62,28)
   addGems.Position=UDim2.new(1,-38,0,15); addGems.Size=UDim2.fromOffset(27,27)
-  nav.Position=UDim2.new(0,10,.5,-174); nav.Size=UDim2.fromOffset(48,348)
-  for i,name in ipairs(tabs) do local b=navButtons[name]; b.Position=UDim2.fromOffset(0,(i-1)*58); b.Size=UDim2.fromOffset(42,42); b.TextSize=19 end
+  local desiredButton,desiredGap=36,8
+  local scale=math.min(1,(size.Y*.75)/(#tabs*desiredButton+(#tabs-1)*desiredGap))
+  local buttonSize,gap=desiredButton*scale,desiredGap*scale
+  local step=buttonSize+gap
+  local stackHeight=#tabs*buttonSize+(#tabs-1)*gap
+  nav.Position=UDim2.new(0,10,.5,-stackHeight/2); nav.Size=UDim2.new(0,buttonSize,0,stackHeight)
+  for i,name in ipairs(tabs) do local b=navButtons[name]; b.Position=UDim2.fromOffset(0,(i-1)*step); b.Size=UDim2.fromOffset(buttonSize,buttonSize); b.TextSize=16*scale end
   play.Size=UDim2.fromOffset(138,50); play.Position=UDim2.new(1,-18,1,-18); play.TextSize=16
  else
   header.Position=UDim2.new(.2,0,0,14); header.Size=UDim2.new(.6,0,0,68)
@@ -412,8 +417,13 @@ local function layout()
   playerName.Position=UDim2.fromOffset(70,0); playerName.Size=UDim2.new(.45,0,1,0); playerName.TextSize=16
   emerald.Position=UDim2.new(1,-176,0,18); gems.Position=UDim2.new(1,-146,0,18); gems.Size=UDim2.fromOffset(82,30)
   addGems.Position=UDim2.new(1,-48,0,20); addGems.Size=UDim2.fromOffset(28,28)
-  nav.Position=UDim2.new(0,24,.5,-184); nav.Size=UDim2.fromOffset(50,368)
-  for i,name in ipairs(tabs) do local b=navButtons[name]; b.Position=UDim2.fromOffset(0,(i-1)*60); b.Size=UDim2.fromOffset(46,46); b.TextSize=21 end
+  local desiredButton,desiredGap=38,10
+  local scale=math.min(1,(size.Y*.75)/(#tabs*desiredButton+(#tabs-1)*desiredGap))
+  local buttonSize,gap=desiredButton*scale,desiredGap*scale
+  local step=buttonSize+gap
+  local stackHeight=#tabs*buttonSize+(#tabs-1)*gap
+  nav.Position=UDim2.new(0,24,.5,-stackHeight/2); nav.Size=UDim2.new(0,buttonSize,0,stackHeight)
+  for i,name in ipairs(tabs) do local b=navButtons[name]; b.Position=UDim2.fromOffset(0,(i-1)*step); b.Size=UDim2.fromOffset(buttonSize,buttonSize); b.TextSize=17*scale end
   play.Size=UDim2.fromOffset(176,58); play.Position=UDim2.new(1,-28,1,-26); play.TextSize=19
  end
  panel.Visible=true
