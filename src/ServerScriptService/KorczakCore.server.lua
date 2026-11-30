@@ -34,9 +34,9 @@ local function buildStage()
  if not floor then floor=part(Workspace,"Platform",Vector3.new(500,1,500),CFrame.new(0,-.5,0),Color3.fromRGB(24,29,41),Enum.Material.Slate) end
  floor.Anchored=true; floor.Size=Vector3.new(500,1,500); floor.Position=Vector3.new(0,-.5,0)
  floor.Material=Enum.Material.Slate; floor.Color=Color3.fromRGB(24,29,41)
- part(folder,"AvatarPedestal",Vector3.new(28,1.2,28),CFrame.new(0,.65,0),Color3.fromRGB(43,51,69),Enum.Material.Metal,Enum.PartType.Cylinder)
- part(folder,"PedestalTrim",Vector3.new(29.4,.22,29.4),CFrame.new(0,1.31,0),Color3.fromRGB(177,145,91),Enum.Material.Neon,Enum.PartType.Cylinder)
- part(folder,"PedestalTop",Vector3.new(26.6,.16,26.6),CFrame.new(0,1.48,0),Color3.fromRGB(54,62,80),Enum.Material.Slate,Enum.PartType.Cylinder)
+ part(folder,"AvatarPedestal",Vector3.new(1.2,28,28),CFrame.new(0,.65,0)*CFrame.Angles(0,0,math.rad(90)),Color3.fromRGB(43,51,69),Enum.Material.Metal,Enum.PartType.Cylinder)
+ part(folder,"PedestalTrim",Vector3.new(.22,29.4,29.4),CFrame.new(0,1.31,0)*CFrame.Angles(0,0,math.rad(90)),Color3.fromRGB(177,145,91),Enum.Material.Neon,Enum.PartType.Cylinder)
+ part(folder,"PedestalTop",Vector3.new(.16,26.6,26.6),CFrame.new(0,1.48,0)*CFrame.Angles(0,0,math.rad(90)),Color3.fromRGB(54,62,80),Enum.Material.Slate,Enum.PartType.Cylinder)
  local spawn=Workspace:FindFirstChild("PlayerSpawn")
  if not spawn or not spawn:IsA("SpawnLocation") then
   if spawn then spawn:Destroy() end; spawn=Instance.new("SpawnLocation"); spawn.Name="PlayerSpawn"; spawn.Parent=Workspace
@@ -110,6 +110,7 @@ local function setupPlayer(player)
  if player.Parent then
   local ok,err=pcall(function() player:LoadCharacterAsync() end)
   if not ok then warn("[KorczakLobby] "..tostring(err)); player:Kick("Não foi possível carregar seu avatar. Tente novamente."); return end
+  profileUpdated:FireClient(player,Profiles:GetClientSnapshot(player),"ProfileLoaded")
  end
  task.spawn(function()
   local lastSave=os.clock()
