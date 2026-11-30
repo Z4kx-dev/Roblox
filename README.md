@@ -8,6 +8,20 @@ Projeto Roblox gerenciado pelo GitHub e construído com [Rojo](https://rojo.spac
 - `src/ServerScriptService/`: scripts executados no servidor.
 - `.github/workflows/deploy.yml`: build automático e publicação opcional.
 
+## Ilha do Horizonte
+
+O mapa principal é gerado por `src/ServerScriptService/IslandWorld.server.lua` e inclui:
+
+- Ilha circular com aproximadamente 990 studs de diâmetro e oceano ao redor.
+- Vila costeira, praça, taverna, casas mobiliadas, oficina, armazém e posto de vigia.
+- Porto com cais, barco de pesca, guindaste, bóias e iluminação.
+- Farol, floresta, mirante elevado, ruínas ancestrais e gruta com cachoeira.
+- Habitantes com interações, três missões, fragmentos colecionáveis e inimigos R15 com perseguição e ataque.
+- Segredos exploráveis, incluindo um baú antigo, um patinho dourado e um portal adormecido para futuros mundos do crossover.
+- HUD de missões e moedas em `IslandHUD.client.lua`.
+
+O cenário é criado em runtime no servidor. Não exige Roblox Studio.
+
 ## Automação
 
 Cada push para `main` executa o Rojo e gera `game.rbxlx`, disponível como artefato da execução do GitHub Actions.
