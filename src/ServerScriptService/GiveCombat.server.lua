@@ -137,7 +137,7 @@ local function loadProgression(player)
 				local lock = previous.sessionLock
 				if typeof(lock) == "table"
 					and tonumber(lock.expiresAt) ~= nil
-					and lock.expiresAt > os.time()
+					and tonumber(lock.expiresAt) > os.time()
 					and lock.jobId ~= SESSION_OWNER then
 					return nil
 				end
@@ -312,7 +312,7 @@ local function releaseSessionLock(player)
 		end)
 	end)
 	return ok and typeof(result) == "table"
-		and (result.sessionLock == nil or result.sessionLock.jobId ~= SESSION_OWNER)
+		and (typeof(result.sessionLock) ~= "table" or result.sessionLock.jobId ~= SESSION_OWNER)
 end
 
 local function awardExperience(player, amount, reason)
