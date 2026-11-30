@@ -55,6 +55,12 @@ A experiência atual inicia no lobby visual. O avatar original da conta Roblox �
 
 O código compartilhável no futuro não implica dados compartilhados. Cada mundo futuro deverá ter seu próprio identificador, DataStore, esquema e chaves. Nesta etapa, somente Korczak World possui perfil e persistência.
 
+## Auditoria de integridade da Etapa 1
+
+A revisão adicional corrigiu gravações concorrentes do perfil, validação de XP/quantidades/IDs de roupa, referências de equipamento órfãs e truncamento de texto UTF-8. O lobby só confirma alterações depois de salvar com sucesso; se o autosave falhar, a sessão é encerrada para não continuar acumulando progresso sem persistência.
+
+A validação da progressão testa as transições e os limites matemáticos dos 1.000 níveis, além das verificações estruturais de isolamento, remotes, perfil e interface.
+
 ## Validação
 
 O workflow executa:
