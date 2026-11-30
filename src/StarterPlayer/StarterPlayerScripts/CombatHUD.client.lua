@@ -9,9 +9,18 @@ local RunService = game:GetService("RunService")
 local player = Players.LocalPlayer
 local TOOL_NAME = "Combate"
 local attackRequest = ReplicatedStorage:WaitForChild("CombatAttackRequest")
+local defenseRequest = ReplicatedStorage:WaitForChild("CombatDefenseRequest")
 
-pcall(function()
-    StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
+task.spawn(function()
+    for _ = 1, 12 do
+        local ok = pcall(function()
+            StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
+        end)
+        if ok then
+            break
+        end
+        task.wait(0.25)
+    end
 end)
 
 local playerGui = player:WaitForChild("PlayerGui")
@@ -194,6 +203,67 @@ slot.Activated:Connect(function()
     end
     task.defer(refreshSlot)
 end)
+
+-- Mobile guard control: hold to defend, release to lower the guard.
+if UserInputService.TouchEnabled then
+    local guardButton = Instance.new("TextButton")
+    guardButton.Name = "GuardButton"
+    guardButton.AnchorPoint = Vector2.new(1, 1)
+    guardButton.Position = UDim2.new(0.5, -48, 1, -26)
+    guardButton.Size = UDim2.fromOffset(58, 58)
+    guardButton.BackgroundColor3 = Color3.fromRGB(24, 31, 46)
+    guardButton.BackgroundTransparency = 0.06
+    guardButton.BorderSizePixel = 0
+    guardButton.Text = ""
+    guardButton.AutoButtonColor = false
+    guardButton.Parent = gui
+    rounded(guardButton, 16)
+
+    local guardStroke = Instance.new("UIStroke")
+    guardStroke.Color = Color3.fromRGB(112, 174, 255)
+    guardStroke.Thickness = 2
+    guardStroke.Parent = guardButton
+
+    local shield = Instance.new("Frame")
+    shield.AnchorPoint = Vector2.new(0.5, 0.5)
+    shield.Position = UDim2.fromScale(0.5, 0.48)
+    shield.Size = UDim2.fromOffset(25, 29)
+    shield.BackgroundColor3 = Color3.fromRGB(225, 237, 255)
+    shield.BorderSizePixel = 0
+    shield.Parent = guardButton
+    rounded(shield, 7)
+
+    local shieldMark = Instance.new("Frame")
+    shieldMark.AnchorPoint = Vector2.new(0.5, 0.5)
+    shieldMark.Position = UDim2.fromScale(0.5, 0.5)
+    shieldMark.Size = UDim2.fromOffset(5, 16)
+    shieldMark.BackgroundColor3 = Color3.fromRGB(55, 84, 125)
+    shieldMark.BorderSizePixel = 0
+    shieldMark.Parent = shield
+    rounded(shieldMark, 2)
+
+    local guarding = false
+    local function setGuard(enabled)
+        if guarding == enabled then return end
+        guarding = enabled
+        defenseRequest:FireServer(enabled)
+        guardStroke.Color = enabled and Color3.fromRGB(91, 235, 166) or Color3.fromRGB(112, 174, 255)
+        guardButton.BackgroundColor3 = enabled and Color3.fromRGB(27, 65, 53) or Color3.fromRGB(24, 31, 46)
+    end
+    guardButton.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+            setGuard(true)
+        end
+    end)
+    guardButton.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+            setGuard(false)
+        end
+    end)
+    guardButton.Activated:Connect(function()
+        -- Activated is intentionally inert: defense is hold-to-block.
+    end)
+end
 
 local function updateHealth()
     local character = player.Character
