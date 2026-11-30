@@ -601,15 +601,12 @@ local function dashPose(direction, phase, targetCharacter)
         end
     end
 
-    -- Reorient the imported body motion to match the selected dash direction.
-    local yaw = 0
-    if direction.Z > 0.35 then
-        yaw = math.pi
-    elseif direction.X < -0.35 then
-        yaw = -math.pi / 2
-    elseif direction.X > 0.35 then
-        yaw = math.pi / 2
-    end
+    -- Reorient the imported body motion to match the exact local dash vector,
+    -- including diagonal mobile-stick directions.
+    local flatDirection = Vector3.new(direction.X, 0, direction.Z)
+    local yaw = flatDirection.Magnitude > 0.001
+        and math.atan2(flatDirection.X, -flatDirection.Z)
+        or 0
     if yaw ~= 0 then
         local rootMotor
         if targetCharacter then
