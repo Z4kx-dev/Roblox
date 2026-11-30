@@ -9,8 +9,6 @@ if Config.RuntimeMode~="Lobby" then return end
 Players.CharacterAutoLoads=false
 Players.RespawnTime=5
 pcall(function() StarterPlayer.CharacterRigType=Enum.HumanoidRigType.R15 end)
-Players.RespawnTime=5
-pcall(function() StarterPlayer.CharacterRigType=Enum.HumanoidRigType.R15 end)
 local function remote(name,class)
  local item=ReplicatedStorage:FindFirstChild(name)
  if item and not item:IsA(class) then item:Destroy(); item=nil end
@@ -67,8 +65,7 @@ local function freezeAvatar(player,character)
  humanoid.WalkSpeed=0; humanoid.JumpPower=0; humanoid.JumpHeight=0; humanoid.AutoRotate=false
  humanoid.DisplayDistanceType=Enum.HumanoidDisplayDistanceType.None
  humanoid.HealthDisplayType=Enum.HumanoidHealthDisplayType.AlwaysOff
- humanoid.WalkSpeed=0; humanoid.JumpPower=0; humanoid.JumpHeight=0; humanoid.AutoRotate=false
- humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping,false)
+ pcall(function() humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping,false) end)
  local root=character:WaitForChild("HumanoidRootPart",15); if not root then return end
  root.Anchored=true
  pcall(function() humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping,false) end)
