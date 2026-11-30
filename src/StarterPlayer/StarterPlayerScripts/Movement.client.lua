@@ -15,7 +15,7 @@ local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
 
 local player = Players.LocalPlayer
-local PrismaAnimationData = require(script.Parent:WaitForChild("PrismaAnimationData"))
+local PrismaAnimationData = require(script.Parent:WaitForChild("CombatAnimationData"))
 
 local function isAnimatableJoint(item)
     return item:IsA("Motor6D") or item:IsA("AnimationConstraint")
