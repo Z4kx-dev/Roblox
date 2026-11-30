@@ -473,6 +473,10 @@ local function buildBuilding(cfg)
 			block(model,"Frontão triangular estilizado",Vector3.new(cx+sx*width*0.24,y+height+width*0.12,cz+halfD-0.2),Vector3.new(width*0.48,4,1.2),cfg.gableColor or wall,Enum.Material.WoodPlanks)
 		end
 	end
+	if cfg.kind=="tavern" then
+		block(model,"Chaminé de tijolos",Vector3.new(cx+width*0.29,y+height+8,cz-depth*0.27),Vector3.new(4.5,16,4.5),Color3.fromRGB(105,82,67),Enum.Material.Brick)
+		block(model,"Coroamento da chaminé",Vector3.new(cx+width*0.29,y+height+16.2,cz-depth*0.27),Vector3.new(6,1.2,6),Color3.fromRGB(76,69,62),Enum.Material.Slate)
+	end
 	-- Interior: divisórias baixas, iluminação, tapete e mobiliário próprio por função.
 	block(model,"Tapete central",Vector3.new(cx,y+0.48,cz-2),Vector3.new(width*0.42,0.12,depth*0.32),cfg.rug or Color3.fromRGB(126,76,58),Enum.Material.Fabric)
 	local lamp=part(model,"Luminária interna",Vector3.new(1.2,1.2,1.2),CFrame.new(cx,y+height-1.8,cz),Color3.fromRGB(255,207,133),Enum.Material.Neon,{canCollide=false})
@@ -895,8 +899,8 @@ for i,pos in ipairs(crystalQuestPositions) do
 end
 
 -- Easter egg: patinho dourado escondido na chaminé da taverna.
-local duck = ball(buildings,"Patinho dourado",Vector3.new(78,47,118),Vector3.new(2.4,2,2.7),Color3.fromRGB(255,203,56),Enum.Material.Metal)
-ball(buildings,"Bico do patinho",Vector3.new(78,46.7,116.6),Vector3.new(1,0.65,0.9),Color3.fromRGB(255,126,48),Enum.Material.SmoothPlastic)
+local duck = ball(buildings,"Patinho dourado",Vector3.new(88,63,110),Vector3.new(2.4,2,2.7),Color3.fromRGB(255,203,56),Enum.Material.Metal)
+ball(buildings,"Bico do patinho",Vector3.new(88,62.7,108.6),Vector3.new(1,0.65,0.9),Color3.fromRGB(255,126,48),Enum.Material.SmoothPlastic)
 local duckPrompt=addPrompt(duck,"Investigar","Objeto estranho na chaminé",8,0.5)
 local duckClaims={}
 duckPrompt.Triggered:Connect(function(player)
@@ -1115,4 +1119,4 @@ for i=1,4 do
 	end
 end
 
-print("[Ilha do Horizonte] Etapa 1: terreno irregular de 1.500 studs, biomas, lago, cachoeira, rio, trilhas, costa e ilha secundária gerados.")
+print("[Ilha do Horizonte] Etapas 1 e 2: geografia, biomas, hidrografia, assentamentos, arquitetura distinta, interiores, porto, farol e ruínas gerados.")
