@@ -156,6 +156,18 @@ xpFill.BorderSizePixel = 0
 xpFill.Parent = xpTrack
 rounded(xpFill, 5)
 
+local damageBonusLabel = Instance.new("TextLabel")
+damageBonusLabel.Name = "DamageBonus"
+damageBonusLabel.Position = UDim2.fromOffset(10, 40)
+damageBonusLabel.Size = UDim2.fromOffset(100, 10)
+damageBonusLabel.BackgroundTransparency = 1
+damageBonusLabel.Font = Enum.Font.GothamBold
+damageBonusLabel.Text = "+0% DANO"
+damageBonusLabel.TextColor3 = Color3.fromRGB(255, 194, 91)
+damageBonusLabel.TextSize = 8
+damageBonusLabel.TextXAlignment = Enum.TextXAlignment.Left
+damageBonusLabel.Parent = progressionPanel
+
 local levelUpBanner = Instance.new("TextLabel")
 levelUpBanner.Name = "LevelUpBanner"
 levelUpBanner.AnchorPoint = Vector2.new(0.5, 0)
@@ -371,6 +383,8 @@ local function updateProgression()
     local required = player:GetAttribute("ExperienceToNextLevel") or 35
     levelLabel.Text = "NÍVEL " .. tostring(level)
     xpLabel.Text = string.format("XP %d / %d", math.floor(current), math.floor(required))
+    local multiplier = player:GetAttribute("CombatDamageMultiplier") or 1
+    damageBonusLabel.Text = string.format("+%d%% DANO", math.floor((multiplier - 1) * 100 + 0.5))
     local ratio = required > 0 and math.clamp(current / required, 0, 1) or 1
     xpFill.Size = UDim2.fromScale(ratio, 1)
 end
@@ -456,6 +470,7 @@ player:GetAttributeChangedSignal("MaxStamina"):Connect(updateStamina)
 player:GetAttributeChangedSignal("Level"):Connect(updateProgression)
 player:GetAttributeChangedSignal("Experience"):Connect(updateProgression)
 player:GetAttributeChangedSignal("ExperienceToNextLevel"):Connect(updateProgression)
+player:GetAttributeChangedSignal("CombatDamageMultiplier"):Connect(updateProgression)
 player:GetAttributeChangedSignal("ExperienceAt"):Connect(showExperienceGain)
 player:GetAttributeChangedSignal("LevelUpAt"):Connect(showLevelUp)
 
