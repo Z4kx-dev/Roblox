@@ -10,7 +10,6 @@ local Profiles=require(script.Parent:WaitForChild("KorczakWorldProfileService"))
 Players.CharacterAutoLoads=false
 Players.RespawnTime=5
 pcall(function() StarterPlayer.CharacterRigType=Enum.HumanoidRigType.R15 end)
-
 local function remote(name,class)
  local item=ReplicatedStorage:FindFirstChild(name)
  if item and not item:IsA(class) then item:Destroy(); item=nil end
@@ -23,12 +22,10 @@ local allocateStat=remote("LobbyAllocateStat","RemoteEvent")
 local applyOutfit=remote("LobbyApplyOutfit","RemoteEvent")
 local profileUpdated=remote("LobbyProfileUpdated","RemoteEvent")
 local feedback=remote("LobbyActionFeedback","RemoteEvent")
-
 local function part(parent,name,size,cf,color,material,shape)
- local p=Instance.new("Part"); p.Name=name; p.Size=size; p.CFrame=cf
- p.Anchored=true; p.CanCollide=true; p.CanTouch=false; p.Material=material; p.Color=color
- if shape then p.Shape=shape end
- p.Parent=parent; return p
+ local p=Instance.new("Part"); p.Name=name; p.Size=size; p.CFrame=cf; p.Anchored=true
+ p.CanCollide=true; p.CanTouch=false; p.Material=material; p.Color=color
+ if shape then p.Shape=shape end; p.Parent=parent; return p
 end
 local function buildStage()
  local old=Workspace:FindFirstChild("KorczakLobbyStage"); if old then old:Destroy() end
@@ -42,8 +39,7 @@ local function buildStage()
  part(folder,"PedestalTop",Vector3.new(26.6,.16,26.6),CFrame.new(0,1.48,0),Color3.fromRGB(54,62,80),Enum.Material.Slate,Enum.PartType.Cylinder)
  local spawn=Workspace:FindFirstChild("PlayerSpawn")
  if not spawn or not spawn:IsA("SpawnLocation") then
-  if spawn then spawn:Destroy() end
-  spawn=Instance.new("SpawnLocation"); spawn.Name="PlayerSpawn"; spawn.Parent=Workspace
+  if spawn then spawn:Destroy() end; spawn=Instance.new("SpawnLocation"); spawn.Name="PlayerSpawn"; spawn.Parent=Workspace
  end
  spawn.Anchored=true; spawn.Neutral=true; spawn.AllowTeamChangeOnTouch=false
  spawn.Size=Vector3.new(7,1,7); spawn.Position=Vector3.new(0,1.9,0)
@@ -57,7 +53,6 @@ local function buildStage()
  atmosphere.Glare=.12; atmosphere.Haze=1.1; atmosphere.Parent=Lighting
 end
 buildStage()
-
 local function freezeAvatar(player,character)
  local humanoid=character:WaitForChild("Humanoid",15); if not humanoid then return end
  humanoid.DisplayDistanceType=Enum.HumanoidDisplayDistanceType.None
@@ -66,24 +61,20 @@ local function freezeAvatar(player,character)
  humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping,false)
  local root=character:WaitForChild("HumanoidRootPart",15); if not root then return end
  root.Anchored=true
- root.CFrame=CFrame.lookAt(Vector3.new(0,3.15,0),Vector3.new(0,3.15,10))
+ root.CFrame=CFrame.lookAt(Vector3.new(0,4.15,0),Vector3.new(0,4.15,10))
  character:SetAttribute("KorczakLobbyAvatar",true); player:SetAttribute("LobbyMode",true)
 end
-
 local cooldowns=setmetatable({}, {__mode="k"})
 local function allow(player,key,delay)
- cooldowns[player]=cooldowns[player] or {}
- local now=os.clock(); local last=cooldowns[player][key] or 0
- if now-last<delay then return false end
- cooldowns[player][key]=now; return true
+ cooldowns[player]=cooldowns[player] or {}; local now=os.clock(); local last=cooldowns[player][key] or 0
+ if now-last<delay then return false end; cooldowns[player][key]=now; return true
 end
 getProfile.OnServerInvoke=function(player)
- if not Profiles:IsLoaded(player) then return nil end
- return Profiles:GetClientSnapshot(player)
+ if not Profiles:IsLoaded(player) then return nil end; return Profiles:GetClientSnapshot(player)
 end
-saveNotes.OnServerEvent:Connect(function(player,text)
+saveNotes.OnServerEvent:Connect(function(player,value)
  if not allow(player,"notes",1) then return end
- if not Profiles:UpdateNotes(player,text) then feedback:FireClient(player,false,"Não foi possível salvar as anotações."); return end
+ if not Profiles:UpdateNotes(player,value) then feedback:FireClient(player,false,"Não foi possível salvar as anotações."); return end
  profileUpdated:FireClient(player,Profiles:GetClientSnapshot(player),"NotesSaved")
 end)
 allocateStat.OnServerEvent:Connect(function(player,key)
@@ -101,13 +92,11 @@ applyOutfit.OnServerEvent:Connect(function(player,shirt,pants)
  profileUpdated:FireClient(player,Profiles:GetClientSnapshot(player),"OutfitSaved")
  feedback:FireClient(player,true,"A aparência foi atualizada.")
 end)
-
 local function setupPlayer(player)
  player:SetAttribute("LobbyMode",true); player:SetAttribute("ProfileReady",false)
  player.CharacterAdded:Connect(function(character)
   task.spawn(function()
-   Profiles:ApplySavedOutfit(player)
-   freezeAvatar(player,character)
+   Profiles:ApplySavedOutfit(player); freezeAvatar(player,character)
    local humanoid=character:FindFirstChildOfClass("Humanoid")
    if humanoid then humanoid.Died:Connect(function()
     task.delay(3,function() if player.Parent and Profiles:IsLoaded(player) then pcall(function() player:LoadCharacterAsync() end) end end)
@@ -127,11 +116,7 @@ local function setupPlayer(player)
   while player.Parent and Profiles:IsLoaded(player) do
    task.wait(Config.SessionRenewInterval)
    if not player.Parent or not Profiles:IsLoaded(player) then break end
-   if not Profiles:Renew(player) then
-    player:SetAttribute("ProfileReady",false)
-    player:Kick("Sua sessão perdeu a proteção de dados. Entre novamente.")
-    break
-   end
+   if not Profiles:Renew(player) then player:SetAttribute("ProfileReady",false); player:Kick("Sua sessão perdeu a proteção de dados. Entre novamente."); break end
    if os.clock()-lastSave>=Config.AutosaveInterval then Profiles:Save(player); lastSave=os.clock() end
   end
  end)
@@ -141,10 +126,7 @@ for _,player in ipairs(Players:GetPlayers()) do task.spawn(setupPlayer,player) e
 Players.PlayerRemoving:Connect(function(player) Profiles:Release(player); cooldowns[player]=nil end)
 game:BindToClose(function()
  local pending=0
- for _,player in ipairs(Players:GetPlayers()) do
-  pending+=1
-  task.spawn(function() Profiles:Release(player); pending-=1 end)
- end
+ for _,player in ipairs(Players:GetPlayers()) do pending+=1; task.spawn(function() Profiles:Release(player); pending-=1 end) end
  local deadline=os.clock()+25
  while pending>0 and os.clock()<deadline do task.wait(.1) end
 end)
