@@ -26,8 +26,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Validate project integration
+      - name: Validate legacy regressions
         run: python3 tools/validate_project.py
+
+      - name: Validate Korczak World Stage 1
+        run: python3 tools/validate_korczak_stage1.py
 
       - name: Inspect Prisma3D animation projects
         run: python3 tools/inspect_prisma.py
@@ -80,7 +83,6 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  # A commit message containing [publish] also triggers deployment.
   publish:
     name: Publish to Roblox
     needs: build
