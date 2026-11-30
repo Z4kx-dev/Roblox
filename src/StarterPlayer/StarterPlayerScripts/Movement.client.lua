@@ -9,6 +9,7 @@
 ]]
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CollectionService = game:GetService("CollectionService")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
@@ -16,6 +17,7 @@ local StarterGui = game:GetService("StarterGui")
 
 local player = Players.LocalPlayer
 local PrismaAnimationData = require(script.Parent:WaitForChild("CombatAnimationData"))
+local dashAnimationEvent = ReplicatedStorage:WaitForChild("DashAnimationRequest")
 
 local function isAnimatableJoint(item)
     return item:IsA("Motor6D") or item:IsA("AnimationConstraint")
@@ -52,7 +54,6 @@ local lastTap = {}
 local lastDash = 0
 local dashStarted = 0
 local dashUntil = 0
-local dashAnimationUntil = 0
 local dashLocalDirection = Vector3.zero
 local dashWorldDirection = Vector3.zero
 local shiftLockEnabled = false
@@ -126,7 +127,6 @@ local function setupCharacter(newCharacter)
     lastTap = {}
     lastDash = 0
     dashUntil = 0
-    dashAnimationUntil = 0
     wasAirborne = false
     landedAt = 0
     runClock = 0
@@ -178,9 +178,12 @@ local function performDashDirection(localDirection)
     lastDash = os.clock()
     dashStarted = lastDash
     dashUntil = dashStarted + DASH_DURATION
-    dashAnimationUntil = dashStarted + (PrismaAnimationData.dash and PrismaAnimationData.dash.duration or DASH_DURATION)
     dashLocalDirection = localDirection
     dashWorldDirection = worldDirection
+    local dashServerStart = workspace:GetServerTimeNow()
+    character:SetAttribute("DashAnimationDirection", localDirection)
+    character:SetAttribute("DashAnimationStartTime", dashServerStart)
+    dashAnimationEvent:FireServer(localDirection)
 
     -- A dash is a short burst with a strong launch and natural falloff.
     -- It is not a temporary WalkSpeed increase and does not depend on sprinting.
@@ -571,7 +574,7 @@ local function prismaJointDelta(clip, sourceJointName, time)
     return base:ToObjectSpace(current)
 end
 
-local function dashPose(direction, phase)
+local function dashPose(direction, phase, targetCharacter)
     local clip = PrismaAnimationData.dash
     local time = math.clamp(phase, 0, 1) * clip.duration
     local pose = makePose()
@@ -585,7 +588,17 @@ local function dashPose(direction, phase)
             delta = prismaJointDelta(clip, sourceName, time)
         end
         local aliases = motorName == "Root" and {"Root", "RootJoint"} or {motorName}
-        local motor = findMotor(table.unpack(aliases))
+        local motor
+        for _, alias in ipairs(aliases) do
+            local candidate = targetCharacter and targetCharacter:FindFirstChild(alias, true)
+            if candidate and candidate:IsA("Motor6D") then
+                motor = candidate
+                break
+            end
+        end
+        if not motor then
+            motor = findMotor(table.unpack(aliases))
+        end
         if motor then
             pose[motor] = delta
         end
@@ -684,7 +697,6 @@ RunService.PreSimulation:Connect(function(deltaTime)
     local moving = humanoid.MoveDirection.Magnitude > 0.08
     local airborne = humanoid.FloorMaterial == Enum.Material.Air
     local isDashing = now < dashUntil
-    local isDashAnimating = now < dashAnimationUntil
 
     if isDashing then
         local elapsed = now - dashStarted
@@ -736,14 +748,7 @@ RunService.PreSimulation:Connect(function(deltaTime)
         return
     end
 
-    if isDashAnimating then
-        local elapsed = now - dashStarted
-        local animationDuration = PrismaAnimationData.dash.duration
-        local phase = math.clamp(elapsed / animationDuration, 0, 1)
-        local fadeIn = smoothstep(elapsed / DASH_BLEND_IN)
-        local fadeOut = smoothstep((animationDuration - elapsed) / DASH_BLEND_OUT)
-        applyPose(dashPose(dashLocalDirection, phase), math.min(fadeIn, fadeOut), true)
-    elseif airborne then
+    if airborne then
         applyPose(jumpPose(rootPart.AssemblyLinearVelocity.Y, now - (landedAt or now)), 1)
     elseif now - landedAt < LANDING_TIME then
         applyPose(landingPose(now - landedAt), 1)
@@ -927,6 +932,26 @@ local function getAttackDelta(clip, motorName, time)
 end
 
 local function renderCombatCharacter(targetCharacter, serverNow)
+    local dashStart = targetCharacter:GetAttribute("DashAnimationStartTime") or 0
+    local dashDuration = PrismaAnimationData.dash.duration
+    local dashElapsed = serverNow - dashStart
+    if dashStart > 0 and dashElapsed >= 0 and dashElapsed <= dashDuration then
+        local direction = targetCharacter:GetAttribute("DashAnimationDirection")
+        if typeof(direction) ~= "Vector3" then
+            direction = Vector3.new(0, 0, -1)
+        end
+        local pose = dashPose(direction, dashElapsed / dashDuration, targetCharacter)
+        local fadeIn = smoothstep(dashElapsed / DASH_BLEND_IN)
+        local fadeOut = smoothstep((dashDuration - dashElapsed) / DASH_BLEND_OUT)
+        local weight = math.min(fadeIn, fadeOut)
+        for motor, transform in pairs(pose) do
+            if motor and motor.Parent then
+                motor.Transform = CFrame.identity:Lerp(transform, weight)
+            end
+        end
+        return
+    end
+
     local equipped = targetCharacter:GetAttribute("CombatPoseActive") == true
         or targetCharacter:FindFirstChild("Combate") ~= nil
     if not equipped then
