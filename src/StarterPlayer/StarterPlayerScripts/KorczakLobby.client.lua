@@ -366,7 +366,7 @@ local function showTab(tab)
  for name,b in pairs(navButtons) do b.BackgroundColor3=name==tab and Color3.fromRGB(89,72,52) or Color3.fromRGB(37,46,65) end
 end
 local tabs={"Personagem","Inventário","Missões","Objetivos","Anotações","Configurações"}
-local tabIcons={Personagem="♙",Inventário="▣",Missões="⚑",Objetivos="◎",Anotações="✎",Configurações="⚙"}
+local tabIcons={["Personagem"]="♙",["Inventário"]="▣",["Missões"]="⚑",["Objetivos"]="◎",["Anotações"]="✎",["Configurações"]="⚙"}
 for i,name in ipairs(tabs) do
  local b=Instance.new("TextButton"); b.Name="Tab_"..name; b.Size=UDim2.fromOffset(44,44)
  b.BackgroundColor3=Color3.fromRGB(28,36,51); b.BorderSizePixel=0; b.AutoButtonColor=true
