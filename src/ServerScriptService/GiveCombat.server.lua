@@ -115,52 +115,115 @@ local function isPersistedAttribute(name)
 	return false
 end
 
+local SESSION_LOCK_SECONDS = 180
+local SESSION_RENEW_INTERVAL = 60
+local SESSION_OWNER = game.JobId ~= "" and game.JobId or ("server-" .. tostring(game.PlaceId))
+local sessionActive = setmetatable({}, { __mode = "k" })
+
 local function loadProgression(player)
 	player:SetAttribute("ProgressionLoaded", false)
 	player:SetAttribute("ProfileReady", false)
 	local totalXP = 0
-	local success, data
-	for attempt = 1, 3 do
-		success, data = pcall(function()
-			return progressionStore:GetAsync("u_" .. player.UserId)
-		end)
-		if success then break end
-		task.wait(attempt)
-	end
-	if success then
-		if typeof(data) == "table" then
-			totalXP = math.max(0, math.floor(tonumber(data.totalXP) or 0))
-			local savedAttributes = typeof(data.attributes) == "table" and data.attributes or {}
-			for name, value in pairs(savedAttributes) do
-				if typeof(name) == "string" and #name <= 100 and isPersistedAttribute(name) then
-					local valueType = typeof(value)
-					if valueType == "boolean" or valueType == "string" then
-						if valueType ~= "string" or #value <= 1000 then
-							player:SetAttribute(name, value)
-						end
-					elseif valueType == "number" and value == value and math.abs(value) < 1000000000000 then
-						player:SetAttribute(name, value)
-					end
+	local data
+	local lastError = "perfil ocupado por outro servidor"
+	local key = "u_" .. player.UserId
+
+	-- A aquisição do bloqueio e a leitura do perfil acontecem na mesma operação
+	-- atômica. Um servidor não carrega um perfil que outro servidor está usando.
+	for attempt = 1, 5 do
+		local ok, result = pcall(function()
+			return progressionStore:UpdateAsync(key, function(previous)
+				previous = typeof(previous) == "table" and previous or {}
+				local lock = previous.sessionLock
+				if typeof(lock) == "table"
+					and tonumber(lock.expiresAt) ~= nil
+					and lock.expiresAt > os.time()
+					and lock.jobId ~= SESSION_OWNER then
+					return nil
 				end
+				previous.sessionLock = {
+					jobId = SESSION_OWNER,
+					expiresAt = os.time() + SESSION_LOCK_SECONDS,
+				}
+				return previous
+			end)
+		end)
+		if ok and typeof(result) == "table"
+			and typeof(result.sessionLock) == "table"
+			and result.sessionLock.jobId == SESSION_OWNER then
+			data = result
+			break
+		end
+		lastError = ok and "perfil já está aberto em outro servidor" or tostring(result)
+		task.wait(math.min(attempt * 2, 8))
+	end
+
+	if not data then
+		warn("[Perfil] Não foi possível adquirir o perfil de " .. player.UserId .. ": " .. lastError)
+		return false
+	end
+
+	totalXP = math.max(0, math.floor(tonumber(data.totalXP) or 0))
+	local savedAttributes = typeof(data.attributes) == "table" and data.attributes or {}
+	for name, value in pairs(savedAttributes) do
+		if typeof(name) == "string" and #name <= 100 and isPersistedAttribute(name) then
+			local valueType = typeof(value)
+			if valueType == "boolean" or valueType == "string" then
+				if valueType ~= "string" or #value <= 1000 then
+					player:SetAttribute(name, value)
+				end
+			elseif valueType == "number" and value == value and math.abs(value) < 1000000000000 then
+				player:SetAttribute(name, value)
 			end
 		end
-		refreshProgressionAttributes(player, totalXP)
-		player:SetAttribute("ProgressionLoaded", true)
-	else
-		refreshProgressionAttributes(player, totalXP)
-		warn("[Progressao] Nao foi possivel carregar os dados de " .. player.UserId .. ": " .. tostring(data))
 	end
-	-- A falha temporaria de DataStore nao bloqueia o jogo; apenas impede salvar
-	-- sobre um perfil que nao foi carregado com seguranca.
+
+	refreshProgressionAttributes(player, totalXP)
+	player:SetAttribute("ProgressionLoaded", true)
 	player:SetAttribute("ProfileReady", true)
+	sessionActive[player] = true
+
+	-- Renova o lease durante toda a sessão. Se perder o bloqueio, interrompe
+	-- a sessão antes que ela possa sobrescrever o perfil de outro servidor.
+	task.spawn(function()
+		while player.Parent and sessionActive[player] do
+			task.wait(SESSION_RENEW_INTERVAL)
+			if not player.Parent or not sessionActive[player] then break end
+			local ok, renewed = pcall(function()
+				return progressionStore:UpdateAsync(key, function(previous)
+					if typeof(previous) ~= "table"
+						or typeof(previous.sessionLock) ~= "table"
+						or previous.sessionLock.jobId ~= SESSION_OWNER then
+						return nil
+					end
+					previous.sessionLock.expiresAt = os.time() + SESSION_LOCK_SECONDS
+					return previous
+				end)
+			end)
+			if not ok or typeof(renewed) ~= "table"
+				or typeof(renewed.sessionLock) ~= "table"
+				or renewed.sessionLock.jobId ~= SESSION_OWNER then
+				sessionActive[player] = nil
+				player:SetAttribute("ProgressionLoaded", false)
+				player:SetAttribute("ProfileReady", false)
+				warn("[Perfil] Bloqueio de sessão perdido para " .. player.UserId .. "; encerrando para proteger os dados.")
+				if player.Parent then
+					player:Kick("Não foi possível manter sua sessão de dados segura. Entre novamente em instantes.")
+				end
+				break
+			end
+		end
+	end)
+	return true
 end
 
 local saveInProgress = setmetatable({}, { __mode = "k" })
 local saveQueued = setmetatable({}, { __mode = "k" })
+local saveResult = setmetatable({}, { __mode = "k" })
 
 local function saveProgression(player)
-	if player:GetAttribute("ProgressionLoaded") ~= true then
-		return
+	if player:GetAttribute("ProgressionLoaded") ~= true or not sessionActive[player] then
+		return false
 	end
 	if saveInProgress[player] then
 		saveQueued[player] = true
@@ -168,9 +231,11 @@ local function saveProgression(player)
 		while saveInProgress[player] and os.clock() < deadline do
 			task.wait(0.05)
 		end
-		return
+		return saveInProgress[player] ~= true and saveResult[player] == true
 	end
+
 	saveInProgress[player] = true
+	local allSaved = true
 	repeat
 		saveQueued[player] = nil
 		local totalXP = math.max(0, math.floor(player:GetAttribute("TotalExperience") or 0))
@@ -187,26 +252,67 @@ local function saveProgression(player)
 				end
 			end
 		end
-		local ok, err = pcall(function()
-			progressionStore:UpdateAsync("u_" .. player.UserId, function(previous)
-				previous = typeof(previous) == "table" and previous or {}
-				previous.totalXP = math.max(tonumber(previous.totalXP) or 0, totalXP)
-				local attributes = typeof(previous.attributes) == "table" and previous.attributes or {}
-				for name, value in pairs(snapshot) do
-					attributes[name] = value
-				end
-				previous.attributes = attributes
-				previous.updatedAt = os.time()
-				return previous
+
+		local saved = false
+		local lastError
+		for attempt = 1, 3 do
+			local ok, result = pcall(function()
+				return progressionStore:UpdateAsync("u_" .. player.UserId, function(previous)
+					if typeof(previous) ~= "table"
+						or typeof(previous.sessionLock) ~= "table"
+						or previous.sessionLock.jobId ~= SESSION_OWNER then
+						return nil
+					end
+					previous.totalXP = math.max(tonumber(previous.totalXP) or 0, totalXP)
+					local attributes = typeof(previous.attributes) == "table" and previous.attributes or {}
+					for name, value in pairs(snapshot) do
+						attributes[name] = value
+					end
+					previous.attributes = attributes
+					previous.updatedAt = os.time()
+					previous.sessionLock.expiresAt = os.time() + SESSION_LOCK_SECONDS
+					return previous
+				end)
 			end)
-		end)
-		if not ok then
-			warn("[Perfil] Falha ao salvar dados de " .. player.UserId .. ": " .. tostring(err))
+			if ok and typeof(result) == "table"
+				and typeof(result.sessionLock) == "table"
+				and result.sessionLock.jobId == SESSION_OWNER then
+				saved = true
+				break
+			end
+			lastError = ok and "bloqueio de sessão ausente ou pertencente a outro servidor" or tostring(result)
+			task.wait(attempt * 1.5)
+		end
+
+		if not saved then
+			warn("[Perfil] Falha ao salvar dados de " .. player.UserId .. ": " .. tostring(lastError))
+			allSaved = false
 			break
 		end
 	until not saveQueued[player]
+
 	saveQueued[player] = nil
 	saveInProgress[player] = nil
+	saveResult[player] = allSaved
+	return allSaved
+end
+
+local function releaseSessionLock(player)
+	if not sessionActive[player] then return false end
+	sessionActive[player] = nil
+	local ok, result = pcall(function()
+		return progressionStore:UpdateAsync("u_" .. player.UserId, function(previous)
+			if typeof(previous) ~= "table"
+				or typeof(previous.sessionLock) ~= "table"
+				or previous.sessionLock.jobId ~= SESSION_OWNER then
+				return nil
+			end
+			previous.sessionLock = nil
+			return previous
+		end)
+	end)
+	return ok and typeof(result) == "table"
+		and (result.sessionLock == nil or result.sessionLock.jobId ~= SESSION_OWNER)
 end
 
 local function awardExperience(player, amount, reason)
@@ -738,7 +844,11 @@ local function setupPlayer(player)
 	player:SetAttribute("Experience", 0)
 	player:SetAttribute("ExperienceToNextLevel", xpForNextLevel(1))
 	player:SetAttribute("CombatDamageMultiplier", 1)
-	loadProgression(player)
+	if not loadProgression(player) then
+		player:Kick("Não foi possível carregar seus dados com segurança. Tente entrar novamente em instantes.")
+		initializedPlayers[player] = nil
+		return
+	end
 	local starterGear = player:WaitForChild("StarterGear")
 	local backpack = player:WaitForChild("Backpack")
 	if not starterGear:FindFirstChild(TOOL_NAME) then
@@ -868,7 +978,8 @@ RunService.Heartbeat:Connect(function()
 end)
 
 Players.PlayerRemoving:Connect(function(player)
-	saveProgression(player)
+		local saved = saveProgression(player)
+		if saved then releaseSessionLock(player) end
 	local state = trainingNPCs[player]
 	if state and state.model then
 		state.model:Destroy()
@@ -895,7 +1006,8 @@ game:BindToClose(function()
 	for _, player in ipairs(Players:GetPlayers()) do
 		pending += 1
 		task.spawn(function()
-			saveProgression(player)
+			local saved = saveProgression(player)
+			if saved then releaseSessionLock(player) end
 			pending -= 1
 		end)
 	end
