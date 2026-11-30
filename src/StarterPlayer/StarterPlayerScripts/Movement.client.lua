@@ -695,7 +695,10 @@ local function dashPose(direction, phase, targetCharacter)
     -- Reorient the imported body motion to match the exact local dash vector,
     -- including diagonal mobile-stick directions.
     local flatDirection = Vector3.new(direction.X, 0, direction.Z)
-    local yaw = flatDirection.Magnitude > 0.001
+    -- Side/back clips are authored in the character's own local space.
+    -- Do not rotate the torso toward those movement directions.
+    local usesDirectionalClip = lateral or direction.Z > 0.35
+    local yaw = not usesDirectionalClip and flatDirection.Magnitude > 0.001
         and math.atan2(flatDirection.X, -flatDirection.Z)
         or 0
     if yaw ~= 0 then
