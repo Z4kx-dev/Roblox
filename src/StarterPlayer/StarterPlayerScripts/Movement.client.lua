@@ -999,10 +999,11 @@ local function renderCombatCharacter(targetCharacter, serverNow)
         local joint = joints[jointName]
         if joint and joint.Parent then
             local baseTransform = getAttackDelta(entryClip, jointName, entryElapsed)
+            local combatPose = baseTransform:Lerp(defenderTransform, blockAlpha)
             if attackClip then
-                joint.Transform = baseTransform * getAttackDelta(attackClip, jointName, attackElapsed)
+                joint.Transform = combatPose * getAttackDelta(attackClip, jointName, attackElapsed)
             else
-                joint.Transform = baseTransform:Lerp(defenderTransform, blockAlpha)
+                joint.Transform = combatPose
             end
         end
     end
