@@ -353,7 +353,7 @@ local function applyAttackHit(attacker, attackIndex)
 					target:SetAttribute("CombatLastDamageBlocked", blocked)
 					target:SetAttribute("CombatLastAttackerUserId", attackerPlayer and attackerPlayer.UserId or attacker:GetAttribute("OwnerUserId") or 0)
 					local killed = targetHumanoid.Health <= 0
-					feedbackEvent:FireAllClients(target, actualDamage, blocked, killed)
+					feedbackEvent:FireAllClients(target, actualDamage, blocked, killed, attackerPlayer and attackerPlayer.UserId or 0)
 					if attackerPlayer and CollectionService:HasTag(target, NPC_TAG) then
 						local damageXP = math.max(1, math.floor(actualDamage * XP_DAMAGE_RATE))
 						awardExperience(attackerPlayer, damageXP, "DAMAGE")
@@ -577,7 +577,7 @@ local function setupPlayer(player)
 	player:SetAttribute("Experience", 0)
 	player:SetAttribute("ExperienceToNextLevel", xpForNextLevel(1))
 	player:SetAttribute("CombatDamageMultiplier", 1)
-	task.spawn(loadProgression, player)
+	loadProgression(player)
 	local starterGear = player:WaitForChild("StarterGear")
 	local backpack = player:WaitForChild("Backpack")
 	if not starterGear:FindFirstChild(TOOL_NAME) then
