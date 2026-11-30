@@ -344,8 +344,10 @@ local function spawnTrainingOpponent(player, character)
 	npcHumanoid.AutoRotate = true
 	npc:PivotTo(ownerRoot.CFrame * CFrame.new(0, 0, -8))
 	for _, descendant in ipairs(npc:GetDescendants()) do
-		if descendant:IsA("BasePart") then
-			descendant:SetNetworkOwner(nil)
+		if descendant:IsA("BasePart") and not descendant.Anchored then
+			pcall(function()
+				descendant:SetNetworkOwner(nil)
+			end)
 		end
 	end
 
@@ -424,7 +426,7 @@ RunService.Heartbeat:Connect(function()
 			local canSee = distance <= VISION_RADIUS and hasLineOfSight(npc, ownerCharacter)
 			if canSee then
 				local flatTarget = Vector3.new(ownerRoot.Position.X, npcRoot.Position.Y, ownerRoot.Position.Z)
-				if distance > 0.1 then
+				if distance > 0.1 and distance <= ATTACK_RANGE + 0.5 then
 					npcRoot.CFrame = CFrame.lookAt(npcRoot.Position, flatTarget)
 				end
 
