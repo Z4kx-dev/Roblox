@@ -830,68 +830,75 @@ RunService.PreSimulation:Connect(function(deltaTime)
 end)
 
 
--- COMBAT GUARD POSE ---------------------------------------------------------
--- New Roblox experiences may use AnimationConstraint instead of Motor6D
--- for avatar joints. Both expose Transform and are written after Animator
--- evaluation in PreSimulation.
+-- COMBAT POSE + FBX SNAPSHOT ATTACKS -----------------------------------------
+-- The supplied FBX files contain static R15 mesh snapshots, not animation
+-- curves. Their per-part rigid transforms were extracted and converted into
+-- these two attack poses. The client interpolates between the guard and each
+-- snapshot, using server-synchronized timestamps so every player sees it.
 
 local combatJointCache = setmetatable({}, { __mode = "k" })
 
--- Original R15 combat stance coordinates, converted from degrees to radians.
--- Body-part coordinates map to the corresponding R15 joint:
--- upper arms -> shoulders, lower arms -> elbows, hands -> wrists,
--- upper torso -> waist, root -> root joint, legs -> hips/knees/ankles,
--- head -> neck.
--- Exact source labels and rotations supplied for the R15 body parts.
--- Values are degrees. Each body part is driven by its corresponding Motor6D /
--- AnimationConstraint joint, listed in JOINT_FOR_PART below.
-local COMBAT_PART_OFFSETS = {
-    -- Rotations extracted from the uploaded Novo Projeto (1).glb.
-    -- Each quaternion is the local rotation of the corresponding GLTF bone.
-    -- CFrame.new(position, quaternion) preserves the source orientation
-    -- without Euler-angle conversion or rounding.
-    righthand = CFrame.new(0, 0, 0, 0.024909224, 0.001922655, -0.076956641, 0.99672138),
-    rightlowerarm = CFrame.new(0, 0, 0, 0.569564409, 0.000000417, 0.000000339, 0.821946704),
-    rightupperarm = CFrame.new(0, 0, 0, 0.56762576, 0.255107542, -0.19074136, 0.759169857),
+local COMBAT_GUARD_POSE = {
+    Root = CFrame.new(0, 0, 0, 0, -0.077989609, 0, 0.996954172),
+    Waist = CFrame.new(0, 0, 0, -0.060340521, 0.064745169, 0.003977955, 0.9960679),
+    Neck = CFrame.identity,
 
-    lefthand = CFrame.new(0, 0, 0, -0.000000268, 0.000000151, 0.184517767, 0.982829178),
-    leftlowerarm = CFrame.new(0, 0, 0, 0.542301116, -0.000000183, -0.000000492, 0.840184206),
-    leftupperarm = CFrame.new(0, 0, 0, 0.476406286, -0.091923727, 0.282699452, 0.827446735),
+    RightShoulder = CFrame.new(0, 0, 0, 0.56762576, 0.255107542, -0.19074136, 0.759169857),
+    RightElbow = CFrame.new(0, 0, 0, 0.569564409, 0.000000417, 0.000000339, 0.821946704),
+    RightWrist = CFrame.new(0, 0, 0, 0.024909224, 0.001922655, -0.076956641, 0.99672138),
 
-    uppertorso = CFrame.new(0, 0, 0, -0.060340521, 0.064745169, 0.003977955, 0.9960679),
-    root = CFrame.new(0, 0, 0, 0, -0.077989609, 0, 0.996954172),
-    leftupperleg = CFrame.new(0, 0, 0, 0.218291682, -0.000000015, 0.000000004, 0.97588357),
-    rightupperleg = CFrame.new(0, 0, 0, 0.123184002, -0.453800461, 0.063504908, 0.880260172),
-    leftlowerleg = CFrame.new(0, 0, 0, -0.220297614, -0.000000044, 0.000000004, 0.975432705),
-    rightlowerleg = CFrame.new(0, 0, 0, -0.143883289, 0.00000003, -0.000000313, 0.989594664),
-    leftfoot = CFrame.new(0, 0, 0, -0.151884463, -0.000000009, -0.000000012, 0.988398255),
-    rightfoot = CFrame.identity,
-    head = CFrame.identity,
+    LeftShoulder = CFrame.new(0, 0, 0, 0.476406286, -0.091923727, 0.282699452, 0.827446735),
+    LeftElbow = CFrame.new(0, 0, 0, 0.542301116, -0.000000183, -0.000000492, 0.840184206),
+    LeftWrist = CFrame.new(0, 0, 0, -0.000000268, 0.000000151, 0.184517767, 0.982829178),
+
+    RightHip = CFrame.new(0, 0, 0, 0.123184002, -0.453800461, 0.063504908, 0.880260172),
+    LeftHip = CFrame.new(0, 0, 0, 0.218291682, -0.000000015, 0.000000004, 0.97588357),
+    RightKnee = CFrame.new(0, 0, 0, -0.143883289, 0.00000003, -0.000000313, 0.989594664),
+    LeftKnee = CFrame.new(0, 0, 0, -0.220297614, -0.000000044, 0.000000004, 0.975432705),
+    RightAnkle = CFrame.identity,
+    LeftAnkle = CFrame.new(0, 0, 0, -0.151884463, -0.000000009, -0.000000012, 0.988398255),
 }
 
--- R15 part label -> joint that controls that part.
-local JOINT_FOR_PART = {
-    righthand = "RightWrist",
-    rightlowerarm = "RightElbow",
-    rightupperarm = "RightShoulder",
+local COMBAT_ATTACK_POSES = {
+    [1] = {
+        Root = CFrame.new(0, 0, 0, 0.000000001, -0.015201384, 0, 0.999884452),
+        Waist = CFrame.new(0, 0, 0, -0.016605728, 0.241796424, 0.028045837, 0.969779444),
+        Neck = CFrame.new(0, 0, 0, 0.058092581, -0.004570356, 0.024124147, 0.998009213),
+        LeftShoulder = CFrame.new(0, 0, 0, -0.182212313, 0.017745830, 0.201859744, 0.962151964),
+        RightShoulder = CFrame.new(0, 0, 0, 0.140827843, -0.223633783, -0.172261446, 0.948937007),
+        LeftElbow = CFrame.new(0, 0, 0, 0.448662339, 0.054800489, -0.037917790, 0.891213360),
+        RightElbow = CFrame.new(0, 0, 0, 0.224152126, -0.281925531, 0.115575145, 0.925697686),
+        LeftWrist = CFrame.new(0, 0, 0, 0.001002608, -0.000399618, 0.185297530, 0.982681872),
+        RightWrist = CFrame.new(0, 0, 0, -0.088132145, -0.057204591, -0.002895815, 0.994460645),
+        LeftHip = CFrame.new(0, 0, 0, -0.016898190, -0.054705759, 0.034930251, 0.997748269),
+        RightHip = CFrame.new(0, 0, 0, 0.248402553, -0.435814474, -0.015421321, 0.864941673),
+        LeftKnee = CFrame.new(0, 0, 0, 0.064675896, -0.009621977, -0.043434937, 0.996914165),
+        RightKnee = CFrame.new(0, 0, 0, -0.088450505, -0.013902046, -0.114263901, 0.989407400),
+        LeftAnkle = CFrame.new(0, 0, 0, 0.012952276, 0.004039938, -0.025588947, 0.999580474),
+        RightAnkle = CFrame.new(0, 0, 0, 0.052120134, 0.001257118, -0.109816907, 0.992583577),
+    },
 
-    lefthand = "LeftWrist",
-    leftlowerarm = "LeftElbow",
-    leftupperarm = "LeftShoulder",
-
-    uppertorso = "Waist",
-    root = "Root",
-    leftupperleg = "LeftHip",
-    rightupperleg = "RightHip",
-    leftlowerleg = "LeftKnee",
-    rightlowerleg = "RightKnee",
-    leftfoot = "LeftAnkle",
-    rightfoot = "RightAnkle",
-    head = "Neck",
+    [2] = {
+        Root = CFrame.new(0, 0, 0, 0, -0.015201386, 0, 0.999884452),
+        Waist = CFrame.new(0, 0, 0, -0.013406130, -0.032062010, -0.001538224, 0.999394785),
+        Neck = CFrame.new(0, 0, 0, 0.057470738, 0.000165375, -0.001412514, 0.998346178),
+        LeftShoulder = CFrame.new(0, 0, 0, -0.000324672, 0.307881571, -0.000456216, 0.951424524),
+        RightShoulder = CFrame.new(0, 0, 0, 0.097817392, -0.160345305, -0.148175305, 0.970960978),
+        LeftElbow = CFrame.new(0, 0, 0, 0.237751824, 0.169588511, -0.169331484, 0.941297326),
+        RightElbow = CFrame.new(0, 0, 0, 0.127630083, -0.338890317, 0.133241279, 0.922556598),
+        LeftWrist = CFrame.new(0, 0, 0, -0.103875309, 0.018615310, 0.106755255, 0.988669159),
+        RightWrist = CFrame.new(0, 0, 0, -0.088132201, -0.057204623, -0.002895757, 0.994460638),
+        LeftHip = CFrame.new(0, 0, 0, -0.018850427, -0.055886636, 0.034846390, 0.997650778),
+        RightHip = CFrame.new(0, 0, 0, 0.085216257, -0.093829149, 0.125542678, 0.983957985),
+        LeftKnee = CFrame.new(0, 0, 0, 0.029233411, -0.008459539, -0.038187394, 0.998807072),
+        RightKnee = CFrame.new(0, 0, 0, -0.086995558, -0.015704754, -0.117438970, 0.989137615),
+        LeftAnkle = CFrame.new(0, 0, 0, -0.056962958, 0.002339177, -0.014816321, 0.998263606),
+        RightAnkle = CFrame.new(0, 0, 0, 0.012209785, 0.000294462, -0.025725950, 0.999594423),
+    },
 }
 
 local COMBAT_JOINT_NAMES = {}
-for _, jointName in pairs(JOINT_FOR_PART) do
+for jointName in pairs(COMBAT_GUARD_POSE) do
     COMBAT_JOINT_NAMES[jointName] = true
 end
 
@@ -902,8 +909,6 @@ local function getCombatJoints(targetCharacter)
         combatJointCache[targetCharacter] = cached
     end
 
-    -- Retry missing joints on later frames. This handles characters whose
-    -- avatar joints finish replicating after the equipped attribute arrives.
     for jointName in pairs(COMBAT_JOINT_NAMES) do
         local joint = cached[jointName]
         if not joint or not joint.Parent then
@@ -919,23 +924,48 @@ local function getCombatJoints(targetCharacter)
     return cached
 end
 
--- Keep this separate from the local movement callback. A dead or respawning
--- local player must not prevent other players' combat stances from updating.
+local function getAttackBlend(elapsed)
+    -- Wind-up, fast extension, a brief impact hold, then controlled recovery.
+    if elapsed < 0.28 then
+        return smoothstep(elapsed / 0.28)
+    elseif elapsed < 0.37 then
+        return 1
+    elseif elapsed < 0.86 then
+        return 1 - smoothstep((elapsed - 0.37) / 0.49)
+    end
+    return 0
+end
+
+-- Every client renders every player's combat pose locally. Motor6D.Transform
+-- itself is not replicated, so the server replicates attack index + start time.
 RunService.PreSimulation:Connect(function()
+    local serverNow = workspace:GetServerTimeNow()
+
     for _, targetPlayer in ipairs(Players:GetPlayers()) do
         local targetCharacter = targetPlayer.Character
         if targetCharacter then
             local equipped = targetCharacter:GetAttribute("CombatPoseActive") == true
                 or targetCharacter:FindFirstChild("Combate") ~= nil
 
-            local attacking = targetCharacter:GetAttribute("CombatAttackActive") == true
-            if equipped and not attacking then
+            if equipped then
                 local joints = getCombatJoints(targetCharacter)
-                for partName, offset in pairs(COMBAT_PART_OFFSETS) do
-                    local jointName = JOINT_FOR_PART[partName]
-                    local joint = jointName and joints[jointName]
+                local attackPose
+                local blend = 0
+
+                if targetCharacter:GetAttribute("CombatAttackActive") == true then
+                    local attackIndex = targetCharacter:GetAttribute("CombatAttackIndex") or 1
+                    local startTime = targetCharacter:GetAttribute("CombatAttackStartTime") or 0
+                    attackPose = COMBAT_ATTACK_POSES[attackIndex]
+                    if attackPose and startTime > 0 then
+                        blend = getAttackBlend(math.max(0, serverNow - startTime))
+                    end
+                end
+
+                for jointName, guardTransform in pairs(COMBAT_GUARD_POSE) do
+                    local joint = joints[jointName]
                     if joint and joint.Parent then
-                        joint.Transform = joint.Transform * offset
+                        local targetTransform = attackPose and attackPose[jointName] or guardTransform
+                        joint.Transform = guardTransform:Lerp(targetTransform, blend)
                     end
                 end
             end
