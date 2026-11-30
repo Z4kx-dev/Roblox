@@ -860,6 +860,9 @@ local function createVillager(def,index)
 	elseif def.kind=="courier" then
 		block(model,"Mochila de mensageiro",Vector3.new(x,y+5,z-1.1),Vector3.new(2.1,2.6,0.8),Color3.fromRGB(128,84,48),Enum.Material.Leather)
 	end
+	for _,piece in ipairs(model:GetDescendants()) do
+		if piece:IsA("BasePart") then piece.CanCollide=false piece.CanTouch=false end
+	end
 	local billboard=Instance.new("BillboardGui")
 	billboard.Name="Nome"
 	billboard.Size=UDim2.fromOffset(190,48)
@@ -882,7 +885,7 @@ local function createVillager(def,index)
 	bubbleGui.StudsOffset=Vector3.new(0,14,0)
 	bubbleGui.MaxDistance=48
 	bubbleGui.AlwaysOnTop=true
-	bubbleGui.Enabled=false
+	bubbleGui.Enabled=true
 	bubbleGui.Parent=root
 	local bubble=Instance.new("TextLabel")
 	bubble.Size=UDim2.fromScale(1,1)
@@ -1032,8 +1035,8 @@ task.spawn(function()
 		local hour=(initialHour+elapsed)%24
 		Lighting.ClockTime=hour
 		Lighting.Brightness=1.25+1.05*math.max(0,math.sin((hour-6)/12*math.pi))
-		Lighting.Ambient=hour<6 or hour>=19 and Color3.fromRGB(68,79,94) or Color3.fromRGB(112,128,139)
-		Lighting.OutdoorAmbient=hour<6 or hour>=19 and Color3.fromRGB(91,104,119) or Color3.fromRGB(145,164,174)
+		Lighting.Ambient=(hour<6 or hour>=19) and Color3.fromRGB(68,79,94) or Color3.fromRGB(112,128,139)
+		Lighting.OutdoorAmbient=(hour<6 or hour>=19) and Color3.fromRGB(91,104,119) or Color3.fromRGB(145,164,174)
 		task.wait(5)
 	end
 end)
