@@ -1049,9 +1049,12 @@ local function renderCombatCharacter(targetCharacter, serverNow)
     end
 end
 
--- Apply imported Prisma3D transforms at final render priority, after Animator.
--- Dash uses a full-rig hard override so no locomotion animation can blend in.
-RunService:BindToRenderStep("PrismaCombatAnimation", Enum.RenderPriority.Last.Value, function()
+-- Animator evaluates its tracks before PreSimulation. Apply imported
+-- Prisma3D transforms here so Motor6D.Transform is consumed by the current
+-- frame's joint update. RenderStepped/BindToRenderStep is too late for this:
+-- writing Transform there can make every custom animation appear frozen.
+-- The dash hard override remains isolated inside renderCombatCharacter().
+RunService.PreSimulation:Connect(function()
     local serverNow = workspace:GetServerTimeNow()
     for _, targetPlayer in ipairs(Players:GetPlayers()) do
         local targetCharacter = targetPlayer.Character
