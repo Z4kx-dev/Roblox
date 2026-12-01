@@ -61,85 +61,102 @@ local function buildStage()
 end
 buildStage()
 
--- Montanhas low-poly gratuitas do Creator Store, posicionadas no fundo VISÍVEL da câmera.
--- O avatar olha para +Z e a câmera fica em +Z olhando para a origem; portanto,
--- o cenário de fundo deve ficar no lado oposto, em -Z, atrás do personagem.
+-- Montanhas low-poly procedurais. Não dependem de modelos externos nem de permissões
+-- de carregamento de assets de terceiros, então sempre são criadas no servidor.
 local function buildMountainBackdrop()
  local previous=Workspace:FindFirstChild("KorczakLobbyMountains")
  if previous then previous:Destroy() end
-
- local InsertService=game:GetService("InsertService")
- local asset
- local lastError
- for attempt=1,5 do
-  local ok,result=pcall(function()
-   return InsertService:LoadAsset(2884964461)
-  end)
-  if ok and result then
-   asset=result
-   break
-  end
-  lastError=result
-  warn("[KorczakLobby] Tentativa "..attempt.." de carregar montanhas falhou: "..tostring(result))
-  task.wait(attempt*2)
- end
- if not asset then
-  warn("[KorczakLobby] Montanhas não carregadas após 5 tentativas: "..tostring(lastError))
-  return
- end
-
- local source=asset
- source.Name="MountainPack_Source"
- for _,item in ipairs(source:GetDescendants()) do
-  if item:IsA("Script") or item:IsA("LocalScript") or item:IsA("ModuleScript") then
-   item:Destroy()
-  elseif item:IsA("BasePart") then
-   item.Anchored=true
-   item.CanCollide=false
-   item.CanTouch=false
-   item.CanQuery=false
-  end
- end
-
- local scaled,scaleError=pcall(function() source:ScaleTo(3.5) end)
- if not scaled then
-  warn("[KorczakLobby] Não foi possível escalar o pacote: "..tostring(scaleError))
- end
-
- local _,boundsSize=source:GetBoundingBox()
- if boundsSize.Magnitude<1 then
-  warn("[KorczakLobby] O pacote de montanhas não contém geometria visível.")
-  source:Destroy()
-  return
- end
 
  local folder=Instance.new("Folder")
  folder.Name="KorczakLobbyMountains"
  folder.Parent=Workspace
 
- -- Cinco conjuntos lado a lado criam uma linha contínua no horizonte atrás do avatar.
- local spacing=math.max(boundsSize.X*.78,55)
- for index=-2,2 do
-  local model=index==0 and source or source:Clone()
-  model.Name="MountainRange_"..tostring(index+3)
-  model.Parent=folder
+ local palette={
+  Color3.fromRGB(58,70,91),
+  Color3.fromRGB(68,81,103),
+  Color3.fromRGB(76,88,108),
+  Color3.fromRGB(53,66,87),
+  Color3.fromRGB(83,94,112),
+ }
+ local snow=Color3.fromRGB(157,169,183)
 
-  local pivot=model:GetPivot()
-  local boxCF,size=model:GetBoundingBox()
-  local pivotToBox=pivot:ToObjectSpace(boxCF)
-  local targetBox=CFrame.new(index*spacing,size.Y*.5,-205)
-   *CFrame.Angles(0,math.rad(index*3),0)
-  model:PivotTo(targetBox*pivotToBox:Inverse())
+ local function wedge(name,size,position,rotation,color,material)
+  local part=Instance.new("WedgePart")
+  part.Name=name
+  part.Size=size
+  part.CFrame=CFrame.new(position)*rotation
+  part.Anchored=true
+  part.CanCollide=false
+  part.CanTouch=false
+  part.CanQuery=false
+  part.CastShadow=true
+  part.Material=material or Enum.Material.Slate
+  part.Color=color
+  part.Parent=folder
+  return part
+ end
 
-  for _,item in ipairs(model:GetDescendants()) do
-   if item:IsA("BasePart") then
-    item.Anchored=true
-    item.CanCollide=false
-    item.CanTouch=false
-    item.CanQuery=false
-   end
+ local function mountain(index,x,width,height,depth,z,color,hasSnow)
+  local baseY=-.35
+  local halfDepth=depth*.5
+  local halfHeight=height*.5
+  -- Duas faces triangulares opostas formam uma crista, sem depender de MeshParts.
+  wedge("Mountain_"..index.."_Front",
+   Vector3.new(width,height,halfDepth),
+   Vector3.new(x,baseY+halfHeight,z+depth*.25),
+   CFrame.new(),
+   color)
+  wedge("Mountain_"..index.."_Back",
+   Vector3.new(width,height,halfDepth),
+   Vector3.new(x,baseY+halfHeight,z-depth*.25),
+   CFrame.Angles(0,math.pi,0),
+   color:Lerp(Color3.fromRGB(28,38,55),.16))
+
+  if hasSnow then
+   local capWidth=width*.31
+   local capHeight=height*.25
+   local capDepth=depth*.22
+   wedge("Mountain_"..index.."_SnowFront",
+    Vector3.new(capWidth,capHeight,capDepth),
+    Vector3.new(x,baseY+height-capHeight*.48,z+capDepth*.48),
+    CFrame.new(),
+    snow,
+    Enum.Material.Snow)
+   wedge("Mountain_"..index.."_SnowBack",
+    Vector3.new(capWidth,capHeight,capDepth),
+    Vector3.new(x,baseY+height-capHeight*.48,z-capDepth*.48),
+    CFrame.Angles(0,math.pi,0),
+    snow:Lerp(color,.12),
+    Enum.Material.Snow)
   end
  end
+
+ -- Camada distante: silhueta contínua atrás do avatar, no lado -Z da câmera.
+ local distant={
+  {-150,92,72,66,-238,false},
+  {-105,78,84,62,-232,true},
+  {-58,86,105,74,-240,true},
+  {-5,78,88,66,-234,false},
+  {48,94,112,76,-242,true},
+  {105,82,91,68,-235,true},
+  {158,96,78,62,-241,false},
+ }
+ for i,data in ipairs(distant) do
+  mountain(i,data[1],data[2],data[3],data[4],data[5],palette[(i-1)%#palette+1],data[6])
+ end
+
+ -- Picos intermediários menores dão profundidade e escondem as emendas.
+ local nearer={
+  {-116,55,48,43,-213,false},
+  {-42,62,58,48,-218,true},
+  {35,58,52,46,-215,false},
+  {112,60,55,44,-220,true},
+ }
+ for i,data in ipairs(nearer) do
+  mountain("Near_"..i,data[1],data[2],data[3],data[4],data[5],palette[(i+2)%#palette+1],data[6])
+ end
+
+ print("[KorczakLobby] Cenário de montanhas criado: "..tostring(#folder:GetChildren()).." peças.")
 end
 task.spawn(buildMountainBackdrop)
 
