@@ -191,7 +191,7 @@ local function drawIcon(parent,kind)
   image.BackgroundTransparency=1
   image.BorderSizePixel=0
   image.AnchorPoint=Vector2.new(.5,.5)
-  image.Position=UDim2.fromScale(.5,.5)
+  image.Position=UDim2.new(.5,0,.5,-2)
   image.Size=UDim2.fromScale(kind=="Joia" and 1.5 or .88,kind=="Joia" and 1.5 or .88)
   image.ZIndex=kind=="Joia" and 1000 or parent.ZIndex+1
   image.ScaleType=Enum.ScaleType.Fit
