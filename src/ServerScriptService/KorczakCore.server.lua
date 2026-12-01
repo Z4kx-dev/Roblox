@@ -61,17 +61,33 @@ local function buildStage()
 end
 buildStage()
 
--- Montanhas low-poly gratuitas do Creator Store, formando um horizonte ao redor do lobby.
+-- Montanhas low-poly gratuitas do Creator Store, posicionadas no fundo VISÍVEL da câmera.
+-- O avatar olha para +Z e a câmera fica em +Z olhando para a origem; portanto,
+-- o cenário de fundo deve ficar no lado oposto, em -Z, atrás do personagem.
 local function buildMountainBackdrop()
- local old=Workspace:FindFirstChild("KorczakLobbyMountains")
- if old then old:Destroy() end
- local ok,asset=pcall(function()
-  return game:GetService("InsertService"):LoadAsset(2884964461)
- end)
- if not ok or not asset then
-  warn("[KorczakLobby] Não foi possível carregar o pacote gratuito de montanhas: "..tostring(asset))
+ local previous=Workspace:FindFirstChild("KorczakLobbyMountains")
+ if previous then previous:Destroy() end
+
+ local InsertService=game:GetService("InsertService")
+ local asset
+ local lastError
+ for attempt=1,5 do
+  local ok,result=pcall(function()
+   return InsertService:LoadAsset(2884964461)
+  end)
+  if ok and result then
+   asset=result
+   break
+  end
+  lastError=result
+  warn("[KorczakLobby] Tentativa "..attempt.." de carregar montanhas falhou: "..tostring(result))
+  task.wait(attempt*2)
+ end
+ if not asset then
+  warn("[KorczakLobby] Montanhas não carregadas após 5 tentativas: "..tostring(lastError))
   return
  end
+
  local source=asset
  source.Name="MountainPack_Source"
  for _,item in ipairs(source:GetDescendants()) do
@@ -84,26 +100,45 @@ local function buildMountainBackdrop()
    item.CanQuery=false
   end
  end
- local scaled,scaleError=pcall(function() source:ScaleTo(3) end)
- if not scaled then warn("[KorczakLobby] Escala do pacote de montanhas não aplicada: "..tostring(scaleError)) end
- local bounds,boundsSize=source:GetBoundingBox()
- local bottomY=bounds.Position.Y-boundsSize.Y/2
- local pivot=source:GetPivot()
- source:PivotTo(CFrame.new(-pivot.Position.X,-bottomY,-pivot.Position.Z)*pivot)
- local normalizedPivot=source:GetPivot()
- local mountains=Instance.new("Folder")
- mountains.Name="KorczakLobbyMountains"
- mountains.Parent=Workspace
- local radius=224
- for index=0,7 do
-  local model
-  if index==0 then model=source else model=source:Clone() end
-  model.Name="MountainCluster_"..tostring(index+1)
-  model.Parent=mountains
-  local angle=(math.pi*2*index)/8
-  local x=math.cos(angle)*radius
-  local z=math.sin(angle)*radius
-  model:PivotTo(CFrame.new(x,0,z)*CFrame.Angles(0,-angle+math.rad(90),0)*CFrame.new(-normalizedPivot.Position)*normalizedPivot)
+
+ local scaled,scaleError=pcall(function() source:ScaleTo(3.5) end)
+ if not scaled then
+  warn("[KorczakLobby] Não foi possível escalar o pacote: "..tostring(scaleError))
+ end
+
+ local _,boundsSize=source:GetBoundingBox()
+ if boundsSize.Magnitude<1 then
+  warn("[KorczakLobby] O pacote de montanhas não contém geometria visível.")
+  source:Destroy()
+  return
+ end
+
+ local folder=Instance.new("Folder")
+ folder.Name="KorczakLobbyMountains"
+ folder.Parent=Workspace
+
+ -- Cinco conjuntos lado a lado criam uma linha contínua no horizonte atrás do avatar.
+ local spacing=math.max(boundsSize.X*.78,55)
+ for index=-2,2 do
+  local model=index==0 and source or source:Clone()
+  model.Name="MountainRange_"..tostring(index+3)
+  model.Parent=folder
+
+  local pivot=model:GetPivot()
+  local boxCF,size=model:GetBoundingBox()
+  local pivotToBox=pivot:ToObjectSpace(boxCF)
+  local targetBox=CFrame.new(index*spacing,size.Y*.5,-205)
+   *CFrame.Angles(0,math.rad(index*3),0)
+  model:PivotTo(targetBox*pivotToBox:Inverse())
+
+  for _,item in ipairs(model:GetDescendants()) do
+   if item:IsA("BasePart") then
+    item.Anchored=true
+    item.CanCollide=false
+    item.CanTouch=false
+    item.CanQuery=false
+   end
+  end
  end
 end
 task.spawn(buildMountainBackdrop)
