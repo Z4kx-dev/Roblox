@@ -100,7 +100,7 @@ bindCamera()
 local panel,header
 local rotating=false
 local lastPointerX=nil
-local activeTouchId=nil
+local activeTouchInput=nil
 local function pointerOverGui(position)
  local ok,objects=pcall(function() return guiParent:GetGuiObjectsAtPosition(position.X,position.Y) end)
  if not ok then return false end
@@ -124,18 +124,18 @@ UserInputService.InputBegan:Connect(function(input,processed)
   local pos=UserInputService:GetMouseLocation()
   if not pointerOverGui(pos) then rotating=true; lastPointerX=pos.X end
  elseif input.UserInputType==Enum.UserInputType.Touch then
-  if not pointerOverGui(input.Position) then activeTouchId=input.TouchId; lastPointerX=input.Position.X end
+  if not pointerOverGui(input.Position) then activeTouchInput=input; lastPointerX=input.Position.X end
  end
 end)
 UserInputService.InputChanged:Connect(function(input)
  if rotating and input.UserInputType==Enum.UserInputType.MouseMovement then rotateFromX(input.Position.X) end
 end)
 UserInputService.TouchMoved:Connect(function(input,processed)
- if activeTouchId~=nil and input.TouchId==activeTouchId then rotateFromX(input.Position.X) end
+ if activeTouchInput==input then rotateFromX(input.Position.X) end
 end)
 UserInputService.InputEnded:Connect(function(input)
  if input.UserInputType==Enum.UserInputType.MouseButton1 then rotating=false; lastPointerX=nil end
- if activeTouchId~=nil and input.UserInputType==Enum.UserInputType.Touch and input.TouchId==activeTouchId then activeTouchId=nil; lastPointerX=nil end
+ if activeTouchInput==input and input.UserInputType==Enum.UserInputType.Touch then activeTouchInput=nil; lastPointerX=nil end
 end)
 
 local old=guiParent:FindFirstChild("KorczakLobby"); if old then old:Destroy() end
