@@ -81,7 +81,7 @@ local function updateCamera()
  local base=root and root.Position or Vector3.new(0,4.15,0)
  local target=base+Vector3.new(0,2.45,0)
  -- Distância maior para enquadrar o avatar R15 inteiro, com margem acima e abaixo.
- camera.CFrame=CFrame.lookAt(base+Vector3.new(0,3.0,15.5),target)
+ camera.CFrame=CFrame.lookAt(base+Vector3.new(0,3.0,17.0),target)
  camera.Focus=CFrame.new(target)
 end
 local function bindCamera()
@@ -142,7 +142,7 @@ local bg=Instance.new("Frame"); bg.Name="Background"; bg.Size=UDim2.fromScale(1,
 bg.BackgroundTransparency=1; bg.BorderSizePixel=0; bg.Parent=gui
 local function round(obj,r) local c=Instance.new("UICorner"); c.CornerRadius=UDim.new(0,r); c.Parent=obj end
 local function outline(obj)
- local s=Instance.new("UIStroke"); s.Color=Color3.fromRGB(139,139,139); s.Transparency=.28; s.Thickness=1.4; s.Parent=obj
+ local s=Instance.new("UIStroke"); s.Color=Color3.fromRGB(190,194,198); s.Transparency=.12; s.Thickness=1.5; s.Parent=obj
 end
 
 -- Ícones vetoriais próprios, desenhados com traços Roblox UI (sem emojis ou fontes de símbolos).
@@ -186,7 +186,7 @@ local function drawIcon(parent,kind)
   image.BorderSizePixel=0
   image.AnchorPoint=Vector2.new(.5,.5)
   image.Position=UDim2.fromScale(.5,.5)
-  image.Size=UDim2.fromScale(.82,.82)
+  image.Size=UDim2.fromScale(.88,.88)
   image.ScaleType=Enum.ScaleType.Fit
   image.Image="rbxassetid://"..assetId
   image.Parent=parent
@@ -235,7 +235,7 @@ local function text(parent,name,value,size,pos,font,color)
 end
 local function makeButton(parent,name,value,size,pos,callback)
  local b=Instance.new("TextButton"); b.Name=name; b.Size=size; b.Position=pos
- b.BackgroundColor3=Color3.fromRGB(37,46,65); b.BorderSizePixel=0; b.AutoButtonColor=true
+ b.BackgroundColor3=Color3.fromRGB(78,82,86); b.BackgroundTransparency=.15; b.BorderSizePixel=0; b.AutoButtonColor=true
  b.Text=value; b.TextColor3=Color3.fromRGB(230,234,243); b.TextSize=12; b.Font=Enum.Font.GothamBold
  b.Parent=parent; round(b,9); outline(b); b.Activated:Connect(callback); return b
 end
@@ -260,16 +260,16 @@ local playerName=text(header,"PlayerName",player.DisplayName,UDim2.new(.38,0,1,0
 local emerald=Instance.new("Frame"); emerald.Name="EmeraldIcon"; emerald.Size=UDim2.fromOffset(44,44); emerald.Position=UDim2.new(.53,0,0,17); emerald.BackgroundTransparency=1; emerald.Parent=header; drawIcon(emerald,"Joia")
 local gems=text(header,"EmeraldBalance",tostring(profile.gems or 0),UDim2.fromOffset(60,44),UDim2.new(.59,0,0,17),Enum.Font.Garamond,Color3.fromRGB(255,248,239)); gems.TextSize=30
 local addGems=Instance.new("TextButton"); addGems.Name="AddCurrency"; addGems.Size=UDim2.fromOffset(42,42); addGems.Position=UDim2.new(.84,0,0,17)
-addGems.BackgroundTransparency=1; addGems.BorderSizePixel=0; addGems.Text=""; addGems.Parent=header; drawIcon(addGems,"Mais")
+addGems.BackgroundColor3=Color3.fromRGB(78,82,86); addGems.BackgroundTransparency=.15; addGems.BorderSizePixel=0; addGems.Text=""; addGems.Parent=header; round(addGems,21); outline(addGems); drawIcon(addGems,"Mais")
 addGems.Activated:Connect(function() toast("A loja de Gemas será conectada quando o sistema de monetização for definido.",false) end)
 local nav=Instance.new("Frame"); nav.Name="Navigation"; nav.BackgroundTransparency=1; nav.Parent=gui
 panel=Instance.new("Frame"); panel.Name="ContentPanel"; panel.BackgroundColor3=Color3.fromRGB(17,23,37)
 panel.Position=UDim2.new(0,82,.5,0); panel.AnchorPoint=Vector2.new(0,.5); panel.Size=UDim2.new(0,350,.76,0)
 panel.BackgroundTransparency=.06; panel.BorderSizePixel=0; panel.Parent=gui; round(panel,16); outline(panel)
 local closePanel=Instance.new("TextButton"); closePanel.Name="ClosePanel"; closePanel.Size=UDim2.fromOffset(30,30)
-closePanel.Position=UDim2.new(1,-40,0,8); closePanel.BackgroundColor3=Color3.fromRGB(40,48,64)
+closePanel.Position=UDim2.new(1,-40,0,8); closePanel.BackgroundColor3=Color3.fromRGB(78,82,86); closePanel.BackgroundTransparency=.15
 closePanel.BorderSizePixel=0; closePanel.Text="×"; closePanel.TextColor3=Color3.fromRGB(235,239,247)
-closePanel.TextSize=22; closePanel.Font=Enum.Font.GothamBold; closePanel.Parent=panel; round(closePanel,15)
+closePanel.TextSize=22; closePanel.Font=Enum.Font.GothamBold; closePanel.Parent=panel; round(closePanel,15); outline(closePanel)
 closePanel.Activated:Connect(function() panel.Visible=false end)
 local scroll=Instance.new("ScrollingFrame"); scroll.Name="PageScroll"; scroll.Position=UDim2.fromOffset(12,46)
 scroll.Size=UDim2.new(1,-24,1,-58); scroll.BackgroundTransparency=1; scroll.BorderSizePixel=0
@@ -459,12 +459,12 @@ local function showTab(tab)
   page.Size=UDim2.new(1,-6,0,y+20)
  end
  scroll.CanvasPosition=Vector2.zero
- for name,b in pairs(navButtons) do b.BackgroundColor3=name==tab and Color3.fromRGB(89,72,52) or Color3.fromRGB(37,46,65) end
+ for _,b in pairs(navButtons) do b.BackgroundColor3=Color3.fromRGB(78,82,86); b.BackgroundTransparency=.15 end
 end
 local tabs={"Personagem","Inventário","Missões","Objetivos","Anotações","Configurações"}
 for i,name in ipairs(tabs) do
  local b=Instance.new("TextButton"); b.Name="Tab_"..name; b.Size=UDim2.fromOffset(62,62)
- b.BackgroundColor3=Color3.fromRGB(48,51,53); b.BackgroundTransparency=.30; b.BorderSizePixel=0; b.AutoButtonColor=true
+ b.BackgroundColor3=Color3.fromRGB(78,82,86); b.BackgroundTransparency=.15; b.BorderSizePixel=0; b.AutoButtonColor=true
  b.Text=""; b.Parent=nav; round(b,31); outline(b); drawIcon(b,name); navButtons[name]=b
  b.Activated:Connect(function()
   showTab(name)
@@ -473,8 +473,8 @@ for i,name in ipairs(tabs) do
 end
 local play=Instance.new("TextButton"); play.Name="PlayButton"; play.AnchorPoint=Vector2.new(1,1)
 play.Size=UDim2.fromOffset(290,70); play.Position=UDim2.new(1,0,1,0)
-play.BackgroundColor3=Color3.fromRGB(48,51,53); play.BackgroundTransparency=.30; play.BorderSizePixel=0; play.AutoButtonColor=true
-play.Text="JOGAR"; play.TextColor3=Color3.fromRGB(255,248,239); play.TextSize=38; play.Font=Enum.Font.GothamBold; play.Parent=gui
+play.BackgroundColor3=Color3.fromRGB(78,82,86); play.BackgroundTransparency=.15; play.BorderSizePixel=0; play.AutoButtonColor=true
+play.Text="JOGAR"; play.TextColor3=Color3.fromRGB(255,248,239); play.TextSize=38; play.Font=Enum.Font.GothamBold; play.Parent=gui; outline(play)
 play.Activated:Connect(function() toast("A entrada no mundo jogável será ativada quando o mapa estiver conectado.",false) end)
 
 local function layout()
