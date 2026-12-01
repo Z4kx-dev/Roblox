@@ -67,99 +67,84 @@ local function buildMountainBackdrop()
  local previous=Workspace:FindFirstChild("KorczakLobbyMountains")
  if previous then previous:Destroy() end
 
- local folder=Instance.new("Model")
- folder.Name="KorczakLobbyMountains"
- folder.ModelStreamingMode=Enum.ModelStreamingMode.Persistent
- folder.Parent=Workspace
+ local mountains=Instance.new("Model")
+ mountains.Name="KorczakLobbyMountains"
+ mountains.ModelStreamingMode=Enum.ModelStreamingMode.Persistent
+ mountains.Parent=Workspace
 
  local palette={
-  Color3.fromRGB(58,70,91),
-  Color3.fromRGB(68,81,103),
-  Color3.fromRGB(76,88,108),
-  Color3.fromRGB(53,66,87),
-  Color3.fromRGB(83,94,112),
+  Color3.fromRGB(49,62,82),
+  Color3.fromRGB(60,73,94),
+  Color3.fromRGB(70,82,101),
+  Color3.fromRGB(43,56,76),
+  Color3.fromRGB(78,89,106),
  }
- local snow=Color3.fromRGB(157,169,183)
+ local snow=Color3.fromRGB(170,181,193)
 
- local function wedge(name,size,position,rotation,color,material)
-  local part=Instance.new("WedgePart")
-  part.Name=name
-  part.Size=size
-  part.CFrame=CFrame.new(position)*rotation
-  part.Anchored=true
-  part.CanCollide=false
-  part.CanTouch=false
-  part.CanQuery=false
-  part.CastShadow=true
-  part.Material=material or Enum.Material.Slate
-  part.Color=color
-  part.Parent=folder
-  return part
- end
-
- local function mountain(index,x,width,height,depth,z,color,hasSnow)
-  local baseY=-.35
-  local halfDepth=depth*.5
-  local halfHeight=height*.5
-  -- Duas faces triangulares opostas formam uma crista, sem depender de MeshParts.
-  wedge("Mountain_"..index.."_Front",
-   Vector3.new(width,height,halfDepth),
-   Vector3.new(x,baseY+halfHeight,z+depth*.25),
-   CFrame.new(),
-   color)
-  wedge("Mountain_"..index.."_Back",
-   Vector3.new(width,height,halfDepth),
-   Vector3.new(x,baseY+halfHeight,z-depth*.25),
-   CFrame.Angles(0,math.pi,0),
-   color:Lerp(Color3.fromRGB(28,38,55),.16))
-
-  if hasSnow then
-   local capWidth=width*.31
-   local capHeight=height*.25
-   local capDepth=depth*.22
-   wedge("Mountain_"..index.."_SnowFront",
-    Vector3.new(capWidth,capHeight,capDepth),
-    Vector3.new(x,baseY+height-capHeight*.48,z+capDepth*.48),
-    CFrame.new(),
-    snow,
-    Enum.Material.Snow)
-   wedge("Mountain_"..index.."_SnowBack",
-    Vector3.new(capWidth,capHeight,capDepth),
-    Vector3.new(x,baseY+height-capHeight*.48,z-capDepth*.48),
-    CFrame.Angles(0,math.pi,0),
-    snow:Lerp(color,.12),
-    Enum.Material.Snow)
+ local function makePeak(index,x,width,height,depth,z,color,withSnow)
+  local baseY=-.2
+  -- Quatro cunhas sobrepostas formam um pico tridimensional visível de frente.
+  for face=1,4 do
+   local wedge=Instance.new("WedgePart")
+   wedge.Name="Peak_"..index.."_"..face
+   wedge.Size=Vector3.new(width,height,depth)
+   wedge.CFrame=CFrame.new(x,baseY+height*.5,z)*CFrame.Angles(0,(face-1)*math.pi*.5,0)
+   wedge.Anchored=true
+   wedge.CanCollide=false
+   wedge.CanTouch=false
+   wedge.CanQuery=false
+   wedge.CastShadow=true
+   wedge.Material=Enum.Material.Slate
+   wedge.Color=color
+   wedge.Parent=mountains
+  end
+  if withSnow then
+   local cap=Instance.new("Part")
+   cap.Name="SnowCap_"..index
+   cap.Shape=Enum.PartType.Ball
+   cap.Size=Vector3.new(width*.30,height*.25,depth*.30)
+   cap.Position=Vector3.new(x,baseY+height*.91,z)
+   cap.Anchored=true
+   cap.CanCollide=false
+   cap.CanTouch=false
+   cap.CanQuery=false
+   cap.Material=Enum.Material.Snow
+   cap.Color=snow
+   cap.Parent=mountains
   end
  end
 
- -- Camada distante: silhueta contínua atrás do avatar, no lado -Z da câmera.
- local distant={
-  {-150,92,72,66,-238,false},
-  {-105,78,84,62,-232,true},
-  {-58,86,105,74,-240,true},
-  {-5,78,88,66,-234,false},
-  {48,94,112,76,-242,true},
-  {105,82,91,68,-235,true},
-  {158,96,78,62,-241,false},
+ -- Fundo reposicionado dentro do campo de visão da câmera fixa do lobby.
+ -- O avatar fica em Z=0 e a câmera olha do lado +Z para o lado -Z.
+ local peaks={
+  {-132,92,82,70,-112,true},
+  {-91,76,96,76,-126,false},
+  {-45,88,112,82,-118,true},
+  {4,82,100,78,-130,false},
+  {55,96,118,86,-120,true},
+  {108,84,104,78,-128,false},
+  {158,98,88,72,-116,true},
  }
- for i,data in ipairs(distant) do
-  mountain(i,data[1],data[2],data[3],data[4],data[5],palette[(i-1)%#palette+1],data[6])
+ for i,p in ipairs(peaks) do
+  makePeak(i,p[1],p[2],p[3],p[4],p[5],palette[(i-1)%#palette+1],p[6])
  end
 
- -- Picos intermediários menores dão profundidade e escondem as emendas.
- local nearer={
-  {-116,55,48,43,-213,false},
-  {-42,62,58,48,-218,true},
-  {35,58,52,46,-215,false},
-  {112,60,55,44,-220,true},
+ -- Uma segunda linha cria profundidade sem esconder o avatar.
+ local front={
+  {-112,54,48,42,-88,false},
+  {-58,58,58,48,-94,true},
+  {62,60,54,46,-92,false},
+  {118,56,52,44,-90,true},
  }
- for i,data in ipairs(nearer) do
-  mountain("Near_"..i,data[1],data[2],data[3],data[4],data[5],palette[(i+2)%#palette+1],data[6])
+ for i,p in ipairs(front) do
+  makePeak("Front"..i,p[1],p[2],p[3],p[4],p[5],palette[(i+2)%#palette+1],p[6])
  end
 
- print("[KorczakLobby] Cenário de montanhas criado: "..tostring(#folder:GetChildren()).." peças.")
+ print("[KorczakLobby] Montanhas posicionadas no fundo: "..#mountains:GetChildren().." peças.")
 end
-task.spawn(buildMountainBackdrop)
+
+-- Executa depois que o Workspace e o cenário base estiverem disponíveis.
+task.defer(buildMountainBackdrop)
 
 local function freezeAvatar(player,character)
  local humanoid=character:WaitForChild("Humanoid",15); if not humanoid then return end
