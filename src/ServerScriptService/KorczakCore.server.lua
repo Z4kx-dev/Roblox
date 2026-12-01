@@ -144,6 +144,7 @@ local function buildMountainBackdrop()
 end
 
 -- Executa depois que o Workspace e o cenário base estiverem disponíveis.
+-- Cenário de lobby mantido no servidor para replicação consistente.
 task.defer(buildMountainBackdrop)
 
 local function freezeAvatar(player,character)
