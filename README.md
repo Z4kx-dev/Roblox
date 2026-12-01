@@ -106,3 +106,6 @@ Nunca coloque a chave de API diretamente nos arquivos do projeto.
 - Etapa 3: mundo jogável, combate, animações, execução de habilidades, NPCs, inimigos, chefes e multiplayer.
 - Etapa 4: conteúdo, crafting, raids e progressão avançada.
 - Etapa 5: acabamento, otimização, segurança e testes de lançamento.
+## Ícones PNG do lobby
+
+Os oito ícones em `assets/icons/` são enviados ao Roblox Open Cloud pelo workflow quando a variável `ROBLOX_ASSETS_ENABLED` está definida como `true`. Os IDs retornados são gravados em `src/ReplicatedStorage/KorczakIconAssets.lua` antes do build Rojo.
