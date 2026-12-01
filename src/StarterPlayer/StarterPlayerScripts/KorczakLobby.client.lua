@@ -19,7 +19,7 @@ local profileUpdated=ReplicatedStorage:WaitForChild("LobbyProfileUpdated",10)
 local feedback=ReplicatedStorage:WaitForChild("LobbyActionFeedback",10)
 local gameplayAction=ReplicatedStorage:WaitForChild("KorczakGameplayAction",10)
 local getCatalog=ReplicatedStorage:WaitForChild("KorczakGetCatalog",10)
-local rotateAvatar=ReplicatedStorage:WaitForChild("LobbyRotateAvatar",10)
+local rotateAvatar=ReplicatedStorage:WaitForChild("LobbyRotateAvatar",30)
 local catalog=nil
 if not(getProfile and saveNotes and allocateStat and applyOutfit and profileUpdated and feedback and gameplayAction and getCatalog and rotateAvatar) then warn("[KorczakLobby] Um ou mais remotes ainda não chegaram; a interface será exibida em modo parcial.") end
 
@@ -110,7 +110,7 @@ local function pointerOverGui(position)
 end
 local function rotateFromX(x)
  if lastPointerX then
-  local delta=math.clamp((x-lastPointerX)*0.008,-0.22,0.22)
+  local delta=math.clamp((x-lastPointerX)*0.012,-0.30,0.30)
   if math.abs(delta)>0.001 and rotateAvatar then rotateAvatar:FireServer(delta) end
  end
  lastPointerX=x
@@ -124,11 +124,10 @@ UserInputService.InputBegan:Connect(function(input,processed)
  end
 end)
 UserInputService.InputChanged:Connect(function(input)
- if rotating and input.UserInputType==Enum.UserInputType.MouseMovement then
-  rotateFromX(input.Position.X)
- elseif activeTouchId~=nil and input.UserInputType==Enum.UserInputType.Touch and input.TouchId==activeTouchId then
-  rotateFromX(input.Position.X)
- end
+ if rotating and input.UserInputType==Enum.UserInputType.MouseMovement then rotateFromX(input.Position.X) end
+end)
+UserInputService.TouchMoved:Connect(function(input,processed)
+ if activeTouchId~=nil and input.TouchId==activeTouchId then rotateFromX(input.Position.X) end
 end)
 UserInputService.InputEnded:Connect(function(input)
  if input.UserInputType==Enum.UserInputType.MouseButton1 then rotating=false; lastPointerX=nil end
@@ -148,15 +147,16 @@ end
 -- Ícones vetoriais próprios, desenhados com traços Roblox UI (sem emojis ou fontes de símbolos).
 local ICON_INK=Color3.fromRGB(12,15,18)
 local function iconCanvas(parent,name)
- local c=Instance.new("Frame"); c.Name=name; c.Size=UDim2.fromScale(.68,.68)
+ local c=Instance.new("Frame"); c.Name=name; c.Size=UDim2.fromScale(.72,.72)
  c.AnchorPoint=Vector2.new(.5,.5); c.Position=UDim2.fromScale(.5,.5)
  c.BackgroundTransparency=1; c.BorderSizePixel=0; c.Parent=parent
+ local aspect=Instance.new("UIAspectRatioConstraint"); aspect.AspectRatio=1; aspect.Parent=c
  return c
 end
 local function iconLine(parent,x1,y1,x2,y2,thickness,color,gradient)
  local dx,dy=x2-x1,y2-y1; local length=math.sqrt(dx*dx+dy*dy)
- local l=Instance.new("Frame"); l.Name="Stroke"; l.AnchorPoint=Vector2.new(0,.5)
- l.Position=UDim2.fromScale(x1/100,y1/100); l.Size=UDim2.new(length/100,0,thickness/100,0)
+ local l=Instance.new("Frame"); l.Name="Stroke"; l.AnchorPoint=Vector2.new(.5,.5)
+ l.Position=UDim2.fromScale((x1+x2)/200,(y1+y2)/200); l.Size=UDim2.new(length/100,0,thickness/100,0)
  l.Rotation=math.deg(math.atan2(dy,dx)); l.BackgroundColor3=color or ICON_INK
  l.BorderSizePixel=0; l.Parent=parent
  local corner=Instance.new("UICorner"); corner.CornerRadius=UDim.new(1,0); corner.Parent=l
@@ -167,7 +167,7 @@ local function iconRing(parent,x,y,w,h,thickness,color)
  local r=Instance.new("Frame"); r.AnchorPoint=Vector2.new(.5,.5); r.Position=UDim2.fromScale(x/100,y/100)
  r.Size=UDim2.fromScale(w/100,h/100); r.BackgroundTransparency=1; r.BorderSizePixel=0; r.Parent=parent
  local c=Instance.new("UICorner"); c.CornerRadius=UDim.new(1,0); c.Parent=r
- local st=Instance.new("UIStroke"); st.Color=color or ICON_INK; st.Thickness=thickness or 3; st.LineJoinMode=Enum.LineJoinMode.Round; st.Parent=r
+ local st=Instance.new("UIStroke"); st.Color=color or ICON_INK; st.Thickness=thickness or 3; st.Parent=r
  return r
 end
 local function drawIcon(parent,kind)
@@ -236,9 +236,9 @@ task.spawn(function()
  if ok and avatar.Parent then avatar.Image=url end
 end)
 local playerName=text(header,"PlayerName",player.DisplayName,UDim2.new(.38,0,1,0),UDim2.fromOffset(116,0),Enum.Font.Garamond,Color3.fromRGB(255,248,239)); playerName.TextSize=34
-local emerald=Instance.new("Frame"); emerald.Name="EmeraldIcon"; emerald.Size=UDim2.fromOffset(38,44); emerald.Position=UDim2.new(.53,0,0,17); emerald.BackgroundTransparency=1; emerald.Parent=header; drawIcon(emerald,"Joia")
+local emerald=Instance.new("Frame"); emerald.Name="EmeraldIcon"; emerald.Size=UDim2.fromOffset(44,44); emerald.Position=UDim2.new(.53,0,0,17); emerald.BackgroundTransparency=1; emerald.Parent=header; drawIcon(emerald,"Joia")
 local gems=text(header,"EmeraldBalance",tostring(profile.gems or 0),UDim2.fromOffset(60,44),UDim2.new(.59,0,0,17),Enum.Font.Garamond,Color3.fromRGB(255,248,239)); gems.TextSize=30
-local addGems=Instance.new("TextButton"); addGems.Name="AddCurrency"; addGems.Size=UDim2.fromOffset(38,42); addGems.Position=UDim2.new(.84,0,0,17)
+local addGems=Instance.new("TextButton"); addGems.Name="AddCurrency"; addGems.Size=UDim2.fromOffset(42,42); addGems.Position=UDim2.new(.84,0,0,17)
 addGems.BackgroundTransparency=1; addGems.BorderSizePixel=0; addGems.Text=""; addGems.Parent=header; drawIcon(addGems,"Mais")
 addGems.Activated:Connect(function() toast("A loja de Gemas será conectada quando o sistema de monetização for definido.",false) end)
 local nav=Instance.new("Frame"); nav.Name="Navigation"; nav.BackgroundTransparency=1; nav.Parent=gui
@@ -455,11 +455,6 @@ play.Size=UDim2.fromOffset(290,70); play.Position=UDim2.new(1,0,1,0)
 play.BackgroundColor3=Color3.fromRGB(48,51,53); play.BackgroundTransparency=.30; play.BorderSizePixel=0; play.AutoButtonColor=true
 play.Text="JOGAR"; play.TextColor3=Color3.fromRGB(255,248,239); play.TextSize=38; play.Font=Enum.Font.GothamBold; play.Parent=gui
 play.Activated:Connect(function() toast("A entrada no mundo jogável será ativada quando o mapa estiver conectado.",false) end)
-local worldCard=Instance.new("Frame"); worldCard.Name="WorldCard"; worldCard.Size=UDim2.fromOffset(208,104)
-worldCard.Position=UDim2.new(0,24,1,-128); worldCard.BackgroundColor3=Color3.fromRGB(16,22,35); worldCard.BackgroundTransparency=.12
-worldCard.BorderSizePixel=0; worldCard.Parent=gui; round(worldCard,13); outline(worldCard)
-local worldName=text(worldCard,"WorldName","KORCZAK WORLD",UDim2.new(1,-20,0,24),UDim2.fromOffset(12,10),Enum.Font.GothamBold,Color3.fromRGB(241,207,143)); worldName.TextSize=12
-local worldState=text(worldCard,"WorldState","UNIVERSO EM DESENVOLVIMENTO",UDim2.new(1,-20,0,32),UDim2.fromOffset(12,38),Enum.Font.GothamBold,Color3.fromRGB(168,180,199)); worldState.TextSize=9
 
 local function layout()
  local camera=workspace.CurrentCamera
@@ -471,9 +466,9 @@ local function layout()
   headerTip.Size=UDim2.fromOffset(h,h); headerTip.Position=UDim2.new(.70,0,0,0)
   avatar.Position=UDim2.fromOffset(h*.36,h*.10); avatar.Size=UDim2.fromOffset(h*.80,h*.80)
   playerName.Position=UDim2.fromOffset(h*1.48,0); playerName.Size=UDim2.new(.38,0,1,0); playerName.TextSize=math.clamp(h*.43,19,34)
-  emerald.Position=UDim2.new(.53,0,0,h*.18); emerald.Size=UDim2.fromOffset(h*.49,h*.62)
+  emerald.Position=UDim2.new(.53,0,0,h*.18); emerald.Size=UDim2.fromOffset(h*.58,h*.58)
   gems.Position=UDim2.new(.59,0,0,h*.18); gems.Size=UDim2.fromOffset(h*.78,h*.62); gems.TextSize=h*.40
-  addGems.Position=UDim2.new(.84,0,0,h*.18); addGems.Size=UDim2.fromOffset(h*.50,h*.62)
+  addGems.Position=UDim2.new(.84,0,0,h*.18); addGems.Size=UDim2.fromOffset(h*.58,h*.58)
   local desiredButton,desiredGap=62,18
   local scale=math.min(1,(size.Y*.75)/(#tabs*desiredButton+(#tabs-1)*desiredGap))
   local buttonSize,gap=desiredButton*scale,desiredGap*scale
@@ -481,16 +476,16 @@ local function layout()
   local stackHeight=#tabs*buttonSize+(#tabs-1)*gap
   nav.Position=UDim2.new(0,20,1,-(stackHeight+20)); nav.Size=UDim2.new(0,buttonSize,0,stackHeight)
   for i,name in ipairs(tabs) do local b=navButtons[name]; b.Position=UDim2.fromOffset(0,(i-1)*step); b.Size=UDim2.fromOffset(buttonSize,buttonSize); b.TextSize=16*scale end
-  play.Size=UDim2.fromOffset(math.clamp(size.X*.19,150,290),math.clamp(size.Y*.10,42,70)); play.Position=UDim2.new(1,0,1,0); play.TextSize=math.clamp(size.Y*.055,18,38)
+  play.Size=UDim2.fromOffset(math.clamp(size.X*.14,112,190),math.clamp(size.Y*.075,34,52)); play.Position=UDim2.new(1,-12,1,-12); play.TextSize=math.clamp(size.Y*.043,16,27)
  else
   local h=math.clamp(size.Y*.112,58,78)
   header.Position=UDim2.new(0,0,0,0); header.Size=UDim2.new(.70,0,0,h)
   headerTip.Size=UDim2.fromOffset(h,h); headerTip.Position=UDim2.new(.70,0,0,0)
   avatar.Position=UDim2.fromOffset(h*.36,h*.10); avatar.Size=UDim2.fromOffset(h*.80,h*.80)
   playerName.Position=UDim2.fromOffset(h*1.48,0); playerName.Size=UDim2.new(.38,0,1,0); playerName.TextSize=math.clamp(h*.43,24,34)
-  emerald.Position=UDim2.new(.53,0,0,h*.18); emerald.Size=UDim2.fromOffset(h*.49,h*.62); emerald.TextSize=h*.48
+  emerald.Position=UDim2.new(.53,0,0,h*.18); emerald.Size=UDim2.fromOffset(h*.58,h*.58)
   gems.Position=UDim2.new(.59,0,0,h*.18); gems.Size=UDim2.fromOffset(h*.78,h*.62); gems.TextSize=h*.40
-  addGems.Position=UDim2.new(.84,0,0,h*.18); addGems.Size=UDim2.fromOffset(h*.50,h*.62); addGems.TextSize=h*.38
+  addGems.Position=UDim2.new(.84,0,0,h*.18); addGems.Size=UDim2.fromOffset(h*.58,h*.58)
   local desiredButton,desiredGap=62,18
   local scale=math.min(1,(size.Y*.75)/(#tabs*desiredButton+(#tabs-1)*desiredGap))
   local buttonSize,gap=desiredButton*scale,desiredGap*scale
@@ -498,7 +493,7 @@ local function layout()
   local stackHeight=#tabs*buttonSize+(#tabs-1)*gap
   nav.Position=UDim2.new(0,20,1,-(stackHeight+20)); nav.Size=UDim2.new(0,buttonSize,0,stackHeight)
   for i,name in ipairs(tabs) do local b=navButtons[name]; b.Position=UDim2.fromOffset(0,(i-1)*step); b.Size=UDim2.fromOffset(buttonSize,buttonSize); b.TextSize=17*scale end
-  play.Size=UDim2.fromOffset(math.clamp(size.X*.19,190,290),math.clamp(size.Y*.10,48,70)); play.Position=UDim2.new(1,0,1,0); play.TextSize=math.clamp(size.Y*.055,22,38)
+  play.Size=UDim2.fromOffset(math.clamp(size.X*.14,150,210),math.clamp(size.Y*.075,38,54)); play.Position=UDim2.new(1,-12,1,-12); play.TextSize=math.clamp(size.Y*.043,18,28)
  end
  panel.Visible=false
  if mobile then
@@ -506,7 +501,6 @@ local function layout()
  else
   panel.Position=UDim2.new(0,84,.5,0); panel.Size=UDim2.new(0,360,.76,0)
  end
- worldCard.Visible=false
 end
 if profileUpdated then profileUpdated.OnClientEvent:Connect(function(data,reason)
  pcall(function() if getCatalog then catalog=getCatalog:InvokeServer() end end)
