@@ -196,8 +196,9 @@ local function drawIcon(parent,kind)
   image.ZIndex=kind=="Joia" and 1000 or parent.ZIndex+1
   image.ScaleType=Enum.ScaleType.Fit
    if kind=="Joia" then
-    image.ImageRectOffset=Vector2.new(490,160)
-    image.ImageRectSize=Vector2.new(670,610)
+    -- Recorte mais amplo para preservar a silhueta completa do diamante.
+    image.ImageRectOffset=Vector2.new(350,80)
+    image.ImageRectSize=Vector2.new(1050,760)
    end
   image.Image="rbxassetid://"..assetId
   image.Parent=parent
