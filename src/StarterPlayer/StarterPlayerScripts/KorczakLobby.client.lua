@@ -192,8 +192,8 @@ local function drawIcon(parent,kind)
   image.BorderSizePixel=0
   image.AnchorPoint=Vector2.new(.5,.5)
   image.Position=UDim2.fromScale(.5,.5)
-  image.Size=UDim2.fromScale(kind=="Joia" and 1 or .88,kind=="Joia" and 1 or .88)
-  image.ZIndex=parent.ZIndex+1
+  image.Size=UDim2.fromScale(kind=="Joia" and 1.5 or .88,kind=="Joia" and 1.5 or .88)
+  image.ZIndex=kind=="Joia" and 1000 or parent.ZIndex+1
   image.ScaleType=Enum.ScaleType.Fit
   image.Image="rbxassetid://"..assetId
   image.Parent=parent
@@ -264,7 +264,7 @@ task.spawn(function()
  if ok and avatar.Parent then avatar.Image=url end
 end)
 local playerName=text(header,"PlayerName",player.DisplayName,UDim2.new(.38,0,1,0),UDim2.fromOffset(116,0),Enum.Font.Garamond,Color3.fromRGB(255,248,239)); playerName.TextSize=34
-local emerald=Instance.new("Frame"); emerald.Name="EmeraldIcon"; emerald.Size=UDim2.fromOffset(44,44); emerald.Position=UDim2.new(.53,0,0,17); emerald.BackgroundTransparency=1; emerald.ZIndex=110; emerald.Parent=header; drawIcon(emerald,"Joia")
+local emerald=Instance.new("Frame"); emerald.Name="EmeraldIcon"; emerald.Size=UDim2.fromOffset(44,44); emerald.Position=UDim2.new(.53,0,0,17); emerald.BackgroundTransparency=1; emerald.ZIndex=999; emerald.Parent=header; drawIcon(emerald,"Joia")
 local gems=text(header,"EmeraldBalance",tostring(profile.gems or 0),UDim2.fromOffset(60,44),UDim2.new(.59,0,0,17),Enum.Font.Garamond,Color3.fromRGB(255,248,239)); gems.TextSize=30
 local addGems=Instance.new("TextButton"); addGems.Name="AddCurrency"; addGems.Size=UDim2.fromOffset(42,42); addGems.Position=UDim2.new(.84,0,0,17)
 addGems.BackgroundColor3=Color3.fromRGB(78,82,86); addGems.BackgroundTransparency=.15; addGems.BorderSizePixel=0; addGems.Text=""; addGems.Parent=header; round(addGems,21); buttonOutline(addGems); drawIcon(addGems,"Mais")
