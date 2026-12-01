@@ -6,6 +6,7 @@ local ContextActionService=game:GetService("ContextActionService")
 local StarterGui=game:GetService("StarterGui")
 local UserInputService=game:GetService("UserInputService")
 local Lighting=game:GetService("Lighting")
+local TextChatService=game:GetService("TextChatService")
 local Config=require(ReplicatedStorage:WaitForChild("KorczakConfig"))
 if Config.RuntimeMode~="Lobby" then return end
 local player=Players.LocalPlayer
@@ -52,9 +53,19 @@ player.CharacterAdded:Connect(function(character)
  end
 end)
 disableDefaultControls()
-for _,kind in ipairs({Enum.CoreGuiType.Backpack,Enum.CoreGuiType.Health,Enum.CoreGuiType.PlayerList,Enum.CoreGuiType.EmotesMenu}) do
+for _,kind in ipairs({Enum.CoreGuiType.Backpack,Enum.CoreGuiType.Health,Enum.CoreGuiType.PlayerList,Enum.CoreGuiType.EmotesMenu,Enum.CoreGuiType.Chat}) do
  pcall(function() StarterGui:SetCoreGuiEnabled(kind,false) end)
 end
+pcall(function() TextChatService.ChatWindowConfiguration.Enabled=false end)
+pcall(function() TextChatService.ChatInputBarConfiguration.Enabled=false end)
+task.spawn(function()
+ for _=1,20 do
+  pcall(function() StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Chat,false) end)
+  pcall(function() TextChatService.ChatWindowConfiguration.Enabled=false end)
+  pcall(function() TextChatService.ChatInputBarConfiguration.Enabled=false end)
+  task.wait(.5)
+ end
+end)
 local blur=Lighting:FindFirstChild("KorczakLobbyBlur") or Instance.new("BlurEffect")
 blur.Name="KorczakLobbyBlur"; blur.Size=0; blur.Parent=Lighting
 local cameraBindName="KorczakLobby_CameraLock"
@@ -151,8 +162,11 @@ header=Instance.new("Frame"); header.Name="Header"; header.Position=UDim2.new(0,
 header.Size=UDim2.new(.70,0,0,78); header.BackgroundColor3=Color3.fromRGB(111,48,49); header.BackgroundTransparency=0
 header.BorderSizePixel=0; header.Parent=gui
 local headerTip=Instance.new("Frame"); headerTip.Name="HeaderDiagonalTip"; headerTip.Size=UDim2.fromOffset(78,78)
-headerTip.Position=UDim2.new(1,-39,0,0); headerTip.Rotation=45; headerTip.BackgroundColor3=header.BackgroundColor3
-headerTip.BorderSizePixel=0; headerTip.ZIndex=header.ZIndex; headerTip.Parent=header
+headerTip.Position=UDim2.new(1,0,0,0); headerTip.BackgroundColor3=header.BackgroundColor3
+headerTip.BackgroundTransparency=0; headerTip.BorderSizePixel=0; headerTip.ZIndex=header.ZIndex; headerTip.Parent=gui
+local tipGradient=Instance.new("UIGradient"); tipGradient.Rotation=45
+ tipGradient.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(.499,1),NumberSequenceKeypoint.new(.501,0),NumberSequenceKeypoint.new(1,0)})
+ tipGradient.Parent=headerTip
 local avatar=Instance.new("ImageLabel"); avatar.Name="RobloxAvatar"; avatar.Size=UDim2.fromOffset(62,62)
 avatar.Position=UDim2.fromOffset(28,8); avatar.BackgroundColor3=Color3.fromRGB(58,62,62); avatar.BorderSizePixel=0; avatar.Parent=header; round(avatar,31); outline(avatar)
 task.spawn(function()
@@ -395,7 +409,7 @@ local function layout()
  if mobile then
   local h=math.clamp(size.Y*.112,48,78)
   header.Position=UDim2.new(0,0,0,0); header.Size=UDim2.new(.70,0,0,h)
-  headerTip.Size=UDim2.fromOffset(h,h); headerTip.Position=UDim2.new(1,-h/2,0,0)
+  headerTip.Size=UDim2.fromOffset(h,h); headerTip.Position=UDim2.new(.70,0,0,0)
   avatar.Position=UDim2.fromOffset(h*.36,h*.10); avatar.Size=UDim2.fromOffset(h*.80,h*.80)
   playerName.Position=UDim2.fromOffset(h*1.48,0); playerName.Size=UDim2.new(.38,0,1,0); playerName.TextSize=math.clamp(h*.43,19,34)
   emerald.Position=UDim2.new(.53,0,0,h*.18); emerald.Size=UDim2.fromOffset(h*.49,h*.62); emerald.TextSize=h*.48
@@ -406,13 +420,13 @@ local function layout()
   local buttonSize,gap=desiredButton*scale,desiredGap*scale
   local step=buttonSize+gap
   local stackHeight=#tabs*buttonSize+(#tabs-1)*gap
-  nav.Position=UDim2.new(0,10,.5,-stackHeight/2); nav.Size=UDim2.new(0,buttonSize,0,stackHeight)
+  nav.Position=UDim2.new(0,0,1,-(stackHeight+10)); nav.Size=UDim2.new(0,buttonSize,0,stackHeight)
   for i,name in ipairs(tabs) do local b=navButtons[name]; b.Position=UDim2.fromOffset(0,(i-1)*step); b.Size=UDim2.fromOffset(buttonSize,buttonSize); b.TextSize=16*scale end
   play.Size=UDim2.fromOffset(math.clamp(size.X*.19,150,290),math.clamp(size.Y*.10,42,70)); play.Position=UDim2.new(1,0,1,0); play.TextSize=math.clamp(size.Y*.055,18,38)
  else
   local h=math.clamp(size.Y*.112,58,78)
   header.Position=UDim2.new(0,0,0,0); header.Size=UDim2.new(.70,0,0,h)
-  headerTip.Size=UDim2.fromOffset(h,h); headerTip.Position=UDim2.new(1,-h/2,0,0)
+  headerTip.Size=UDim2.fromOffset(h,h); headerTip.Position=UDim2.new(.70,0,0,0)
   avatar.Position=UDim2.fromOffset(h*.36,h*.10); avatar.Size=UDim2.fromOffset(h*.80,h*.80)
   playerName.Position=UDim2.fromOffset(h*1.48,0); playerName.Size=UDim2.new(.38,0,1,0); playerName.TextSize=math.clamp(h*.43,24,34)
   emerald.Position=UDim2.new(.53,0,0,h*.18); emerald.Size=UDim2.fromOffset(h*.49,h*.62); emerald.TextSize=h*.48
@@ -423,7 +437,7 @@ local function layout()
   local buttonSize,gap=desiredButton*scale,desiredGap*scale
   local step=buttonSize+gap
   local stackHeight=#tabs*buttonSize+(#tabs-1)*gap
-  nav.Position=UDim2.new(0,24,.5,-stackHeight/2); nav.Size=UDim2.new(0,buttonSize,0,stackHeight)
+  nav.Position=UDim2.new(0,0,1,-(stackHeight+10)); nav.Size=UDim2.new(0,buttonSize,0,stackHeight)
   for i,name in ipairs(tabs) do local b=navButtons[name]; b.Position=UDim2.fromOffset(0,(i-1)*step); b.Size=UDim2.fromOffset(buttonSize,buttonSize); b.TextSize=17*scale end
   play.Size=UDim2.fromOffset(math.clamp(size.X*.19,190,290),math.clamp(size.Y*.10,48,70)); play.Position=UDim2.new(1,0,1,0); play.TextSize=math.clamp(size.Y*.055,22,38)
  end
