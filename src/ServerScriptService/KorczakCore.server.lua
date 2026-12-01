@@ -61,8 +61,9 @@ local function buildStage()
 end
 buildStage()
 
--- Montanhas low-poly procedurais. Não dependem de modelos externos nem de permissões
--- de carregamento de assets de terceiros, então sempre são criadas no servidor.
+-- Montanhas low-poly do lobby.
+-- A câmera fica em +Z, olha para -Z e usa FOV 34. Por isso o conjunto
+-- precisa ficar concentrado no centro da tela, não espalhado pelo horizonte.
 local function buildMountainBackdrop()
  local previous=Workspace:FindFirstChild("KorczakLobbyMountains")
  if previous then previous:Destroy() end
@@ -73,79 +74,91 @@ local function buildMountainBackdrop()
  mountains.Parent=Workspace
 
  local palette={
-  Color3.fromRGB(49,62,82),
-  Color3.fromRGB(60,73,94),
-  Color3.fromRGB(70,82,101),
-  Color3.fromRGB(43,56,76),
-  Color3.fromRGB(78,89,106),
+  Color3.fromRGB(43,55,73),
+  Color3.fromRGB(53,67,87),
+  Color3.fromRGB(64,77,96),
+  Color3.fromRGB(75,87,104),
  }
- local snow=Color3.fromRGB(170,181,193)
+ local snow=Color3.fromRGB(184,194,205)
 
- local function makePeak(index,x,width,height,depth,z,color,withSnow)
-  local baseY=-.2
-  -- Quatro cunhas sobrepostas formam um pico tridimensional visível de frente.
-  for face=1,4 do
-   local wedge=Instance.new("WedgePart")
-   wedge.Name="Peak_"..index.."_"..face
-   wedge.Size=Vector3.new(width,height,depth)
-   wedge.CFrame=CFrame.new(x,baseY+height*.5,z)*CFrame.Angles(0,(face-1)*math.pi*.5,0)
-   wedge.Anchored=true
-   wedge.CanCollide=false
-   wedge.CanTouch=false
-   wedge.CanQuery=false
-   wedge.CastShadow=true
-   wedge.Material=Enum.Material.Slate
-   wedge.Color=color
-   wedge.Parent=mountains
-  end
+ local function peak(name,x,width,height,z,color,withSnow)
+  -- A face triangular fica voltada para a câmera, que observa a partir de +Z.
+  local body=Instance.new("WedgePart")
+  body.Name=name
+  body.Size=Vector3.new(width,height,34)
+  body.CFrame=CFrame.new(x,height*.5-0.2,z)*CFrame.Angles(0,math.rad(90),0)
+  body.Anchored=true
+  body.CanCollide=false
+  body.CanTouch=false
+  body.CanQuery=false
+  body.CastShadow=true
+  body.Material=Enum.Material.Slate
+  body.Color=color
+  body.Transparency=0
+  body.Parent=mountains
+
+  -- Segunda face dá volume ao pico sem esconder a silhueta triangular.
+  local side=Instance.new("WedgePart")
+  side.Name=name.."_Side"
+  side.Size=Vector3.new(width*.72,height*.86,27)
+  side.CFrame=CFrame.new(x+width*.13,height*.43-0.2,z-13)*CFrame.Angles(0,math.rad(-90),0)
+  side.Anchored=true
+  side.CanCollide=false
+  side.CanTouch=false
+  side.CanQuery=false
+  side.CastShadow=true
+  side.Material=Enum.Material.Slate
+  side.Color=color:Lerp(Color3.new(0,0,0),.16)
+  side.Transparency=0
+  side.Parent=mountains
+
   if withSnow then
    local cap=Instance.new("Part")
-   cap.Name="SnowCap_"..index
+   cap.Name=name.."_Snow"
    cap.Shape=Enum.PartType.Ball
-   cap.Size=Vector3.new(width*.30,height*.25,depth*.30)
-   cap.Position=Vector3.new(x,baseY+height*.91,z)
+   cap.Size=Vector3.new(width*.24, height*.18, 8)
+   cap.Position=Vector3.new(x,height*.91,z+2)
    cap.Anchored=true
    cap.CanCollide=false
    cap.CanTouch=false
    cap.CanQuery=false
    cap.Material=Enum.Material.Snow
    cap.Color=snow
+   cap.Transparency=0
    cap.Parent=mountains
   end
  end
 
- -- Fundo reposicionado dentro do campo de visão da câmera fixa do lobby.
- -- O avatar fica em Z=0 e a câmera olha do lado +Z para o lado -Z.
+ -- O enquadramento cobre aproximadamente 90-100 studs de largura nessa distância.
+ -- Picos centrais garantem que a montanha entre na imagem mesmo em telas estreitas.
  local peaks={
-  {-132,92,82,70,-112,true},
-  {-91,76,96,76,-126,false},
-  {-45,88,112,82,-118,true},
-  {4,82,100,78,-130,false},
-  {55,96,118,86,-120,true},
-  {108,84,104,78,-128,false},
-  {158,98,88,72,-116,true},
+  {"Peak_Left",-53,58,57,-105,1,true},
+  {"Peak_CenterLeft",-25,62,78,-116,2,false},
+  {"Peak_Center",5,68,88,-122,3,true},
+  {"Peak_CenterRight",34,62,72,-114,4,false},
+  {"Peak_Right",61,54,55,-103,2,true},
  }
- for i,p in ipairs(peaks) do
-  makePeak(i,p[1],p[2],p[3],p[4],p[5],palette[(i-1)%#palette+1],p[6])
+ for _,p in ipairs(peaks) do
+  peak(p[1],p[2],p[3],p[4],p[5],palette[p[6]],p[7])
  end
 
- -- Uma segunda linha cria profundidade sem esconder o avatar.
- local front={
-  {-112,54,48,42,-88,false},
-  {-58,58,58,48,-94,true},
-  {62,60,54,46,-92,false},
-  {118,56,52,44,-90,true},
- }
- for i,p in ipairs(front) do
-  makePeak("Front"..i,p[1],p[2],p[3],p[4],p[5],palette[(i+2)%#palette+1],p[6])
- end
-
- print("[KorczakLobby] Montanhas posicionadas no fundo: "..#mountains:GetChildren().." peças.")
+ print("[KorczakLobby] BACKDROP_OK | peças="..#mountains:GetChildren()..
+  " | centro=(0,-110) | boundsX=-82..88")
+ return mountains
 end
 
--- Executa depois que o Workspace e o cenário base estiverem disponíveis.
--- Cenário de lobby mantido no servidor para replicação consistente.
-task.defer(buildMountainBackdrop)
+-- Retry explícito e diagnóstico no Output caso a criação falhe.
+task.spawn(function()
+ for attempt=1,3 do
+  local ok,result=pcall(buildMountainBackdrop)
+  if ok and result and result.Parent==Workspace and #result:GetChildren()>0 then
+   print("[KorczakLobby] BACKDROP_READY | montanhas replicadas no Workspace")
+   break
+  end
+  warn("[KorczakLobby] BACKDROP_FAIL tentativa "..attempt..": "..tostring(result))
+  task.wait(2)
+ end
+end)
 
 local function freezeAvatar(player,character)
  local humanoid=character:WaitForChild("Humanoid",15); if not humanoid then return end
