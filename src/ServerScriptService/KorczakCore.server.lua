@@ -60,6 +60,54 @@ local function buildStage()
  atmosphere.Glare=.12; atmosphere.Haze=1.1; atmosphere.Parent=Lighting
 end
 buildStage()
+
+-- Montanhas low-poly gratuitas do Creator Store, formando um horizonte ao redor do lobby.
+local function buildMountainBackdrop()
+ local old=Workspace:FindFirstChild("KorczakLobbyMountains")
+ if old then old:Destroy() end
+ local ok,asset=pcall(function()
+  return game:GetService("InsertService"):LoadAsset(2884964461)
+ end)
+ if not ok or not asset then
+  warn("[KorczakLobby] Não foi possível carregar o pacote gratuito de montanhas: "..tostring(asset))
+  return
+ end
+ local source=asset
+ source.Name="MountainPack_Source"
+ for _,item in ipairs(source:GetDescendants()) do
+  if item:IsA("Script") or item:IsA("LocalScript") or item:IsA("ModuleScript") then
+   item:Destroy()
+  elseif item:IsA("BasePart") then
+   item.Anchored=true
+   item.CanCollide=false
+   item.CanTouch=false
+   item.CanQuery=false
+  end
+ end
+ local scaled,scaleError=pcall(function() source:ScaleTo(3) end)
+ if not scaled then warn("[KorczakLobby] Escala do pacote de montanhas não aplicada: "..tostring(scaleError)) end
+ local bounds,boundsSize=source:GetBoundingBox()
+ local bottomY=bounds.Position.Y-boundsSize.Y/2
+ local pivot=source:GetPivot()
+ source:PivotTo(CFrame.new(-pivot.Position.X,-bottomY,-pivot.Position.Z)*pivot)
+ local normalizedPivot=source:GetPivot()
+ local mountains=Instance.new("Folder")
+ mountains.Name="KorczakLobbyMountains"
+ mountains.Parent=Workspace
+ local radius=224
+ for index=0,7 do
+  local model
+  if index==0 then model=source else model=source:Clone() end
+  model.Name="MountainCluster_"..tostring(index+1)
+  model.Parent=mountains
+  local angle=(math.pi*2*index)/8
+  local x=math.cos(angle)*radius
+  local z=math.sin(angle)*radius
+  model:PivotTo(CFrame.new(x,0,z)*CFrame.Angles(0,-angle+math.rad(90),0)*CFrame.new(-normalizedPivot.Position)*normalizedPivot)
+ end
+end
+task.spawn(buildMountainBackdrop)
+
 local function freezeAvatar(player,character)
  local humanoid=character:WaitForChild("Humanoid",15); if not humanoid then return end
  humanoid.WalkSpeed=0; humanoid.JumpPower=0; humanoid.JumpHeight=0; humanoid.AutoRotate=false
