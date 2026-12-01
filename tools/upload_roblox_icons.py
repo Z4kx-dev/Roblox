@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ICON_DIR = ROOT / "assets" / "icons"
 OUTPUT = ROOT / "src" / "ReplicatedStorage" / "KorczakIconAssets.lua"
 UNIVERSE_ID = os.environ.get("ROBLOX_UNIVERSE_ID", "").strip()
+CREATOR_USER_ID = 2892452075
 API_KEY = os.environ.get("ROBLOX_API_KEY", "").strip()
 ICONS = {
     "Perfil": "Perfil.png",
@@ -36,18 +37,9 @@ def http_json(url, method="GET", data=None, headers=None):
         raise RuntimeError(f"Roblox API HTTP {exc.code}: {detail}") from exc
 
 def get_creator():
-    data = http_json(f"https://games.roblox.com/v1/games?universeIds={UNIVERSE_ID}")
-    games = data.get("data") or []
-    if not games:
-        raise RuntimeError("Não foi possível identificar o criador público do universo.")
-    creator = games[0].get("creator") or {}
-    creator_id = creator.get("id")
-    creator_type = str(creator.get("type", "User")).lower()
-    if not creator_id:
-        raise RuntimeError("A API pública do Roblox não retornou o ID do criador.")
-    if creator_type == "group":
-        return {"groupId": str(creator_id)}
-    return {"userId": str(creator_id)}
+    # ID informado pelo proprietário do projeto; evita depender do endpoint
+    # público de jogos, que pode omitir os dados do criador.
+    return {"userId": CREATOR_USER_ID}
 
 def existing_ids():
     if not OUTPUT.exists():
