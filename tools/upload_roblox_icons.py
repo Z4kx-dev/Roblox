@@ -53,7 +53,7 @@ def existing_ids():
     if not OUTPUT.exists():
         return {}
     source = OUTPUT.read_text(encoding="utf-8")
-    return {key: value for key, value in re.findall(r'([A-Za-z]+)\\s*=\\s*"([0-9]+)"', source)}
+    return {key: value for key, value in re.findall(r'([A-Za-z]+)\s*=\s*"([0-9]+)"', source)}
 
 def upload_one(key, filename, creator):
     path = ICON_DIR / filename
@@ -68,11 +68,11 @@ def upload_one(key, filename, creator):
     }
     file_bytes = path.read_bytes()
     body = bytearray()
-    body.extend((f"--{boundary}\\r\\nContent-Disposition: form-data; name=\"request\"\\r\\nContent-Type: application/json\\r\\n\\r\\n").encode())
+    body.extend((f"--{boundary}\r\nContent-Disposition: form-data; name=\"request\"\r\nContent-Type: application/json\r\n\r\n").encode())
     body.extend(json.dumps(metadata, ensure_ascii=False).encode("utf-8"))
-    body.extend((f"\\r\\n--{boundary}\\r\\nContent-Disposition: form-data; name=\"fileContent\"; filename=\"{filename}\"\\r\\nContent-Type: image/png\\r\\n\\r\\n").encode())
+    body.extend((f"\r\n--{boundary}\r\nContent-Disposition: form-data; name=\"fileContent\"; filename=\"{filename}\"\r\nContent-Type: image/png\r\n\r\n").encode())
     body.extend(file_bytes)
-    body.extend((f"\\r\\n--{boundary}--\\r\\n").encode())
+    body.extend((f"\r\n--{boundary}--\r\n").encode())
     result = http_json(
         "https://apis.roblox.com/assets/v1/assets",
         method="POST",
@@ -119,7 +119,7 @@ def main():
         lines.append(f'    {key} = "{current[key]}",')
     lines.append("}")
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+    OUTPUT.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"Módulo de ícones atualizado: {OUTPUT}")
 
 if __name__ == "__main__":
