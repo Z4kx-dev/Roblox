@@ -36,6 +36,28 @@ def http_json(url, method="GET", data=None, headers=None):
         detail = exc.read().decode("utf-8", "replace")
         raise RuntimeError(f"Roblox API HTTP {exc.code}: {detail}") from exc
 
+def inspect_api_key():
+    # Diagnóstico seguro: nunca imprime nem retorna o segredo da chave.
+    result = http_json(
+        "https://apis.roblox.com/api-keys/v1/introspect",
+        method="POST",
+        data=json.dumps({"apiKey": API_KEY}).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+    )
+    scopes = result.get("scopes") or []
+    asset_scope = next((scope for scope in scopes if scope.get("name") == "asset"), None)
+    print("Diagnóstico da chave Roblox:")
+    print(f"  authorizedUserId: {result.get('authorizedUserId', 'não informado')}")
+    print(f"  enabled: {result.get('enabled', 'não informado')}")
+    print(f"  expired: {result.get('expired', 'não informado')}")
+    if asset_scope:
+        print(f"  asset operations: {asset_scope.get('operations', [])}")
+        print(f"  asset userIds: {asset_scope.get('userIds', [])}")
+        print(f"  asset groupIds: {asset_scope.get('groupIds', [])}")
+    else:
+        print("  asset scope: AUSENTE")
+    return result
+
 def get_creator():
     # ID informado pelo proprietário do projeto; evita depender do endpoint
     # público de jogos, que pode omitir os dados do criador.
@@ -94,6 +116,15 @@ def upload_one(key, filename, creator):
 def main():
     if not API_KEY or not UNIVERSE_ID:
         raise RuntimeError("ROBLOX_API_KEY e ROBLOX_UNIVERSE_ID são obrigatórios.")
+    key_info = inspect_api_key()
+    if key_info.get("enabled") is False or key_info.get("expired") is True:
+        raise RuntimeError("A chave Roblox está desativada ou expirada.")
+    asset_scope = next((scope for scope in (key_info.get("scopes") or []) if scope.get("name") == "asset"), None)
+    if not asset_scope or "write" not in (asset_scope.get("operations") or []):
+        raise RuntimeError("A chave atual não possui o escopo asset:write. Ative Assets > Write na própria chave.")
+    allowed_users = asset_scope.get("userIds") or []
+    if allowed_users and "*" not in allowed_users and str(CREATOR_USER_ID) not in [str(value) for value in allowed_users]:
+        raise RuntimeError(f"A chave não permite criar assets para o usuário {CREATOR_USER_ID}. Inclua esse criador nas permissões da chave.")
     current = existing_ids()
     missing = [key for key in ICONS if not current.get(key)]
     if missing:
