@@ -144,6 +144,67 @@ local function round(obj,r) local c=Instance.new("UICorner"); c.CornerRadius=UDi
 local function outline(obj)
  local s=Instance.new("UIStroke"); s.Color=Color3.fromRGB(139,139,139); s.Transparency=.28; s.Thickness=1.4; s.Parent=obj
 end
+
+-- Ícones vetoriais próprios, desenhados com traços Roblox UI (sem emojis ou fontes de símbolos).
+local ICON_INK=Color3.fromRGB(12,15,18)
+local function iconCanvas(parent,name)
+ local c=Instance.new("Frame"); c.Name=name; c.Size=UDim2.fromScale(.68,.68)
+ c.AnchorPoint=Vector2.new(.5,.5); c.Position=UDim2.fromScale(.5,.5)
+ c.BackgroundTransparency=1; c.BorderSizePixel=0; c.Parent=parent
+ return c
+end
+local function iconLine(parent,x1,y1,x2,y2,thickness,color,gradient)
+ local dx,dy=x2-x1,y2-y1; local length=math.sqrt(dx*dx+dy*dy)
+ local l=Instance.new("Frame"); l.Name="Stroke"; l.AnchorPoint=Vector2.new(0,.5)
+ l.Position=UDim2.fromScale(x1/100,y1/100); l.Size=UDim2.new(length/100,0,thickness/100,0)
+ l.Rotation=math.deg(math.atan2(dy,dx)); l.BackgroundColor3=color or ICON_INK
+ l.BorderSizePixel=0; l.Parent=parent
+ local corner=Instance.new("UICorner"); corner.CornerRadius=UDim.new(1,0); corner.Parent=l
+ if gradient then local g=Instance.new("UIGradient"); g.Color=ColorSequence.new(gradient[1],gradient[2]); g.Rotation=0; g.Parent=l end
+ return l
+end
+local function iconRing(parent,x,y,w,h,thickness,color)
+ local r=Instance.new("Frame"); r.AnchorPoint=Vector2.new(.5,.5); r.Position=UDim2.fromScale(x/100,y/100)
+ r.Size=UDim2.fromScale(w/100,h/100); r.BackgroundTransparency=1; r.BorderSizePixel=0; r.Parent=parent
+ local c=Instance.new("UICorner"); c.CornerRadius=UDim.new(1,0); c.Parent=r
+ local st=Instance.new("UIStroke"); st.Color=color or ICON_INK; st.Thickness=thickness or 3; st.LineJoinMode=Enum.LineJoinMode.Round; st.Parent=r
+ return r
+end
+local function drawIcon(parent,kind)
+ local c=iconCanvas(parent,"OriginalIcon")
+ if kind=="Personagem" then
+  iconRing(c,50,29,27,27,3)
+  iconLine(c,22,83,25,72,3); iconLine(c,25,72,35,62,3); iconLine(c,35,62,50,58,3)
+  iconLine(c,50,58,65,62,3); iconLine(c,65,62,75,72,3); iconLine(c,75,72,78,83,3)
+  iconLine(c,22,83,78,83,3)
+ elseif kind=="Inventário" then
+  iconLine(c,25,38,25,82,3); iconLine(c,25,82,75,82,3); iconLine(c,75,82,75,38,3); iconLine(c,75,38,25,38,3)
+  iconLine(c,36,38,36,28,3); iconLine(c,36,28,64,28,3); iconLine(c,64,28,64,38,3)
+  iconLine(c,25,48,75,48,2.5); iconLine(c,50,48,50,57,2.5)
+ elseif kind=="Missões" then
+  iconLine(c,50,18,50,61,7); iconRing(c,50,80,8,8,3)
+ elseif kind=="Anotações" then
+  iconLine(c,30,17,70,17,3); iconLine(c,70,17,70,84,3); iconLine(c,70,84,30,84,3); iconLine(c,30,84,30,17,3)
+  for y=34,67,16 do iconLine(c,42,y,61,y,2.6) end
+  for y=27,75,12 do iconLine(c,23,y,29,y,2.5) end
+ elseif kind=="Objetivos" then
+  iconRing(c,50,50,72,72,3); iconRing(c,50,50,46,46,3); iconRing(c,50,50,18,18,3)
+ elseif kind=="Configurações" then
+  iconRing(c,50,50,36,36,3.5)
+  iconRing(c,50,50,13,13,3)
+  for a=0,7 do local ang=a*math.pi/4; local x1=50+21*math.cos(ang); local y1=50+21*math.sin(ang); local x2=50+35*math.cos(ang); local y2=50+35*math.sin(ang); iconLine(c,x1,y1,x2,y2,6) end
+ elseif kind=="Joia" then
+  local blue=Color3.fromRGB(65,185,255); local pink=Color3.fromRGB(244,104,190)
+  iconLine(c,15,34,35,15,3,blue); iconLine(c,35,15,65,15,3,blue); iconLine(c,65,15,85,34,3,blue)
+  iconLine(c,15,34,50,87,3,blue); iconLine(c,85,34,50,87,3,blue); iconLine(c,15,34,85,34,3,pink)
+  iconLine(c,35,15,50,87,2.8,blue,{blue,pink}); iconLine(c,65,15,50,87,2.8,pink,{pink,blue})
+  iconLine(c,15,34,35,15,2.5,pink,{pink,blue}); iconLine(c,65,15,85,34,2.5,blue,{blue,pink})
+ elseif kind=="Mais" then
+  local yellow=Color3.fromRGB(255,211,64)
+  iconLine(c,50,24,50,76,7,yellow); iconLine(c,24,50,76,50,7,yellow)
+ end
+ return c
+end
 local function text(parent,name,value,size,pos,font,color)
  local t=Instance.new("TextLabel"); t.Name=name; t.Size=size; t.Position=pos
  t.BackgroundTransparency=1; t.Text=value; t.TextColor3=color or Color3.fromRGB(235,239,247)
@@ -175,11 +236,10 @@ task.spawn(function()
  if ok and avatar.Parent then avatar.Image=url end
 end)
 local playerName=text(header,"PlayerName",player.DisplayName,UDim2.new(.38,0,1,0),UDim2.fromOffset(116,0),Enum.Font.Garamond,Color3.fromRGB(255,248,239)); playerName.TextSize=34
-local emerald=text(header,"EmeraldIcon","♢",UDim2.fromOffset(38,44),UDim2.new(.53,0,0,17),Enum.Font.Garamond,Color3.fromRGB(195,130,176)); emerald.TextSize=38; emerald.TextXAlignment=Enum.TextXAlignment.Center
+local emerald=Instance.new("Frame"); emerald.Name="EmeraldIcon"; emerald.Size=UDim2.fromOffset(38,44); emerald.Position=UDim2.new(.53,0,0,17); emerald.BackgroundTransparency=1; emerald.Parent=header; drawIcon(emerald,"Joia")
 local gems=text(header,"EmeraldBalance",tostring(profile.gems or 0),UDim2.fromOffset(60,44),UDim2.new(.59,0,0,17),Enum.Font.Garamond,Color3.fromRGB(255,248,239)); gems.TextSize=30
 local addGems=Instance.new("TextButton"); addGems.Name="AddCurrency"; addGems.Size=UDim2.fromOffset(38,42); addGems.Position=UDim2.new(.84,0,0,17)
-addGems.BackgroundTransparency=1; addGems.BorderSizePixel=0; addGems.Text="✦"; addGems.TextColor3=Color3.fromRGB(255,210,45)
-addGems.Font=Enum.Font.GothamBold; addGems.TextSize=26; addGems.Parent=header
+addGems.BackgroundTransparency=1; addGems.BorderSizePixel=0; addGems.Text=""; addGems.Parent=header; drawIcon(addGems,"Mais")
 addGems.Activated:Connect(function() toast("A loja de Gemas será conectada quando o sistema de monetização for definido.",false) end)
 local nav=Instance.new("Frame"); nav.Name="Navigation"; nav.BackgroundTransparency=1; nav.Parent=gui
 panel=Instance.new("Frame"); panel.Name="ContentPanel"; panel.BackgroundColor3=Color3.fromRGB(17,23,37)
@@ -381,12 +441,10 @@ local function showTab(tab)
  for name,b in pairs(navButtons) do b.BackgroundColor3=name==tab and Color3.fromRGB(89,72,52) or Color3.fromRGB(37,46,65) end
 end
 local tabs={"Personagem","Inventário","Missões","Objetivos","Anotações","Configurações"}
-local tabIcons={["Personagem"]="♟",["Inventário"]="▣",["Missões"]="!",["Objetivos"]="◉",["Anotações"]="▤",["Configurações"]="⚙"}
 for i,name in ipairs(tabs) do
  local b=Instance.new("TextButton"); b.Name="Tab_"..name; b.Size=UDim2.fromOffset(62,62)
  b.BackgroundColor3=Color3.fromRGB(48,51,53); b.BackgroundTransparency=.30; b.BorderSizePixel=0; b.AutoButtonColor=true
- b.Text=tabIcons[name]; b.TextColor3=Color3.fromRGB(8,10,10); b.TextSize=29; b.Font=Enum.Font.GothamBold
- b.Parent=nav; round(b,31); outline(b); navButtons[name]=b
+ b.Text=""; b.Parent=nav; round(b,31); outline(b); drawIcon(b,name); navButtons[name]=b
  b.Activated:Connect(function()
   showTab(name)
   panel.Visible=true
@@ -413,9 +471,9 @@ local function layout()
   headerTip.Size=UDim2.fromOffset(h,h); headerTip.Position=UDim2.new(.70,0,0,0)
   avatar.Position=UDim2.fromOffset(h*.36,h*.10); avatar.Size=UDim2.fromOffset(h*.80,h*.80)
   playerName.Position=UDim2.fromOffset(h*1.48,0); playerName.Size=UDim2.new(.38,0,1,0); playerName.TextSize=math.clamp(h*.43,19,34)
-  emerald.Position=UDim2.new(.53,0,0,h*.18); emerald.Size=UDim2.fromOffset(h*.49,h*.62); emerald.TextSize=h*.48
+  emerald.Position=UDim2.new(.53,0,0,h*.18); emerald.Size=UDim2.fromOffset(h*.49,h*.62)
   gems.Position=UDim2.new(.59,0,0,h*.18); gems.Size=UDim2.fromOffset(h*.78,h*.62); gems.TextSize=h*.40
-  addGems.Position=UDim2.new(.84,0,0,h*.18); addGems.Size=UDim2.fromOffset(h*.50,h*.62); addGems.TextSize=h*.38
+  addGems.Position=UDim2.new(.84,0,0,h*.18); addGems.Size=UDim2.fromOffset(h*.50,h*.62)
   local desiredButton,desiredGap=62,18
   local scale=math.min(1,(size.Y*.75)/(#tabs*desiredButton+(#tabs-1)*desiredGap))
   local buttonSize,gap=desiredButton*scale,desiredGap*scale
