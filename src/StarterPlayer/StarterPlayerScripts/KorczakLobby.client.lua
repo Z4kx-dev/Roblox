@@ -194,7 +194,11 @@ local function drawIcon(parent,kind)
   image.Position=UDim2.fromScale(.5,.5)
   image.Size=UDim2.fromScale(kind=="Joia" and 1.5 or .88,kind=="Joia" and 1.5 or .88)
   image.ZIndex=kind=="Joia" and 1000 or parent.ZIndex+1
-  image.ScaleType=kind=="Joia" and Enum.ScaleType.Crop or Enum.ScaleType.Fit
+  image.ScaleType=Enum.ScaleType.Fit
+   if kind=="Joia" then
+    image.ImageRectOffset=Vector2.new(490,160)
+    image.ImageRectSize=Vector2.new(670,610)
+   end
   image.Image="rbxassetid://"..assetId
   image.Parent=parent
   return image
