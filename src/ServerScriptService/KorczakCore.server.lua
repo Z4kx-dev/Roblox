@@ -67,8 +67,9 @@ local function buildMountainBackdrop()
  local previous=Workspace:FindFirstChild("KorczakLobbyMountains")
  if previous then previous:Destroy() end
 
- local folder=Instance.new("Folder")
+ local folder=Instance.new("Model")
  folder.Name="KorczakLobbyMountains"
+ folder.ModelStreamingMode=Enum.ModelStreamingMode.Persistent
  folder.Parent=Workspace
 
  local palette={
