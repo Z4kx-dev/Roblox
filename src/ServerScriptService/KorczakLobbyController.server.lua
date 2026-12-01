@@ -62,7 +62,9 @@ rotate.OnServerEvent:Connect(function(player,delta)
  if now-(lastRotation[player] or 0)<1/60 then return end
  lastRotation[player]=now
  local pivot=character:GetPivot()
- character:PivotTo(CFrame.new(pivot.Position)*CFrame.Angles(0,delta,0)*pivot.Rotation)
+ -- Aplica o delta ao pivot inteiro em espaço global, preservando posição e inclinação.
+ local nextPivot=pivot * CFrame.Angles(0,delta,0)
+ character:PivotTo(nextPivot)
 end)
 
 Players.PlayerAdded:Connect(setup)
