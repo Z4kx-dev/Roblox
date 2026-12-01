@@ -8,6 +8,7 @@ local UserInputService=game:GetService("UserInputService")
 local Lighting=game:GetService("Lighting")
 local TextChatService=game:GetService("TextChatService")
 local Config=require(ReplicatedStorage:WaitForChild("KorczakConfig"))
+local IconAssets=require(ReplicatedStorage:WaitForChild("KorczakIconAssets"))
 if Config.RuntimeMode~="Lobby" then return end
 local player=Players.LocalPlayer
 local guiParent=player:WaitForChild("PlayerGui")
@@ -170,7 +171,27 @@ local function iconRing(parent,x,y,w,h,thickness,color)
  local st=Instance.new("UIStroke"); st.Color=color or ICON_INK; st.Thickness=thickness or 3; st.Parent=r
  return r
 end
+local ICON_ASSET_KEYS={
+ Personagem="Perfil", ["Inventário"]="Inventario", ["Missões"]="Missoes",
+ ["Objetivos"]="Objetivos", ["Anotações"]="Anotacoes", ["Configurações"]="Config",
+ Joia="Esmeraldas", Mais="Comprar",
+}
 local function drawIcon(parent,kind)
+ local key=ICON_ASSET_KEYS[kind]
+ local assetId=key and IconAssets[key]
+ if type(assetId)=="string" and assetId~="" then
+  local image=Instance.new("ImageLabel")
+  image.Name="UploadedPNGIcon"
+  image.BackgroundTransparency=1
+  image.BorderSizePixel=0
+  image.AnchorPoint=Vector2.new(.5,.5)
+  image.Position=UDim2.fromScale(.5,.5)
+  image.Size=UDim2.fromScale(.82,.82)
+  image.ScaleType=Enum.ScaleType.Fit
+  image.Image="rbxassetid://"..assetId
+  image.Parent=parent
+  return image
+ end
  local c=iconCanvas(parent,"OriginalIcon")
  if kind=="Personagem" then
   iconRing(c,50,29,27,27,3)
