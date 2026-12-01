@@ -45,7 +45,6 @@ jobs:
         run: python3 tools/convert_prisma_animations.py
 
       - name: Upload lobby PNG icons to Roblox
-        if: vars.ROBLOX_ASSETS_ENABLED == 'true'
         env:
           ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
           ROBLOX_UNIVERSE_ID: ${{ secrets.ROBLOX_UNIVERSE_ID }}
