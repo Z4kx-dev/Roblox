@@ -81,7 +81,7 @@ local function updateCamera()
  local base=root and root.Position or Vector3.new(0,4.15,0)
  local target=base+Vector3.new(0,2.45,0)
  -- Distância maior para enquadrar o avatar R15 inteiro, com margem acima e abaixo.
- camera.CFrame=CFrame.lookAt(base+Vector3.new(0,3.0,17.0),target)
+ camera.CFrame=CFrame.lookAt(base+Vector3.new(0,3.0,20.0),target)
  camera.Focus=CFrame.new(target)
 end
 local function bindCamera()

@@ -23,6 +23,7 @@ local profileUpdated=remote("LobbyProfileUpdated","RemoteEvent")
 local feedback=remote("LobbyActionFeedback","RemoteEvent")
 local gameplayAction=remote("KorczakGameplayAction","RemoteEvent")
 local getCatalog=remote("KorczakGetCatalog","RemoteFunction")
+local rotateAvatar=remote("LobbyRotateAvatar","RemoteEvent")
 local Profiles=require(script.Parent:WaitForChild("KorczakWorldProfileService"))
 local Gameplay=require(script.Parent:WaitForChild("KorczakGameplayService"))
 local function part(parent,name,size,cf,color,material,shape)
@@ -73,6 +74,17 @@ local function freezeAvatar(player,character)
  root.CFrame=CFrame.lookAt(Vector3.new(0,4.15,0),Vector3.new(0,4.15,10))
  character:SetAttribute("KorczakLobbyAvatar",true); player:SetAttribute("LobbyMode",true)
 end
+-- O cliente envia apenas o deslocamento horizontal; o servidor gira o avatar ancorado.
+-- A posição é preservada para que o personagem continue centralizado no pedestal.
+rotateAvatar.OnServerEvent:Connect(function(player,delta)
+ if player:GetAttribute("LobbyMode")~=true then return end
+ if typeof(delta)~="number" or delta~=delta or math.abs(delta)>0.31 then return end
+ local character=player.Character
+ local root=character and character:FindFirstChild("HumanoidRootPart")
+ if not root or not root.Anchored or character:GetAttribute("KorczakLobbyAvatar")~=true then return end
+ local position=root.Position
+ root.CFrame=CFrame.new(position)*(root.CFrame-root.CFrame.Position)*CFrame.Angles(0,-delta,0)
+end)
 local cooldowns=setmetatable({}, {__mode="k"})
 local function allow(player,key,delay)
  cooldowns[player]=cooldowns[player] or {}; local now=os.clock(); local last=cooldowns[player][key] or 0
