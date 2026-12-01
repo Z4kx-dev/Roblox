@@ -78,8 +78,9 @@ local function updateCamera()
  camera.CameraSubject=nil
  camera.FieldOfView=34
  local base=root and root.Position or Vector3.new(0,4.15,0)
- local target=base+Vector3.new(0,1.25,0)
- camera.CFrame=CFrame.lookAt(base+Vector3.new(0,2.15,9.8),target)
+ local target=base+Vector3.new(0,2.45,0)
+ -- Distância maior para enquadrar o avatar R15 inteiro, com margem acima e abaixo.
+ camera.CFrame=CFrame.lookAt(base+Vector3.new(0,3.0,15.5),target)
  camera.Focus=CFrame.new(target)
 end
 local function bindCamera()
@@ -159,13 +160,13 @@ end
 local profile={}
 local toast
 header=Instance.new("Frame"); header.Name="Header"; header.Position=UDim2.new(0,0,0,0)
-header.Size=UDim2.new(.70,0,0,78); header.BackgroundColor3=Color3.fromRGB(111,48,49); header.BackgroundTransparency=0
+header.Size=UDim2.new(.70,0,0,78); header.BackgroundColor3=Color3.fromRGB(48,51,53); header.BackgroundTransparency=.30
 header.BorderSizePixel=0; header.Parent=gui
 local headerTip=Instance.new("Frame"); headerTip.Name="HeaderDiagonalTip"; headerTip.Size=UDim2.fromOffset(78,78)
 headerTip.Position=UDim2.new(1,0,0,0); headerTip.BackgroundColor3=header.BackgroundColor3
-headerTip.BackgroundTransparency=0; headerTip.BorderSizePixel=0; headerTip.ZIndex=header.ZIndex; headerTip.Parent=gui
+headerTip.BackgroundTransparency=.30; headerTip.BorderSizePixel=0; headerTip.ZIndex=header.ZIndex; headerTip.Parent=gui
 local tipGradient=Instance.new("UIGradient"); tipGradient.Rotation=45
- tipGradient.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(.499,1),NumberSequenceKeypoint.new(.501,0),NumberSequenceKeypoint.new(1,0)})
+ tipGradient.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,0),NumberSequenceKeypoint.new(.499,0),NumberSequenceKeypoint.new(.501,1),NumberSequenceKeypoint.new(1,1)})
  tipGradient.Parent=headerTip
 local avatar=Instance.new("ImageLabel"); avatar.Name="RobloxAvatar"; avatar.Size=UDim2.fromOffset(62,62)
 avatar.Position=UDim2.fromOffset(28,8); avatar.BackgroundColor3=Color3.fromRGB(58,62,62); avatar.BorderSizePixel=0; avatar.Parent=header; round(avatar,31); outline(avatar)
@@ -383,7 +384,7 @@ local tabs={"Personagem","Inventário","Missões","Objetivos","Anotações","Con
 local tabIcons={["Personagem"]="♟",["Inventário"]="▣",["Missões"]="!",["Objetivos"]="◉",["Anotações"]="▤",["Configurações"]="⚙"}
 for i,name in ipairs(tabs) do
  local b=Instance.new("TextButton"); b.Name="Tab_"..name; b.Size=UDim2.fromOffset(62,62)
- b.BackgroundColor3=Color3.fromRGB(65,68,68); b.BorderSizePixel=0; b.AutoButtonColor=true
+ b.BackgroundColor3=Color3.fromRGB(48,51,53); b.BackgroundTransparency=.30; b.BorderSizePixel=0; b.AutoButtonColor=true
  b.Text=tabIcons[name]; b.TextColor3=Color3.fromRGB(8,10,10); b.TextSize=29; b.Font=Enum.Font.GothamBold
  b.Parent=nav; round(b,31); outline(b); navButtons[name]=b
  b.Activated:Connect(function()
@@ -393,7 +394,7 @@ for i,name in ipairs(tabs) do
 end
 local play=Instance.new("TextButton"); play.Name="PlayButton"; play.AnchorPoint=Vector2.new(1,1)
 play.Size=UDim2.fromOffset(290,70); play.Position=UDim2.new(1,0,1,0)
-play.BackgroundColor3=Color3.fromRGB(111,48,49); play.BorderSizePixel=0; play.AutoButtonColor=true
+play.BackgroundColor3=Color3.fromRGB(48,51,53); play.BackgroundTransparency=.30; play.BorderSizePixel=0; play.AutoButtonColor=true
 play.Text="JOGAR"; play.TextColor3=Color3.fromRGB(255,248,239); play.TextSize=38; play.Font=Enum.Font.GothamBold; play.Parent=gui
 play.Activated:Connect(function() toast("A entrada no mundo jogável será ativada quando o mapa estiver conectado.",false) end)
 local worldCard=Instance.new("Frame"); worldCard.Name="WorldCard"; worldCard.Size=UDim2.fromOffset(208,104)
@@ -420,7 +421,7 @@ local function layout()
   local buttonSize,gap=desiredButton*scale,desiredGap*scale
   local step=buttonSize+gap
   local stackHeight=#tabs*buttonSize+(#tabs-1)*gap
-  nav.Position=UDim2.new(0,0,1,-(stackHeight+10)); nav.Size=UDim2.new(0,buttonSize,0,stackHeight)
+  nav.Position=UDim2.new(0,20,1,-(stackHeight+20)); nav.Size=UDim2.new(0,buttonSize,0,stackHeight)
   for i,name in ipairs(tabs) do local b=navButtons[name]; b.Position=UDim2.fromOffset(0,(i-1)*step); b.Size=UDim2.fromOffset(buttonSize,buttonSize); b.TextSize=16*scale end
   play.Size=UDim2.fromOffset(math.clamp(size.X*.19,150,290),math.clamp(size.Y*.10,42,70)); play.Position=UDim2.new(1,0,1,0); play.TextSize=math.clamp(size.Y*.055,18,38)
  else
@@ -437,7 +438,7 @@ local function layout()
   local buttonSize,gap=desiredButton*scale,desiredGap*scale
   local step=buttonSize+gap
   local stackHeight=#tabs*buttonSize+(#tabs-1)*gap
-  nav.Position=UDim2.new(0,0,1,-(stackHeight+10)); nav.Size=UDim2.new(0,buttonSize,0,stackHeight)
+  nav.Position=UDim2.new(0,20,1,-(stackHeight+20)); nav.Size=UDim2.new(0,buttonSize,0,stackHeight)
   for i,name in ipairs(tabs) do local b=navButtons[name]; b.Position=UDim2.fromOffset(0,(i-1)*step); b.Size=UDim2.fromOffset(buttonSize,buttonSize); b.TextSize=17*scale end
   play.Size=UDim2.fromOffset(math.clamp(size.X*.19,190,290),math.clamp(size.Y*.10,48,70)); play.Position=UDim2.new(1,0,1,0); play.TextSize=math.clamp(size.Y*.055,22,38)
  end
