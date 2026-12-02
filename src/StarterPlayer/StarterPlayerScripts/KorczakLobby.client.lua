@@ -15,6 +15,7 @@ local guiParent=player:WaitForChild("PlayerGui")
 local getProfile=ReplicatedStorage:WaitForChild("LobbyGetProfile",10)
 local saveNotes=ReplicatedStorage:WaitForChild("LobbySaveNotes",10)
 local saveWorldNotes=ReplicatedStorage:WaitForChild("LobbySaveWorldNotes",10)
+local saveSettings=ReplicatedStorage:WaitForChild("LobbySaveSettings",10)
 local allocateStat=ReplicatedStorage:WaitForChild("LobbyAllocateStat",10)
 local applyOutfit=ReplicatedStorage:WaitForChild("LobbyApplyOutfit",10)
 local profileUpdated=ReplicatedStorage:WaitForChild("LobbyProfileUpdated",10)
@@ -23,7 +24,7 @@ local gameplayAction=ReplicatedStorage:WaitForChild("KorczakGameplayAction",10)
 local getCatalog=ReplicatedStorage:WaitForChild("KorczakGetCatalog",10)
 local rotateAvatar=ReplicatedStorage:WaitForChild("LobbyRotateAvatar",30)
 local catalog=nil
-if not(getProfile and saveNotes and saveWorldNotes and allocateStat and applyOutfit and profileUpdated and feedback and gameplayAction and getCatalog and rotateAvatar) then warn("[KorczakLobby] Um ou mais remotes ainda não chegaram; a interface será exibida em modo parcial.") end
+if not(getProfile and saveNotes and saveWorldNotes and saveSettings and allocateStat and applyOutfit and profileUpdated and feedback and gameplayAction and getCatalog and rotateAvatar) then warn("[KorczakLobby] Um ou mais remotes ainda não chegaram; a interface será exibida em modo parcial.") end
 
 local function disableDefaultControls()
  local scripts=player:FindFirstChild("PlayerScripts")
@@ -272,6 +273,16 @@ end)
 local playerName=text(header,"PlayerName",player.DisplayName,UDim2.new(.38,0,1,0),UDim2.fromOffset(116,0),Enum.Font.Garamond,Color3.fromRGB(255,248,239)); playerName.TextSize=34
 local emerald=Instance.new("Frame"); emerald.Name="EmeraldIcon"; emerald.Size=UDim2.fromOffset(44,44); emerald.Position=UDim2.new(.53,0,0,17); emerald.BackgroundTransparency=1; emerald.ZIndex=999; emerald.Parent=header; drawIcon(emerald,"Joia")
 local gems=text(header,"EmeraldBalance",tostring(profile.gems or 0),UDim2.fromOffset(60,44),UDim2.new(.59,0,0,17),Enum.Font.Garamond,Color3.fromRGB(255,248,239)); gems.TextSize=30
+local function applyLobbySettings()
+ local settings=profile.settings or {}
+ local blurEnabled=settings.Blur==true
+ blur.Size=blurEnabled and 8 or 0
+ local headerVisible=settings.HideHeader~=true
+ header.Visible=headerVisible
+ headerTip.Visible=headerVisible
+ Lighting.GlobalShadows=settings.ReducedEffects~=true
+end
+
 local addGems=Instance.new("TextButton"); addGems.Name="AddCurrency"; addGems.Size=UDim2.fromOffset(42,42); addGems.Position=UDim2.new(.84,0,0,17)
 addGems.BackgroundColor3=Color3.fromRGB(78,82,86); addGems.BackgroundTransparency=.15; addGems.BorderSizePixel=0; addGems.Text=""; addGems.Parent=header; round(addGems,21); buttonOutline(addGems); drawIcon(addGems,"Mais")
 local showTab
@@ -501,17 +512,20 @@ showTab=function(tab)
   addTitle("CONFIGURAÇÕES","Preferências gerais do lobby.")
   local y=100
   local settings={
-   {"Music","Música ambiente",true},
-   {"Effects","Efeitos sonoros",true},
-   {"ReducedMotion","Reduzir efeitos visuais",false},
+   {"Blur","Desfoque do fundo",false},
+   {"HideHeader","Ocultar cabeçalho",false},
+   {"ReducedEffects","Reduzir efeitos visuais",false},
   }
   for _,entry in ipairs(settings) do
    local card=pageCard("Setting_"..entry[1],y,54)
    text(card,"Label",entry[2],UDim2.new(1,-104,1,0),UDim2.fromOffset(12,0),Enum.Font.GothamMedium).TextSize=12
-   local enabled=player:GetAttribute("LobbySetting_"..entry[1]); if enabled==nil then enabled=entry[3] end
+   local enabled=(profile.settings or {})[entry[1]]; if enabled==nil then enabled=entry[3] end
    local toggle=makeButton(card,"Toggle",enabled and "ATIVADO" or "DESATIVADO",UDim2.fromOffset(96,32),UDim2.new(1,-108,.5,-16),function()
-    local nextValue=player:GetAttribute("LobbySetting_"..entry[1]); if nextValue==nil then nextValue=entry[3] end
-    nextValue=not nextValue; player:SetAttribute("LobbySetting_"..entry[1],nextValue); showTab("Configurações")
+    local nextValue=not enabled
+    if saveSettings then saveSettings:FireServer(entry[1],nextValue) end
+    profile.settings=profile.settings or {}; profile.settings[entry[1]]=nextValue
+    applyLobbySettings()
+    showTab("Configurações")
    end)
    toggle.BackgroundColor3=enabled and Color3.fromRGB(48,105,83) or Color3.fromRGB(75,78,85)
    y+=62
@@ -592,7 +606,7 @@ local function layout()
 end
 if profileUpdated then profileUpdated.OnClientEvent:Connect(function(data,reason)
  pcall(function() if getCatalog then catalog=getCatalog:InvokeServer() end end)
- if typeof(data)=="table" then profile=data; gems.Text=tostring(profile.gems or 0); showTab(active) end
+ if typeof(data)=="table" then profile=data; gems.Text=tostring(profile.gems or 0); applyLobbySettings(); showTab(active) end
  if reason=="NotesSaved" then toast("Anotações salvas.",true)
  elseif reason=="OutfitSaved" then toast("Aparência salva.",true) end
 end)
@@ -608,6 +622,6 @@ workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(bindLayout)
 bindLayout()
 panel.Visible=true
 showTab("Personagem")
-if getSnapshot() then gems.Text=tostring(profile.gems or 0); showTab("Personagem") else
+if getSnapshot() then gems.Text=tostring(profile.gems or 0); applyLobbySettings(); showTab("Personagem") else
  task.spawn(function() for _=1,10 do task.wait(1); if getSnapshot() then showTab(active); return end end end)
 end
