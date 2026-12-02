@@ -134,6 +134,7 @@ local function normalize(data,userId)
   unlockedSkills=(function() local r={} if typeof(data.unlockedSkills)=="table" then for _,v in ipairs(data.unlockedSkills) do if typeof(v)=="string" and #r<100 then table.insert(r,safeText(v,80)) end end end if not table.find(r,"impact_basic") then table.insert(r,"impact_basic") end return r end)(),
   activeSkills=(function() local r={} if typeof(data.activeSkills)=="table" then for i=1,4 do local v=data.activeSkills[i] if typeof(v)=="string" then r[i]=safeText(v,80) end end end if not r[1] then r[1]="impact_basic" end return r end)(),
   claimedMissions=(function() local r={} if typeof(data.claimedMissions)=="table" then for _,v in ipairs(data.claimedMissions) do if typeof(v)=="string" and #r<100 then table.insert(r,safeText(v,80)) end end end return r end)(),
+  processedReceipts=(function() local r={} if typeof(data.processedReceipts)=="table" then for _,v in ipairs(data.processedReceipts) do if typeof(v)=="string" and #r<1000 then table.insert(r,safeText(v,100)) end end end return r end)(),
   worlds=(function()
    local ids={"OuterPirates","GrimoireKiller","KorczakWorld","KorczakSouls","SoulsHunter"}
    local result={}
@@ -245,6 +246,7 @@ function Service:Save(player)
     previous.objectives=s.objectives; previous.missions=s.missions; previous.history=s.history
     previous.gold=s.gold; previous.gems=s.gems; previous.achievements=s.achievements
     previous.unlockedSkills=s.unlockedSkills; previous.activeSkills=s.activeSkills; previous.claimedMissions=s.claimedMissions
+    previous.worlds=s.worlds; previous.processedReceipts=s.processedReceipts
     previous.createdAt=tonumber(previous.createdAt) or s.createdAt
     previous.updatedAt=os.time()
     previous.sessionLock.expiresAt=os.time()+Config.SessionLockSeconds
@@ -299,7 +301,7 @@ function Service:UpdateWorldNotes(player,worldId,notes)
  if not p or not valid[worldId] or typeof(notes)~="string" then return false end
  p.worlds=p.worlds or {}
  p.worlds[worldId]=p.worlds[worldId] or {inventory={},equipment={},missions={},objectives={},notes="",history={},achievements={},claimedMissions={}}
- p.worlds[worldId].notes=safeText(string.gsub(notes,"\\r",""),Config.MaxNotesLength)
+ p.worlds[worldId].notes=safeText(string.gsub(notes,"\r",""),Config.MaxNotesLength)
  return true
 end
 
@@ -440,6 +442,18 @@ function Service:SpendCurrency(player,currency,amount)
  p[key]-=amount
  self:RecordActivity(player,"Economia","Gastou "..amount.." "..currency)
  return true
+end
+function Service:GrantGemProduct(player,amount,purchaseId)
+ local p=self.Profiles[player]
+ amount=validPositiveInteger(amount,1000000)
+ if not p or not amount or typeof(purchaseId)~="string" or #purchaseId<1 or #purchaseId>100 then return false end
+ p.processedReceipts=p.processedReceipts or {}
+ if table.find(p.processedReceipts,purchaseId) then return true end
+ p.gems=math.min(Config.MaxGems or 2000000000,(p.gems or 0)+amount)
+ table.insert(p.processedReceipts,purchaseId)
+ while #p.processedReceipts>1000 do table.remove(p.processedReceipts,1) end
+ self:RecordActivity(player,"Loja","Recebeu "..amount.." gemas")
+ return self:Save(player)
 end
 function Service:UnlockSkill(player,id)
  local p=self.Profiles[player]
