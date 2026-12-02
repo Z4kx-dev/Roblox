@@ -19,6 +19,7 @@ end
 local getProfile=remote("LobbyGetProfile","RemoteFunction")
 local saveNotes=remote("LobbySaveNotes","RemoteEvent")
 local saveWorldNotes=remote("LobbySaveWorldNotes","RemoteEvent")
+local saveSettings=remote("LobbySaveSettings","RemoteEvent")
 local allocateStat=remote("LobbyAllocateStat","RemoteEvent")
 local applyOutfit=remote("LobbyApplyOutfit","RemoteEvent")
 local profileUpdated=remote("LobbyProfileUpdated","RemoteEvent")
@@ -283,6 +284,17 @@ saveNotes.OnServerEvent:Connect(function(player,value)
   return
  end
  profileUpdated:FireClient(player,Profiles:GetClientSnapshot(player),"NotesSaved")
+end)
+saveSettings.OnServerEvent:Connect(function(player,key,value)
+ if not allow(player,"settings",.25) then return end
+ if not Profiles:UpdateSetting(player,key,value) then feedback:FireClient(player,false,"Configuração inválida."); return end
+ if not Profiles:Save(player) then
+  player:SetAttribute("ProfileReady",false)
+  feedback:FireClient(player,false,"Falha ao salvar as configurações. Entre novamente.")
+  player:Kick("Falha ao salvar seus dados. Entre novamente.")
+  return
+ end
+ profileUpdated:FireClient(player,Profiles:GetClientSnapshot(player),"SettingsSaved")
 end)
 saveWorldNotes.OnServerEvent:Connect(function(player,worldId,value)
  if not allow(player,"worldnotes",1) then return end
