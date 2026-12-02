@@ -14,6 +14,7 @@ local player=Players.LocalPlayer
 local guiParent=player:WaitForChild("PlayerGui")
 local getProfile=ReplicatedStorage:WaitForChild("LobbyGetProfile",10)
 local saveNotes=ReplicatedStorage:WaitForChild("LobbySaveNotes",10)
+local saveWorldNotes=ReplicatedStorage:WaitForChild("LobbySaveWorldNotes",10)
 local allocateStat=ReplicatedStorage:WaitForChild("LobbyAllocateStat",10)
 local applyOutfit=ReplicatedStorage:WaitForChild("LobbyApplyOutfit",10)
 local profileUpdated=ReplicatedStorage:WaitForChild("LobbyProfileUpdated",10)
@@ -22,7 +23,7 @@ local gameplayAction=ReplicatedStorage:WaitForChild("KorczakGameplayAction",10)
 local getCatalog=ReplicatedStorage:WaitForChild("KorczakGetCatalog",10)
 local rotateAvatar=ReplicatedStorage:WaitForChild("LobbyRotateAvatar",30)
 local catalog=nil
-if not(getProfile and saveNotes and allocateStat and applyOutfit and profileUpdated and feedback and gameplayAction and getCatalog and rotateAvatar) then warn("[KorczakLobby] Um ou mais remotes ainda não chegaram; a interface será exibida em modo parcial.") end
+if not(getProfile and saveNotes and saveWorldNotes and allocateStat and applyOutfit and profileUpdated and feedback and gameplayAction and getCatalog and rotateAvatar) then warn("[KorczakLobby] Um ou mais remotes ainda não chegaram; a interface será exibida em modo parcial.") end
 
 local function disableDefaultControls()
  local scripts=player:FindFirstChild("PlayerScripts")
@@ -486,11 +487,11 @@ showTab=function(tab)
   local y=worldSelector(88); local data=getWorldData()
   text(page,"NotesWorld","CADERNO • "..string.upper(worldLabels[selectedWorld]),UDim2.new(1,-18,0,24),UDim2.fromOffset(8,y),Enum.Font.GothamBold,Color3.fromRGB(241,207,143)).TextSize=12
   local box=input("Notes","Anotações deste mundo...",y+30,data.notes or "",260)
-  if selectedWorld=="KorczakWorld" then
-   makeButton(page,"SaveNotes","SALVAR ANOTAÇÕES",UDim2.new(1,-22,0,40),UDim2.fromOffset(8,y+304),function() if saveNotes then saveNotes:FireServer(box.Text) end end)
-  else
-   makeButton(page,"SaveNotes","SALVAR ANOTAÇÕES",UDim2.new(1,-22,0,40),UDim2.fromOffset(8,y+304),function() toast("O caderno deste mundo ficará disponível quando a área de dados dele for ativada no jogo.",false) end)
-  end
+  makeButton(page,"SaveNotes","SALVAR ANOTAÇÕES",UDim2.new(1,-22,0,40),UDim2.fromOffset(8,y+304),function()
+   if selectedWorld=="KorczakWorld" and saveNotes then saveNotes:FireServer(box.Text)
+   elseif saveWorldNotes then saveWorldNotes:FireServer(selectedWorld,box.Text)
+   else toast("Salvamento de anotações indisponível.",false) end
+  end)
   text(page,"Limit","Limite: "..Config.MaxNotesLength.." caracteres.",UDim2.new(1,-16,0,22),UDim2.fromOffset(8,y+352),Enum.Font.Gotham,Color3.fromRGB(150,164,187)).TextSize=10
   page.Size=UDim2.new(1,-6,0,y+390)
  elseif tab=="Configurações" then
