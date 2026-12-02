@@ -17,6 +17,7 @@ local function remote(name,class)
 end
 local getProfile=remote("LobbyGetProfile","RemoteFunction")
 local saveNotes=remote("LobbySaveNotes","RemoteEvent")
+local saveWorldNotes=remote("LobbySaveWorldNotes","RemoteEvent")
 local allocateStat=remote("LobbyAllocateStat","RemoteEvent")
 local applyOutfit=remote("LobbyApplyOutfit","RemoteEvent")
 local profileUpdated=remote("LobbyProfileUpdated","RemoteEvent")
@@ -245,6 +246,20 @@ saveNotes.OnServerEvent:Connect(function(player,value)
  if not allow(player,"notes",1) then return end
  if not Profiles:UpdateNotes(player,value) then feedback:FireClient(player,false,"Não foi possível atualizar as anotações."); return end
  Profiles:RecordActivity(player,"Anotações","Atualizou suas anotações")
+ if not Profiles:Save(player) then
+  player:SetAttribute("ProfileReady",false)
+  feedback:FireClient(player,false,"Falha ao persistir o perfil. Sua sessão será encerrada para proteger os dados.")
+  player:Kick("Falha ao salvar seus dados. Entre novamente.")
+  return
+ end
+ profileUpdated:FireClient(player,Profiles:GetClientSnapshot(player),"NotesSaved")
+end)
+saveWorldNotes.OnServerEvent:Connect(function(player,worldId,value)
+ if not allow(player,"worldnotes",1) then return end
+ local validWorlds={OuterPirates=true,GrimoireKiller=true,KorczakWorld=true,KorczakSouls=true,SoulsHunter=true}
+ if not validWorlds[worldId] or typeof(value)~="string" then feedback:FireClient(player,false,"Mundo ou anotação inválida."); return end
+ if worldId=="KorczakWorld" then feedback:FireClient(player,false,"Use o salvamento principal deste mundo."); return end
+ if not Profiles:UpdateWorldNotes(player,worldId,value) then feedback:FireClient(player,false,"Não foi possível atualizar as anotações deste mundo."); return end
  if not Profiles:Save(player) then
   player:SetAttribute("ProfileReady",false)
   feedback:FireClient(player,false,"Falha ao persistir o perfil. Sua sessão será encerrada para proteger os dados.")
