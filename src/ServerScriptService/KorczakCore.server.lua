@@ -2,6 +2,7 @@
 local Players=game:GetService("Players")
 local ReplicatedStorage=game:GetService("ReplicatedStorage")
 local Workspace=game:GetService("Workspace")
+local MarketplaceService=game:GetService("MarketplaceService")
 local Lighting=game:GetService("Lighting")
 local StarterPlayer=game:GetService("StarterPlayer")
 local Config=require(ReplicatedStorage:WaitForChild("KorczakConfig"))
@@ -27,6 +28,24 @@ local getCatalog=remote("KorczakGetCatalog","RemoteFunction")
 local rotateAvatar=remote("LobbyRotateAvatar","RemoteEvent")
 local Profiles=require(script.Parent:WaitForChild("KorczakWorldProfileService"))
 local Gameplay=require(script.Parent:WaitForChild("KorczakGameplayService"))
+local gemAmountByProduct={}
+for amount,productId in pairs(Config.GemProducts or {}) do
+ if typeof(productId)=="number" and productId>0 then gemAmountByProduct[productId]=amount end
+end
+MarketplaceService.ProcessReceipt=function(receiptInfo)
+ local amount=gemAmountByProduct[receiptInfo.ProductId]
+ if not amount then
+  warn("[KorczakShop] Produto sem pacote de gemas configurado: "..tostring(receiptInfo.ProductId))
+  return Enum.ProductPurchaseDecision.NotProcessedYet
+ end
+ local player=Players:GetPlayerByUserId(receiptInfo.PlayerId)
+ if not player or not Profiles:IsLoaded(player) then return Enum.ProductPurchaseDecision.NotProcessedYet end
+ local granted=Profiles:GrantGemProduct(player,amount,tostring(receiptInfo.PurchaseId))
+ if not granted then return Enum.ProductPurchaseDecision.NotProcessedYet end
+ profileUpdated:FireClient(player,Profiles:GetClientSnapshot(player),"GemsPurchased")
+ feedback:FireClient(player,true,tostring(amount).." gemas adicionadas à sua conta.")
+ return Enum.ProductPurchaseDecision.PurchaseGranted
+end
 local function part(parent,name,size,cf,color,material,shape)
  local p=Instance.new("Part"); p.Name=name; p.Size=size; p.CFrame=cf; p.Anchored=true
  p.CanCollide=true; p.CanTouch=false; p.Material=material; p.Color=color
@@ -230,6 +249,17 @@ gameplayAction.OnServerEvent:Connect(function(player,action,a,b)
  if not Profiles:IsLoaded(player) or typeof(action)~="string" or not allow(player,"gameplay",.3) then return end
  local ok,msg=false,"Ação inválida."
  if action=="Purchase" and typeof(a)=="string" then ok,msg=Gameplay.Purchase(player,Profiles,a)
+ elseif action=="BuyGems" and typeof(a)=="string" then
+  local amount=tonumber(a)
+  local productId=amount and (Config.GemProducts or {})[amount]
+  if not amount or not table.find({50,100,250,500,1000},amount) then
+   ok,msg=false,"Pacote de gemas inválido."
+  elseif typeof(productId)~="number" or productId<=0 then
+   ok,msg=false,"Este pacote ainda precisa do ID do Produto de Desenvolvedor para liberar a compra."
+  else
+   local prompted,promptError=pcall(function() MarketplaceService:PromptProductPurchase(player,productId) end)
+   ok=prompted; msg=prompted and "Janela de compra aberta." or ("Não foi possível abrir a compra: "..tostring(promptError))
+  end
  elseif action=="Equip" and typeof(a)=="string" then ok,msg=Gameplay.Equip(player,Profiles,a)
  elseif action=="Unequip" and typeof(a)=="string" then ok,msg=Gameplay.Unequip(player,Profiles,a)
  elseif action=="UseItem" and typeof(a)=="string" then ok,msg=Gameplay.Use(player,Profiles,a)
