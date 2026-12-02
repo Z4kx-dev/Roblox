@@ -134,6 +134,26 @@ local function normalize(data,userId)
   unlockedSkills=(function() local r={} if typeof(data.unlockedSkills)=="table" then for _,v in ipairs(data.unlockedSkills) do if typeof(v)=="string" and #r<100 then table.insert(r,safeText(v,80)) end end end if not table.find(r,"impact_basic") then table.insert(r,"impact_basic") end return r end)(),
   activeSkills=(function() local r={} if typeof(data.activeSkills)=="table" then for i=1,4 do local v=data.activeSkills[i] if typeof(v)=="string" then r[i]=safeText(v,80) end end end if not r[1] then r[1]="impact_basic" end return r end)(),
   claimedMissions=(function() local r={} if typeof(data.claimedMissions)=="table" then for _,v in ipairs(data.claimedMissions) do if typeof(v)=="string" and #r<100 then table.insert(r,safeText(v,80)) end end end return r end)(),
+  worlds=(function()
+   local ids={"OuterPirates","GrimoireKiller","KorczakWorld","KorczakSouls","SoulsHunter"}
+   local result={}
+   for _,id in ipairs(ids) do
+    local source=typeof(data.worlds)=="table" and typeof(data.worlds[id])=="table" and data.worlds[id] or {}
+    result[id]={
+     inventory=sanitizeInventory(source.inventory),equipment=sanitizeEquipment(source.equipment),
+     missions=sanitizeProgressList(source.missions),objectives=sanitizeProgressList(source.objectives),
+     notes=safeText(source.notes,Config.MaxNotesLength),history=sanitizeHistory(source.history),
+     achievements=(function() local r={} if typeof(source.achievements)=="table" then for _,v in ipairs(source.achievements) do if typeof(v)=="string" and #r<200 then table.insert(r,safeText(v,80)) end end end return r end)(),
+     claimedMissions=(function() local r={} if typeof(source.claimedMissions)=="table" then for _,v in ipairs(source.claimedMissions) do if typeof(v)=="string" and #r<100 then table.insert(r,safeText(v,80)) end end end return r end)(),
+    }
+   end
+   if typeof(data.worlds)~="table" then
+    result.KorczakWorld={inventory=inventory,equipment=equipment,missions=sanitizeProgressList(data.missions),
+     objectives=sanitizeProgressList(data.objectives),notes=notes,history=sanitizeHistory(data.history),
+     achievements={},claimedMissions={}}
+   end
+   return result
+  end)(),
   createdAt=integer(data.createdAt,0,9007199254740000,os.time()),
  }
 end
@@ -160,7 +180,7 @@ local function snapshot(p)
   objectives=cloneRecords(p.objectives),missions=cloneRecords(p.missions),history=cloneRecords(p.history),
   gold=p.gold or 0,gems=p.gems or 0,achievements=table.clone(p.achievements or {}),
   unlockedSkills=table.clone(p.unlockedSkills or {"impact_basic"}),activeSkills=table.clone(p.activeSkills or {"impact_basic"}),
-  claimedMissions=table.clone(p.claimedMissions or {})}
+  claimedMissions=table.clone(p.claimedMissions or {}),worlds=(function() local w=table.clone(p.worlds or {}) local k=table.clone(w.KorczakWorld or {}) k.inventory=cloneRecords(p.inventory); k.equipment=table.clone(p.equipment); k.missions=cloneRecords(p.missions); k.objectives=cloneRecords(p.objectives); k.notes=p.notes; k.history=cloneRecords(p.history); k.achievements=table.clone(p.achievements or {}); k.claimedMissions=table.clone(p.claimedMissions or {}); w.KorczakWorld=k; return w end)()}
 end
 
 function Service:IsLoaded(player)
@@ -210,6 +230,8 @@ function Service:Save(player)
  local p=self.Profiles[player]
  if not p then return false end
  self.Saving[player]=true
+ p.worlds=p.worlds or {}
+ p.worlds.KorczakWorld={inventory=p.inventory,equipment=p.equipment,missions=p.missions,objectives=p.objectives,notes=p.notes,history=p.history,achievements=p.achievements,claimedMissions=p.claimedMissions}
  local s=normalize(p,player.UserId)
  local saved=false
  for attempt=1,3 do
