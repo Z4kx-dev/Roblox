@@ -61,9 +61,8 @@ local function buildStage()
 end
 buildStage()
 
--- Montanhas low-poly do lobby.
--- A câmera fica em +Z, olha para -Z e usa FOV 34. Por isso o conjunto
--- precisa ficar concentrado no centro da tela, não espalhado pelo horizonte.
+-- Cordilheira circular em duas fileiras desencontradas ao redor do avatar.
+-- As bases começam exatamente no nível superior do chão (Y=0): sem peças suspensas.
 local function buildMountainBackdrop()
  local previous=Workspace:FindFirstChild("KorczakLobbyMountains")
  if previous then previous:Destroy() end
@@ -78,15 +77,24 @@ local function buildMountainBackdrop()
   Color3.fromRGB(53,67,87),
   Color3.fromRGB(64,77,96),
   Color3.fromRGB(75,87,104),
+  Color3.fromRGB(58,70,89),
  }
  local snow=Color3.fromRGB(184,194,205)
+ local rotationPattern={-17,11,29,-8,22,-25,5,34,-13,16,-31,8,25,-4,19,-21,2,31}
 
- local function peak(name,x,width,height,z,color,withSnow)
-  -- A face triangular fica voltada para a câmera, que observa a partir de +Z.
+ local function makePeak(name,angleDeg,radius,width,height,depth,color,rotationOffset,withSnow)
+  local angle=math.rad(angleDeg)
+  local x=math.cos(angle)*radius
+  local z=math.sin(angle)*radius
+  -- Cada pico aponta em direção ligeiramente diferente. A variação é limitada
+  -- para manter a cordilheira orgânica sem deixar cunhas deitadas ou invertidas.
+  local yaw=math.rad(angleDeg+90+rotationOffset)
+  local base=CFrame.new(x,height*.5,z)*CFrame.Angles(0,yaw,0)
+
   local body=Instance.new("WedgePart")
   body.Name=name
-  body.Size=Vector3.new(width,height,34)
-  body.CFrame=CFrame.new(x,height*.5-0.2,z)*CFrame.Angles(0,math.rad(90),0)
+  body.Size=Vector3.new(width,height,depth)
+  body.CFrame=base
   body.Anchored=true
   body.CanCollide=false
   body.CanTouch=false
@@ -97,18 +105,18 @@ local function buildMountainBackdrop()
   body.Transparency=0
   body.Parent=mountains
 
-  -- Segunda face dá volume ao pico sem esconder a silhueta triangular.
+  -- Face lateral deslocada tangencialmente, nunca abaixo do chão.
   local side=Instance.new("WedgePart")
   side.Name=name.."_Side"
-  side.Size=Vector3.new(width*.72,height*.86,27)
-  side.CFrame=CFrame.new(x+width*.13,height*.43-0.2,z-13)*CFrame.Angles(0,math.rad(-90),0)
+  side.Size=Vector3.new(width*.68,height*.82,depth*.78)
+  side.CFrame=base*CFrame.new(width*.2,-height*.09,-depth*.24)*CFrame.Angles(0,math.rad(180),0)
   side.Anchored=true
   side.CanCollide=false
   side.CanTouch=false
   side.CanQuery=false
   side.CastShadow=true
   side.Material=Enum.Material.Slate
-  side.Color=color:Lerp(Color3.new(0,0,0),.16)
+  side.Color=color:Lerp(Color3.new(0,0,0),.17)
   side.Transparency=0
   side.Parent=mountains
 
@@ -116,8 +124,8 @@ local function buildMountainBackdrop()
    local cap=Instance.new("Part")
    cap.Name=name.."_Snow"
    cap.Shape=Enum.PartType.Ball
-   cap.Size=Vector3.new(width*.24, height*.18, 8)
-   cap.Position=Vector3.new(x,height*.91,z+2)
+   cap.Size=Vector3.new(width*.24,height*.16,depth*.2)
+   cap.CFrame=CFrame.new(x,height*.91,z)*CFrame.Angles(0,yaw,0)
    cap.Anchored=true
    cap.CanCollide=false
    cap.CanTouch=false
@@ -129,30 +137,49 @@ local function buildMountainBackdrop()
   end
  end
 
- -- O enquadramento cobre aproximadamente 90-100 studs de largura nessa distância.
- -- Picos centrais garantem que a montanha entre na imagem mesmo em telas estreitas.
- local peaks={
-  {"Peak_Left",-53,58,57,-105,1,true},
-  {"Peak_CenterLeft",-25,62,78,-116,2,false},
-  {"Peak_Center",5,68,88,-122,3,true},
-  {"Peak_CenterRight",34,62,72,-114,4,false},
-  {"Peak_Right",61,54,55,-103,2,true},
- }
- for _,p in ipairs(peaks) do
-  peak(p[1],p[2],p[3],p[4],p[5],palette[p[6]],p[7])
+ local innerCount=18
+ local outerCount=18
+ -- Fileira interna: círculo principal, a 150 studs do centro.
+ for i=1,innerCount do
+  local angle=(i-1)*(360/innerCount)
+  local variation=rotationPattern[(i-1)%#rotationPattern+1]
+  local width=48+((i*7)%17)
+  local height=54+((i*13)%43)
+  local depth=28+((i*5)%13)
+  makePeak(
+   "Inner_"..string.format("%02d",i),
+   angle,150,width,height,depth,
+   palette[(i-1)%#palette+1],variation,
+   i%3~=0
+  )
  end
 
- print("[KorczakLobby] BACKDROP_OK | peças="..#mountains:GetChildren()..
-  " | centro=(0,-110) | boundsX=-82..88")
+ -- Fileira externa: deslocada meia divisão angular e mais para trás.
+ -- O desencontro evita duas linhas paralelas e fecha os espaços entre picos.
+ for i=1,outerCount do
+  local angle=(i-1)*(360/outerCount)+10
+  local variation=rotationPattern[((i+6)-1)%#rotationPattern+1]
+  local width=56+((i*11)%19)
+  local height=66+((i*17)%48)
+  local depth=34+((i*7)%15)
+  makePeak(
+   "Outer_"..string.format("%02d",i),
+   angle,194,width,height,depth,
+   palette[(i+2)%#palette+1],variation,
+   i%2==0
+  )
+ end
+
+ print("[KorczakLobby] BACKDROP_OK | 2 fileiras circulares | "..innerCount..
+  "+"..outerCount.." montanhas | raios 150/194 | chão Y=0")
  return mountains
 end
 
--- Retry explícito e diagnóstico no Output caso a criação falhe.
 task.spawn(function()
  for attempt=1,3 do
   local ok,result=pcall(buildMountainBackdrop)
   if ok and result and result.Parent==Workspace and #result:GetChildren()>0 then
-   print("[KorczakLobby] BACKDROP_READY | montanhas replicadas no Workspace")
+   print("[KorczakLobby] BACKDROP_READY | cordilheira circular replicada")
    break
   end
   warn("[KorczakLobby] BACKDROP_FAIL tentativa "..attempt..": "..tostring(result))
