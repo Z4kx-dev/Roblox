@@ -14,6 +14,8 @@ return {
  MaxGold=2000000000,
  MaxGems=2000000000,
  MaxInventorySlots=200,
+ -- Preencher com os IDs reais dos cinco Produtos de Desenvolvedor no painel Creator.
+ GemProducts={[50]=0,[100]=0,[250]=0,[500]=0,[1000]=0},
  StatDefinitions={
   {key="Strength",label="Força"},
   {key="Defense",label="Defesa"},
