@@ -273,7 +273,8 @@ local emerald=Instance.new("Frame"); emerald.Name="EmeraldIcon"; emerald.Size=UD
 local gems=text(header,"EmeraldBalance",tostring(profile.gems or 0),UDim2.fromOffset(60,44),UDim2.new(.59,0,0,17),Enum.Font.Garamond,Color3.fromRGB(255,248,239)); gems.TextSize=30
 local addGems=Instance.new("TextButton"); addGems.Name="AddCurrency"; addGems.Size=UDim2.fromOffset(42,42); addGems.Position=UDim2.new(.84,0,0,17)
 addGems.BackgroundColor3=Color3.fromRGB(78,82,86); addGems.BackgroundTransparency=.15; addGems.BorderSizePixel=0; addGems.Text=""; addGems.Parent=header; round(addGems,21); buttonOutline(addGems); drawIcon(addGems,"Mais")
-addGems.Activated:Connect(function() showTab("Loja"); panel.Visible=true end)
+local showTab
+addGems.Activated:Connect(function() if showTab then showTab("Loja") end; panel.Visible=true end)
 local nav=Instance.new("Frame"); nav.Name="Navigation"; nav.BackgroundTransparency=1; nav.Parent=gui
 panel=Instance.new("Frame"); panel.Name="ContentPanel"; panel.BackgroundColor3=Color3.fromRGB(17,23,37)
 panel.Position=UDim2.new(0,82,.5,0); panel.AnchorPoint=Vector2.new(0,.5); panel.Size=UDim2.new(0,350,.76,0)
@@ -361,7 +362,7 @@ local function getWorldData()
  end
  return data
 end
-local function showTab(tab)
+showTab=function(tab)
  active=tab
  for _,child in ipairs(page:GetChildren()) do child:Destroy() end
  if tab=="Personagem" then
