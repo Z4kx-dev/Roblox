@@ -273,7 +273,7 @@ local emerald=Instance.new("Frame"); emerald.Name="EmeraldIcon"; emerald.Size=UD
 local gems=text(header,"EmeraldBalance",tostring(profile.gems or 0),UDim2.fromOffset(60,44),UDim2.new(.59,0,0,17),Enum.Font.Garamond,Color3.fromRGB(255,248,239)); gems.TextSize=30
 local addGems=Instance.new("TextButton"); addGems.Name="AddCurrency"; addGems.Size=UDim2.fromOffset(42,42); addGems.Position=UDim2.new(.84,0,0,17)
 addGems.BackgroundColor3=Color3.fromRGB(78,82,86); addGems.BackgroundTransparency=.15; addGems.BorderSizePixel=0; addGems.Text=""; addGems.Parent=header; round(addGems,21); buttonOutline(addGems); drawIcon(addGems,"Mais")
-addGems.Activated:Connect(function() toast("A loja de Gemas será conectada quando o sistema de monetização for definido.",false) end)
+addGems.Activated:Connect(function() showTab("Loja"); panel.Visible=true end)
 local nav=Instance.new("Frame"); nav.Name="Navigation"; nav.BackgroundTransparency=1; nav.Parent=gui
 panel=Instance.new("Frame"); panel.Name="ContentPanel"; panel.BackgroundColor3=Color3.fromRGB(17,23,37)
 panel.Position=UDim2.new(0,82,.5,0); panel.AnchorPoint=Vector2.new(0,.5); panel.Size=UDim2.new(0,350,.76,0)
@@ -282,7 +282,7 @@ local closePanel=Instance.new("TextButton"); closePanel.Name="ClosePanel"; close
 closePanel.Position=UDim2.new(1,-40,0,8); closePanel.BackgroundColor3=Color3.fromRGB(78,82,86); closePanel.BackgroundTransparency=.15
 closePanel.BorderSizePixel=0; closePanel.Text="×"; closePanel.TextColor3=Color3.fromRGB(235,239,247)
 closePanel.TextSize=22; closePanel.Font=Enum.Font.GothamBold; closePanel.Parent=panel; round(closePanel,15); buttonOutline(closePanel)
-closePanel.Activated:Connect(function() panel.Visible=false end)
+closePanel.Visible=false
 local scroll=Instance.new("ScrollingFrame"); scroll.Name="PageScroll"; scroll.Position=UDim2.fromOffset(12,46)
 scroll.Size=UDim2.new(1,-24,1,-58); scroll.BackgroundTransparency=1; scroll.BorderSizePixel=0
 scroll.ScrollBarThickness=3; scroll.AutomaticCanvasSize=Enum.AutomaticSize.Y; scroll.CanvasSize=UDim2.new()
@@ -322,70 +322,112 @@ local function input(name,placeholder,y,value,height)
  box.PlaceholderColor3=Color3.fromRGB(132,145,168); box.PlaceholderText=placeholder; box.Text=value or ""
  box.Parent=page; round(box,8); outline(box); return box
 end
+local WORLD_LIST={
+ {id="OuterPirates",label="OUTER PIRATES"},
+ {id="GrimoireKiller",label="GRIMOIRE KILLER"},
+ {id="KorczakWorld",label="KORCZAK WORLD"},
+ {id="KorczakSouls",label="KORCZAK SOULS"},
+ {id="SoulsHunter",label="SOULS HUNTER"},
+}
+local worldLabels={OuterPirates="Outer Pirates",GrimoireKiller="Grimoire Killer",KorczakWorld="Korczak World",KorczakSouls="Korczak Souls",SoulsHunter="Souls Hunter"}
+local selectedWorld="KorczakWorld"
+local function pageCard(name,y,height)
+ local f=Instance.new("Frame"); f.Name=name; f.Position=UDim2.fromOffset(8,y); f.Size=UDim2.new(1,-22,0,height)
+ f.BackgroundColor3=Color3.fromRGB(29,38,56); f.BackgroundTransparency=.12; f.BorderSizePixel=0; f.Parent=page; round(f,9); outline(f); return f
+end
+local function worldSelector(y)
+ local holder=Instance.new("Frame"); holder.Name="WorldSelector"; holder.Position=UDim2.fromOffset(8,y)
+ holder.Size=UDim2.new(1,-22,0,76); holder.BackgroundTransparency=1; holder.Parent=page
+ local grid=Instance.new("UIGridLayout"); grid.CellPadding=UDim2.fromOffset(5,5); grid.CellSize=UDim2.new(.32,-4,0,32); grid.SortOrder=Enum.SortOrder.LayoutOrder; grid.Parent=holder
+ for index,world in ipairs(WORLD_LIST) do
+  local b=Instance.new("TextButton"); b.Name="World_"..world.id; b.LayoutOrder=index
+  b.BackgroundColor3=selectedWorld==world.id and Color3.fromRGB(119,91,55) or Color3.fromRGB(55,65,83)
+  b.BackgroundTransparency=.08; b.BorderSizePixel=0; b.Text=world.label; b.TextColor3=Color3.fromRGB(240,242,248)
+  b.TextSize=9; b.TextWrapped=true; b.Font=Enum.Font.GothamBold; b.Parent=holder; round(b,7); outline(b)
+  b.Activated:Connect(function() selectedWorld=world.id; showTab(active) end)
+ end
+ return y+82
+end
+local function getWorldData()
+ local all=profile.worlds or {}
+ local data=all[selectedWorld] or {}
+ if selectedWorld=="KorczakWorld" then
+  data={
+   inventory=profile.inventory or {},equipment=profile.equipment or {},
+   missions=profile.missions or {},objectives=profile.objectives or {},
+   notes=profile.notes or "",history=profile.history or {},
+   achievements=profile.achievements or {},claimedMissions=profile.claimedMissions or {},
+  }
+ end
+ return data
+end
 local function showTab(tab)
  active=tab
  for _,child in ipairs(page:GetChildren()) do child:Destroy() end
  if tab=="Personagem" then
-  addTitle("PERSONAGEM","Este é o avatar original da sua conta Roblox.")
-  text(page,"PlayerName",player.DisplayName.."  @"..player.Name,UDim2.new(1,-16,0,28),UDim2.fromOffset(8,82),Enum.Font.GothamBold).TextSize=14
-  local wallet=text(page,"Wallet","OURO  "..tostring(profile.gold or 0).."   •   GEMAS  "..tostring(profile.gems or 0),UDim2.new(1,-16,0,20),UDim2.fromOffset(8,180),Enum.Font.GothamBold,Color3.fromRGB(241,207,143)); wallet.TextSize=10
-  local level=text(page,"Level","NÍVEL  "..tostring(profile.level or 1),UDim2.new(1,-16,0,26),UDim2.fromOffset(8,112),Enum.Font.GothamBold,Color3.fromRGB(241,207,143)); level.TextSize=14
-  local req=tonumber(profile.experienceToNextLevel) or 0; local cur=tonumber(profile.experience) or 0
-  local back=Instance.new("Frame"); back.Position=UDim2.fromOffset(8,146); back.Size=UDim2.new(1,-22,0,10); back.BackgroundColor3=Color3.fromRGB(42,50,67); back.BorderSizePixel=0; back.Parent=page; round(back,5)
-  local fill=Instance.new("Frame"); fill.Size=UDim2.fromScale(req>0 and math.clamp(cur/req,0,1) or 1,1); fill.BackgroundColor3=Color3.fromRGB(197,158,91); fill.BorderSizePixel=0; fill.Parent=back; round(fill,5)
-  local xp=text(page,"XP",cur.." / "..(req>0 and req or "MAX").." XP",UDim2.new(1,-16,0,20),UDim2.fromOffset(8,160),Enum.Font.Gotham); xp.TextSize=10
-  local points=text(page,"Points","PONTOS DISPONÍVEIS: "..tostring(profile.statPoints or 0),UDim2.new(1,-16,0,24),UDim2.fromOffset(8,210),Enum.Font.GothamBold,Color3.fromRGB(141,215,190)); points.TextSize=12
-  addSection("ATRIBUTOS",240)
-  local y=270
+  addTitle("PERFIL DO JOGADOR","Informações da conta, progressão, atributos, habilidades e aparência.")
+  local card=pageCard("IdentityCard",84,86)
+  local thumb=Instance.new("ImageLabel"); thumb.Name="ProfileAvatar"; thumb.Size=UDim2.fromOffset(66,66); thumb.Position=UDim2.fromOffset(10,10)
+  thumb.BackgroundColor3=Color3.fromRGB(54,64,82); thumb.BorderSizePixel=0; thumb.Parent=card; round(thumb,33)
+  task.spawn(function() local ok,url=pcall(function() return Players:GetUserThumbnailAsync(player.UserId,Enum.ThumbnailType.AvatarBust,Enum.ThumbnailSize.Size150x150) end); if ok and thumb.Parent then thumb.Image=url end end)
+  local identity=text(card,"Identity",player.DisplayName.."\n@"..player.Name,UDim2.new(1,-94,0,58),UDim2.fromOffset(86,12),Enum.Font.GothamBold); identity.TextSize=14
+  local level=text(page,"Level","NÍVEL "..tostring(profile.level or 1),UDim2.new(1,-20,0,25),UDim2.fromOffset(8,180),Enum.Font.GothamBold,Color3.fromRGB(241,207,143)); level.TextSize=15
+  local current=tonumber(profile.experience) or 0; local required=tonumber(profile.experienceToNextLevel) or 0
+  local xpBack=Instance.new("Frame"); xpBack.Position=UDim2.fromOffset(8,210); xpBack.Size=UDim2.new(1,-22,0,12); xpBack.BackgroundColor3=Color3.fromRGB(42,50,67); xpBack.BorderSizePixel=0; xpBack.Parent=page; round(xpBack,6)
+  local xpFill=Instance.new("Frame"); xpFill.Size=UDim2.fromScale(required>0 and math.clamp(current/required,0,1) or 1,1); xpFill.BackgroundColor3=Color3.fromRGB(197,158,91); xpFill.BorderSizePixel=0; xpFill.Parent=xpBack; round(xpFill,6)
+  text(page,"XP",current.." / "..(required>0 and required or "MAX").." XP",UDim2.new(1,-20,0,20),UDim2.fromOffset(8,225),Enum.Font.Gotham).TextSize=10
+  local wallet=text(page,"Wallet","OURO  "..tostring(profile.gold or 0).."     GEMAS  "..tostring(profile.gems or 0),UDim2.new(1,-20,0,24),UDim2.fromOffset(8,250),Enum.Font.GothamBold,Color3.fromRGB(241,207,143)); wallet.TextSize=11
+  text(page,"Points","PONTOS DISPONÍVEIS: "..tostring(profile.statPoints or 0),UDim2.new(1,-20,0,24),UDim2.fromOffset(8,280),Enum.Font.GothamBold,Color3.fromRGB(141,215,190)).TextSize=11
+  addSection("ATRIBUTOS",310); local y=340
   for _,def in ipairs(Config.StatDefinitions) do
    local val=profile.stats and profile.stats[def.key] or 1
-   local row=text(page,"Stat_"..def.key,def.label.."     "..tostring(val),UDim2.new(1,-76,0,32),UDim2.fromOffset(8,y),Enum.Font.GothamMedium); row.TextSize=12
-   makeButton(page,"Add_"..def.key,"+",UDim2.fromOffset(42,30),UDim2.new(1,-56,0,y),function() if allocateStat then allocateStat:FireServer(def.key) else toast("Sistema de atributos indisponível.",false) end end)
-   y+=36
+   text(page,"Stat_"..def.key,def.label.."     "..tostring(val),UDim2.new(1,-82,0,30),UDim2.fromOffset(8,y),Enum.Font.GothamMedium).TextSize=12
+   makeButton(page,"Add_"..def.key,"+",UDim2.fromOffset(42,28),UDim2.new(1,-56,0,y),function() if allocateStat then allocateStat:FireServer(def.key) end end); y+=34
   end
   addSection("HABILIDADES",y+2); y+=32
   for id,skill in pairs(catalog and catalog.skills or {}) do
    local unlocked=table.find(profile.unlockedSkills or {},id)~=nil
-   local row=text(page,"Skill_"..id,skill.name.."  •  Nv. "..tostring(skill.level).."  •  Energia "..tostring(skill.energy),UDim2.new(1,-116,0,32),UDim2.fromOffset(8,y),Enum.Font.GothamMedium,Color3.fromRGB(230,234,243)); row.TextSize=10
+   text(page,"Skill_"..id,skill.name.." • Nv. "..tostring(skill.level).." • Energia "..tostring(skill.energy),UDim2.new(1,-116,0,34),UDim2.fromOffset(8,y),Enum.Font.GothamMedium).TextSize=10
    if unlocked then makeButton(page,"SkillSlot_"..id,"SLOT 1",UDim2.fromOffset(88,28),UDim2.new(1,-98,0,y+2),function() if gameplayAction then gameplayAction:FireServer("AssignSkill","1",id) end end)
    else makeButton(page,"UnlockSkill_"..id,"DESBLOQ.",UDim2.fromOffset(88,28),UDim2.new(1,-98,0,y+2),function() if gameplayAction then gameplayAction:FireServer("UnlockSkill",id) end end) end
-   y+=36
+   y+=38
   end
-  addSection("APARÊNCIA",y+2)
-  local help=text(page,"WardrobeHelp","IDs de camisa e calça do catálogo Roblox. Use 0 para manter a peça original.",UDim2.new(1,-16,0,36),UDim2.fromOffset(8,y+28),Enum.Font.Gotham,Color3.fromRGB(166,178,199)); help.TextSize=10
-  text(page,"ShirtLabel","CAMISA (ID)",UDim2.new(1,-16,0,18),UDim2.fromOffset(8,y+68),Enum.Font.GothamBold).TextSize=10
-  local shirt=input("ShirtId","0 = original",y+88,tostring(profile.shirtAssetId or 0),36)
-  text(page,"PantsLabel","CALÇA (ID)",UDim2.new(1,-16,0,18),UDim2.fromOffset(8,y+130),Enum.Font.GothamBold).TextSize=10
-  local pants=input("PantsId","0 = original",y+150,tostring(profile.pantsAssetId or 0),36)
-  makeButton(page,"ApplyOutfit","APLICAR APARÊNCIA",UDim2.new(1,-22,0,38),UDim2.fromOffset(8,y+196),function()
+  addSection("APARÊNCIA",y+4); y+=34
+  text(page,"WardrobeHelp","Personalize a roupa usando IDs de camisa e calça do catálogo Roblox. Use 0 para manter a peça original.",UDim2.new(1,-18,0,34),UDim2.fromOffset(8,y),Enum.Font.Gotham,Color3.fromRGB(166,178,199)).TextSize=10
+  text(page,"ShirtLabel","CAMISA (ID)",UDim2.new(1,-16,0,18),UDim2.fromOffset(8,y+36),Enum.Font.GothamBold).TextSize=10
+  local shirt=input("ShirtId","ID da camisa",y+56,tostring(profile.shirtAssetId or 0),36)
+  text(page,"PantsLabel","CALÇA (ID)",UDim2.new(1,-16,0,18),UDim2.fromOffset(8,y+98),Enum.Font.GothamBold).TextSize=10
+  local pants=input("PantsId","ID da calça",y+118,tostring(profile.pantsAssetId or 0),36)
+  makeButton(page,"ApplyOutfit","SALVAR APARÊNCIA",UDim2.new(1,-22,0,38),UDim2.fromOffset(8,y+164),function()
    local s,p=tonumber(shirt.Text),tonumber(pants.Text)
    if not s or not p then toast("Informe IDs numéricos válidos.",false); return end
-   if applyOutfit then applyOutfit:FireServer(s,p) else toast("Sistema de aparência indisponível.",false) end
+   if applyOutfit then applyOutfit:FireServer(s,p) end
   end)
-  page.Size=UDim2.new(1,-6,0,y+250)
- elseif tab=="Configurações" then
-  addTitle("CONFIGURAÇÕES","Controles do lobby e preferências de visualização.")
-  text(page,"CameraMode","CÂMERA  •  FIXA",UDim2.new(1,-16,0,30),UDim2.fromOffset(8,100),Enum.Font.GothamBold,Color3.fromRGB(141,215,190)).TextSize=13
-  text(page,"AvatarMode","PERSONAGEM  •  GIRAR AO ARRASTAR",UDim2.new(1,-16,0,42),UDim2.fromOffset(8,140),Enum.Font.GothamBold,Color3.fromRGB(141,215,190)).TextSize=12
-  text(page,"MovementMode","Movimentação, pulo e rotação livre da câmera ficam desativados neste lobby.",UDim2.new(1,-16,0,60),UDim2.fromOffset(8,190),Enum.Font.Gotham,Color3.fromRGB(192,201,218)).TextSize=11
-  page.Size=UDim2.new(1,-6,0,280)
- elseif tab=="Anotações" then
-  addTitle("ANOTAÇÕES","Notas privadas salvas no perfil do Korczak World.")
-  local box=input("Notes","Escreva suas anotações...",100,profile.notes or "",260)
-  makeButton(page,"SaveNotes","SALVAR ANOTAÇÕES",UDim2.new(1,-22,0,40),UDim2.fromOffset(8,374),function() if saveNotes then saveNotes:FireServer(box.Text) else toast("Sistema de anotações indisponível.",false) end end)
-  local hint=text(page,"Limit","Limite: "..Config.MaxNotesLength.." caracteres.",UDim2.new(1,-16,0,22),UDim2.fromOffset(8,422),Enum.Font.Gotham,Color3.fromRGB(150,164,187)); hint.TextSize=10
-  page.Size=UDim2.new(1,-6,0,470)
+  page.Size=UDim2.new(1,-6,0,y+214)
+ elseif tab=="Loja" then
+  addTitle("LOJA DE GEMAS","Escolha um pacote de gemas. Os valores em dinheiro não são exibidos.")
+  local packages={50,100,250,500,1000}; local y=100
+  for _,amount in ipairs(packages) do
+   local card=pageCard("GemPack_"..amount,y,76)
+   local gemIcon=Instance.new("ImageLabel"); gemIcon.Name="GemIcon"; gemIcon.BackgroundTransparency=1; gemIcon.Size=UDim2.fromOffset(46,46); gemIcon.Position=UDim2.fromOffset(12,15); gemIcon.ScaleType=Enum.ScaleType.Fit; gemIcon.Image="rbxassetid://"..tostring(IconAssets.Esmeraldas or "0"); gemIcon.Parent=card
+   text(card,"Amount",tostring(amount).." GEMAS",UDim2.new(1,-150,1,0),UDim2.fromOffset(68,0),Enum.Font.GothamBold,Color3.fromRGB(241,207,143)).TextSize=16
+   makeButton(card,"Select","SELECIONAR",UDim2.fromOffset(112,36),UDim2.new(1,-124,.5,-18),function()
+    toast("Pacote selecionado. A compra será ativada quando os IDs de Produto de Desenvolvedor forem configurados.",false)
+   end)
+   y+=86
+  end
+  page.Size=UDim2.new(1,-6,0,y+12)
  elseif tab=="Inventário" then
-  addTitle("INVENTÁRIO","Itens, quantidades e equipamentos do Korczak World.")
-  local y=96
-  addSection("ITENS",y); y+=30
-  local items=profile.inventory or {}
-  if #items==0 then
-   local empty=text(page,"EmptyInventory","Seu inventário está vazio. Itens recebidos no mundo aparecerão aqui.",UDim2.new(1,-20,0,54),UDim2.fromOffset(8,y),Enum.Font.Gotham,Color3.fromRGB(192,201,218)); empty.TextSize=12
-   y+=64
+  addTitle("INVENTÁRIO","Cada mundo possui itens e equipamentos independentes.")
+  local y=worldSelector(88); local data=getWorldData()
+  local worldName=worldLabels[selectedWorld] or selectedWorld
+  local title=text(page,"SelectedWorld","INVENTÁRIO • "..string.upper(worldName),UDim2.new(1,-18,0,24),UDim2.fromOffset(8,y),Enum.Font.GothamBold,Color3.fromRGB(241,207,143)); title.TextSize=12; y+=30
+  addSection("ITENS",y); y+=28
+  local items=data.inventory or {}
+  if #items==0 then text(page,"EmptyInventory","Este inventário ainda está vazio. Os itens deste mundo aparecerão aqui.",UDim2.new(1,-20,0,48),UDim2.fromOffset(8,y),Enum.Font.Gotham,Color3.fromRGB(192,201,218)).TextSize=11; y+=56
   else
    for index,item in ipairs(items) do
-    local row=text(page,"Item_"..index,(item.name or item.itemId).."  x"..tostring(item.quantity or 1).."  •  "..tostring(item.rarity or "Comum"),UDim2.new(1,-112,0,34),UDim2.fromOffset(8,y),Enum.Font.GothamMedium,Color3.fromRGB(230,234,243)); row.TextSize=11
+    text(page,"Item_"..index,(item.name or item.itemId).."  x"..tostring(item.quantity or 1).."  •  "..tostring(item.rarity or "Comum"),UDim2.new(1,-112,0,34),UDim2.fromOffset(8,y),Enum.Font.GothamMedium).TextSize=11
     local def=catalog and catalog.items and catalog.items[item.itemId]
     if def and def.slot then makeButton(page,"Equip_"..index,"EQUIPAR",UDim2.fromOffset(88,28),UDim2.new(1,-98,0,y+2),function() if gameplayAction then gameplayAction:FireServer("Equip",item.itemId) end end)
     elseif def and def.category=="Consumable" then makeButton(page,"Use_"..index,"USAR",UDim2.fromOffset(88,28),UDim2.new(1,-98,0,y+2),function() if gameplayAction then gameplayAction:FireServer("UseItem",item.itemId) end end) end
@@ -393,87 +435,90 @@ local function showTab(tab)
    end
   end
   addSection("EQUIPAMENTOS",y+4); y+=34
-  local equipment=profile.equipment or {}
   for _,slot in ipairs({{"Weapon","Arma"},{"Armor","Armadura"},{"Accessory1","Acessório 1"},{"Accessory2","Acessório 2"}}) do
-   local value=equipment[slot[1]] or "Vazio"
-   local row=text(page,"Slot_"..slot[1],slot[2].."  •  "..tostring(value),UDim2.new(1,-20,0,30),UDim2.fromOffset(8,y),Enum.Font.Gotham,Color3.fromRGB(192,201,218)); row.TextSize=11
-   y+=34
+   text(page,"Slot_"..slot[1],slot[2].."  •  "..tostring((data.equipment or {})[slot[1]] or "Vazio"),UDim2.new(1,-20,0,28),UDim2.fromOffset(8,y),Enum.Font.Gotham).TextSize=11; y+=32
   end
-  addSection("LOJA",y+6); y+=38
-  for id,item in pairs(catalog and catalog.items or {}) do
-   if item.price then
-    local row=text(page,"Shop_"..id,item.name.."  •  "..tostring(item.price).." Ouro  •  Nv. "..tostring(item.level),UDim2.new(1,-116,0,32),UDim2.fromOffset(8,y),Enum.Font.GothamMedium,Color3.fromRGB(230,234,243)); row.TextSize=10
-    makeButton(page,"Buy_"..id,"COMPRAR",UDim2.fromOffset(88,28),UDim2.new(1,-98,0,y+2),function() if gameplayAction then gameplayAction:FireServer("Purchase",id) end end)
-    y+=36
+  page.Size=UDim2.new(1,-6,0,y+20)
+ elseif tab=="Missões" then
+  addTitle("MISSÕES","As missões são organizadas separadamente para cada mundo.")
+  local y=worldSelector(88); local data=getWorldData()
+  addSection("MISSÕES DISPONÍVEIS • "..string.upper(worldLabels[selectedWorld]),y); y+=30
+  local worldMissions={}
+  if selectedWorld=="KorczakWorld" then
+   for id,m in pairs(catalog and catalog.missions or {}) do worldMissions[id]=m end
+  end
+  local startedIds={}
+  for _,record in ipairs(data.missions or {}) do startedIds[record.id]=true end
+  for id,mission in pairs(worldMissions) do
+   if not startedIds[id] then
+    text(page,"AvailableMission_"..id,mission.title.."\n"..mission.description,UDim2.new(1,-116,0,48),UDim2.fromOffset(8,y),Enum.Font.GothamMedium).TextSize=10
+    makeButton(page,"StartMission_"..id,"INICIAR",UDim2.fromOffset(88,28),UDim2.new(1,-98,0,y+8),function() if gameplayAction then gameplayAction:FireServer("StartMission",id) end end); y+=54
+   end
+  end
+  if #(data.missions or {})==0 and next(worldMissions)==nil then text(page,"EmptyMissions","Este mundo ainda não possui missões cadastradas.",UDim2.new(1,-20,0,48),UDim2.fromOffset(8,y),Enum.Font.Gotham,Color3.fromRGB(192,201,218)).TextSize=11; y+=54 end
+  addSection("SEU PROGRESSO",y+4); y+=34
+  for i,item in ipairs(data.missions or {}) do
+   text(page,"Mission_"..i,(item.title or item.id).." • "..tostring(item.status or "ACTIVE").."\n"..tostring(item.description or "").."  "..tostring(item.progress or 0).."/"..tostring(item.target or 1),UDim2.new(1,-20,0,48),UDim2.fromOffset(8,y),Enum.Font.Gotham,Color3.fromRGB(210,218,231)).TextSize=10; y+=54
+   if item.status=="COMPLETED" and not table.find(data.claimedMissions or profile.claimedMissions or {},item.id) then
+    makeButton(page,"Claim_"..item.id,"RESGATAR RECOMPENSA",UDim2.new(1,-22,0,30),UDim2.fromOffset(8,y),function() if gameplayAction then gameplayAction:FireServer("ClaimMission",item.id) end end); y+=36
    end
   end
   page.Size=UDim2.new(1,-6,0,y+20)
  elseif tab=="Objetivos" then
-  addTitle("OBJETIVOS","Metas, progresso e atividade recente.")
-  local y=96
-  local objectives=profile.objectives or {}
-  if #objectives==0 then
-   local empty=text(page,"EmptyObjectives","Nenhum objetivo ativo no momento.",UDim2.new(1,-20,0,42),UDim2.fromOffset(8,y),Enum.Font.Gotham,Color3.fromRGB(192,201,218)); empty.TextSize=12
-   y+=50
+  addTitle("OBJETIVOS","Metas e conquistas separadas por mundo.")
+  local y=worldSelector(88); local data=getWorldData()
+  addSection("OBJETIVOS • "..string.upper(worldLabels[selectedWorld]),y); y+=30
+  if #(data.objectives or {})==0 then text(page,"EmptyObjectives","Nenhum objetivo registrado neste mundo ainda.",UDim2.new(1,-20,0,46),UDim2.fromOffset(8,y),Enum.Font.Gotham,Color3.fromRGB(192,201,218)).TextSize=11; y+=52
   else
-   for index,item in ipairs(objectives) do
-    local row=text(page,"Objective_"..index,(item.title or item.id).."  •  "..tostring(item.progress or 0).."/"..tostring(item.target or 1).."  •  "..tostring(item.status or "ACTIVE"),UDim2.new(1,-20,0,48),UDim2.fromOffset(8,y),Enum.Font.GothamMedium,Color3.fromRGB(230,234,243)); row.TextSize=11
-    y+=52
+   for i,item in ipairs(data.objectives) do
+    text(page,"Objective_"..i,(item.title or item.id).."\n"..tostring(item.progress or 0).."/"..tostring(item.target or 1).." • "..tostring(item.status or "ACTIVE"),UDim2.new(1,-20,0,46),UDim2.fromOffset(8,y),Enum.Font.GothamMedium).TextSize=11; y+=52
    end
   end
-  addSection("ATIVIDADE RECENTE",y+4); y+=34
-  local history=profile.history or {}
-  if #history==0 then
-   local empty=text(page,"EmptyHistory","Suas atividades recentes aparecerão aqui.",UDim2.new(1,-20,0,40),UDim2.fromOffset(8,y),Enum.Font.Gotham,Color3.fromRGB(166,178,199)); empty.TextSize=11
-   y+=46
-  else
-   for index,item in ipairs(history) do
-    local row=text(page,"History_"..index,"["..tostring(item.category or "Geral").."] "..tostring(item.message or ""),UDim2.new(1,-20,0,38),UDim2.fromOffset(8,y),Enum.Font.Gotham,Color3.fromRGB(192,201,218)); row.TextSize=10
-    y+=42
-   end
-  end
-  page.Size=UDim2.new(1,-6,0,y+20)
-  addSection("CONQUISTAS",y+4); y+=36
+  addSection("CONQUISTAS DESTE MUNDO",y+4); y+=34
   for id,achievement in pairs(catalog and catalog.achievements or {}) do
-   local unlocked=table.find(profile.achievements or {},id)~=nil
-   local row=text(page,"Achievement_"..id,(unlocked and "✓ " or "◇ ")..achievement.name.."  •  "..achievement.description,UDim2.new(1,-20,0,34),UDim2.fromOffset(8,y),Enum.Font.Gotham,Color3.fromRGB(192,201,218)); row.TextSize=10
-   y+=38
+   local unlocked=selectedWorld=="KorczakWorld" and table.find(data.achievements or {},id)~=nil
+   text(page,"Achievement_"..id,(unlocked and "✓ " or "◇ ")..achievement.name.." • "..achievement.description,UDim2.new(1,-20,0,34),UDim2.fromOffset(8,y),Enum.Font.Gotham).TextSize=10; y+=38
   end
   page.Size=UDim2.new(1,-6,0,y+20)
- elseif tab=="Missões" then
-  addTitle("MISSÕES","Missões ativas, concluídas e seus objetivos.")
-  local y=96
-  for id,mission in pairs(catalog and catalog.missions or {}) do
-   local started=false
-   for _,record in ipairs(profile.missions or {}) do if record.id==id then started=true break end end
-   if not started then
-    local row=text(page,"AvailableMission_"..id,mission.title.."  •  "..mission.description,UDim2.new(1,-116,0,36),UDim2.fromOffset(8,y),Enum.Font.GothamMedium,Color3.fromRGB(230,234,243)); row.TextSize=10
-    makeButton(page,"StartMission_"..id,"INICIAR",UDim2.fromOffset(88,28),UDim2.new(1,-98,0,y+3),function() if gameplayAction then gameplayAction:FireServer("StartMission",id) end end)
-    y+=40
-   end
-  end
-  local missions=profile.missions or {}
-  if #missions==0 then
-   local empty=text(page,"EmptyMissions","Você ainda não possui missões. Quando receber uma missão, ela será registrada aqui.",UDim2.new(1,-20,0,58),UDim2.fromOffset(8,y),Enum.Font.Gotham,Color3.fromRGB(192,201,218)); empty.TextSize=12
-   y+=68
+ elseif tab=="Anotações" then
+  addTitle("ANOTAÇÕES","Cadernos independentes para cada mundo.")
+  local y=worldSelector(88); local data=getWorldData()
+  text(page,"NotesWorld","CADERNO • "..string.upper(worldLabels[selectedWorld]),UDim2.new(1,-18,0,24),UDim2.fromOffset(8,y),Enum.Font.GothamBold,Color3.fromRGB(241,207,143)).TextSize=12
+  local box=input("Notes","Anotações deste mundo...",y+30,data.notes or "",260)
+  if selectedWorld=="KorczakWorld" then
+   makeButton(page,"SaveNotes","SALVAR ANOTAÇÕES",UDim2.new(1,-22,0,40),UDim2.fromOffset(8,y+304),function() if saveNotes then saveNotes:FireServer(box.Text) end end)
   else
-   for index,item in ipairs(missions) do
-    local title=text(page,"Mission_"..index,(item.title or item.id).."  •  "..tostring(item.status or "ACTIVE"),UDim2.new(1,-20,0,30),UDim2.fromOffset(8,y),Enum.Font.GothamBold,Color3.fromRGB(230,234,243)); title.TextSize=12
-    y+=30
-    local desc=text(page,"MissionDesc_"..index,(item.description or "").."  "..tostring(item.progress or 0).."/"..tostring(item.target or 1),UDim2.new(1,-20,0,42),UDim2.fromOffset(8,y),Enum.Font.Gotham,Color3.fromRGB(166,178,199)); desc.TextSize=10
-    y+=48
-    if item.status=="COMPLETED" and not table.find(profile.claimedMissions or {},item.id) then
-     makeButton(page,"Claim_"..item.id,"RESGATAR RECOMPENSA",UDim2.new(1,-22,0,30),UDim2.fromOffset(8,y),function() if gameplayAction then gameplayAction:FireServer("ClaimMission",item.id) end end)
-     y+=36
-    end
-   end
+   makeButton(page,"SaveNotes","SALVAR ANOTAÇÕES",UDim2.new(1,-22,0,40),UDim2.fromOffset(8,y+304),function() toast("O caderno deste mundo ficará disponível quando a área de dados dele for ativada no jogo.",false) end)
   end
-  page.Size=UDim2.new(1,-6,0,y+20)
+  text(page,"Limit","Limite: "..Config.MaxNotesLength.." caracteres.",UDim2.new(1,-16,0,22),UDim2.fromOffset(8,y+352),Enum.Font.Gotham,Color3.fromRGB(150,164,187)).TextSize=10
+  page.Size=UDim2.new(1,-6,0,y+390)
+ elseif tab=="Configurações" then
+  addTitle("CONFIGURAÇÕES","Preferências gerais do lobby.")
+  local y=100
+  local settings={
+   {"Music","Música ambiente",true},
+   {"Effects","Efeitos sonoros",true},
+   {"ReducedMotion","Reduzir efeitos visuais",false},
+  }
+  for _,entry in ipairs(settings) do
+   local card=pageCard("Setting_"..entry[1],y,54)
+   text(card,"Label",entry[2],UDim2.new(1,-104,1,0),UDim2.fromOffset(12,0),Enum.Font.GothamMedium).TextSize=12
+   local enabled=player:GetAttribute("LobbySetting_"..entry[1]); if enabled==nil then enabled=entry[3] end
+   local toggle=makeButton(card,"Toggle",enabled and "ATIVADO" or "DESATIVADO",UDim2.fromOffset(96,32),UDim2.new(1,-108,.5,-16),function()
+    local nextValue=player:GetAttribute("LobbySetting_"..entry[1]); if nextValue==nil then nextValue=entry[3] end
+    nextValue=not nextValue; player:SetAttribute("LobbySetting_"..entry[1],nextValue); showTab("Configurações")
+   end)
+   toggle.BackgroundColor3=enabled and Color3.fromRGB(48,105,83) or Color3.fromRGB(75,78,85)
+   y+=62
+  end
+  text(page,"CameraMode","CÂMERA • FIXA",UDim2.new(1,-18,0,28),UDim2.fromOffset(8,y+8),Enum.Font.GothamBold,Color3.fromRGB(141,215,190)).TextSize=12
+  text(page,"AvatarMode","PERSONAGEM • GIRAR AO ARRASTAR",UDim2.new(1,-18,0,38),UDim2.fromOffset(8,y+40),Enum.Font.GothamBold,Color3.fromRGB(141,215,190)).TextSize=11
+  page.Size=UDim2.new(1,-6,0,y+100)
  end
  scroll.CanvasPosition=Vector2.zero
  for _,b in pairs(navButtons) do b.BackgroundColor3=Color3.fromRGB(78,82,86); b.BackgroundTransparency=.15 end
 end
-local tabs={"Personagem","Inventário","Missões","Objetivos","Anotações","Configurações"}
+local tabs={"Personagem","Inventário","Missões","Objetivos","Anotações","Configurações","Loja"}
 for i,name in ipairs(tabs) do
  local b=Instance.new("TextButton"); b.Name="Tab_"..name; b.Size=UDim2.fromOffset(62,62)
  b.BackgroundColor3=Color3.fromRGB(78,82,86); b.BackgroundTransparency=.15; b.BorderSizePixel=0; b.AutoButtonColor=true
@@ -487,7 +532,7 @@ local play=Instance.new("TextButton"); play.Name="PlayButton"; play.AnchorPoint=
 play.Size=UDim2.fromOffset(290,70); play.Position=UDim2.new(1,0,1,0)
 play.BackgroundColor3=Color3.fromRGB(78,82,86); play.BackgroundTransparency=.15; play.BorderSizePixel=0; play.AutoButtonColor=true
 play.Text="JOGAR"; play.TextColor3=Color3.fromRGB(255,248,239); play.TextSize=38; play.Font=Enum.Font.GothamBold; play.Parent=gui; buttonOutline(play)
-play.Activated:Connect(function() toast("A entrada no mundo jogável será ativada quando o mapa estiver conectado.",false) end)
+play.Activated:Connect(function() toast("A entrada nos mundos será conectada na etapa de seleção de mundo.",false) end)
 
 local function layout()
  local camera=workspace.CurrentCamera
@@ -528,11 +573,11 @@ local function layout()
   for i,name in ipairs(tabs) do local b=navButtons[name]; b.Position=UDim2.fromOffset(0,(i-1)*step); b.Size=UDim2.fromOffset(buttonSize,buttonSize); b.TextSize=17*scale end
   play.Size=UDim2.fromOffset(math.clamp(size.X*.14,150,210),math.clamp(size.Y*.075,38,54)); play.Position=UDim2.new(1,-12,1,-12); play.TextSize=math.clamp(size.Y*.043,18,28)
  end
- panel.Visible=false
+ panel.Visible=true
  if mobile then
-  panel.Position=UDim2.new(0,62,.5,0); panel.Size=UDim2.new(1,-74,.72,0)
+  panel.Position=UDim2.new(0,62,0,90); panel.AnchorPoint=Vector2.new(0,0); panel.Size=UDim2.new(1,-74,1,-102)
  else
-  panel.Position=UDim2.new(0,84,.5,0); panel.Size=UDim2.new(0,360,.76,0)
+  panel.Position=UDim2.new(0,84,0,94); panel.AnchorPoint=Vector2.new(0,0); panel.Size=UDim2.new(1,-104,1,-108)
  end
 end
 if profileUpdated then profileUpdated.OnClientEvent:Connect(function(data,reason)
@@ -551,7 +596,7 @@ local function bindLayout()
 end
 workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(bindLayout)
 bindLayout()
-panel.Visible=false
+panel.Visible=true
 showTab("Personagem")
 if getSnapshot() then gems.Text=tostring(profile.gems or 0); showTab("Personagem") else
  task.spawn(function() for _=1,10 do task.wait(1); if getSnapshot() then showTab(active); return end end end)
