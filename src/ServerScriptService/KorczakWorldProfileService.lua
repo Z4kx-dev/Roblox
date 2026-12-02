@@ -293,6 +293,16 @@ function Service:UpdateNotes(player,notes)
  p.notes=safeText(string.gsub(notes,"\r",""),Config.MaxNotesLength)
  return true
 end
+function Service:UpdateWorldNotes(player,worldId,notes)
+ local p=self.Profiles[player]
+ local valid={OuterPirates=true,GrimoireKiller=true,KorczakSouls=true,SoulsHunter=true}
+ if not p or not valid[worldId] or typeof(notes)~="string" then return false end
+ p.worlds=p.worlds or {}
+ p.worlds[worldId]=p.worlds[worldId] or {inventory={},equipment={},missions={},objectives={},notes="",history={},achievements={},claimedMissions={}}
+ p.worlds[worldId].notes=safeText(string.gsub(notes,"\\r",""),Config.MaxNotesLength)
+ return true
+end
+
 function Service:AllocateStat(player,key)
  local p=self.Profiles[player]
  if not p or typeof(key)~="string" then return false,"Perfil indisponível." end
