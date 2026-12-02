@@ -278,8 +278,10 @@ local showTab
 addGems.Activated:Connect(function() if showTab then showTab("Loja") end; panel.Visible=true end)
 local nav=Instance.new("Frame"); nav.Name="Navigation"; nav.BackgroundTransparency=1; nav.Parent=gui
 panel=Instance.new("Frame"); panel.Name="ContentPanel"; panel.BackgroundColor3=Color3.fromRGB(17,23,37)
-panel.Position=UDim2.new(0,82,.5,0); panel.AnchorPoint=Vector2.new(0,.5); panel.Size=UDim2.new(0,350,.76,0)
-panel.BackgroundTransparency=.06; panel.BorderSizePixel=0; panel.Parent=gui; round(panel,16); outline(panel)
+panel.Position=UDim2.new(0,96,0,94); panel.AnchorPoint=Vector2.new(0,0); panel.Size=UDim2.new(1,-116,1,-114)
+panel.BackgroundTransparency=.10; panel.BorderSizePixel=0; panel.Parent=gui
+-- Área de conteúdo contínua, ocupando a tela como uma página de site, sem cartão flutuante.
+
 local closePanel=Instance.new("TextButton"); closePanel.Name="ClosePanel"; closePanel.Size=UDim2.fromOffset(30,30)
 closePanel.Position=UDim2.new(1,-40,0,8); closePanel.BackgroundColor3=Color3.fromRGB(78,82,86); closePanel.BackgroundTransparency=.15
 closePanel.BorderSizePixel=0; closePanel.Text="×"; closePanel.TextColor3=Color3.fromRGB(235,239,247)
@@ -413,8 +415,9 @@ showTab=function(tab)
    local card=pageCard("GemPack_"..amount,y,76)
    local gemIcon=Instance.new("ImageLabel"); gemIcon.Name="GemIcon"; gemIcon.BackgroundTransparency=1; gemIcon.Size=UDim2.fromOffset(46,46); gemIcon.Position=UDim2.fromOffset(12,15); gemIcon.ScaleType=Enum.ScaleType.Fit; gemIcon.Image="rbxassetid://"..tostring(IconAssets.Esmeraldas or "0"); gemIcon.Parent=card
    text(card,"Amount",tostring(amount).." GEMAS",UDim2.new(1,-150,1,0),UDim2.fromOffset(68,0),Enum.Font.GothamBold,Color3.fromRGB(241,207,143)).TextSize=16
-   makeButton(card,"Select","SELECIONAR",UDim2.fromOffset(112,36),UDim2.new(1,-124,.5,-18),function()
-    toast("Pacote selecionado. A compra será ativada quando os IDs de Produto de Desenvolvedor forem configurados.",false)
+   makeButton(card,"Select","COMPRAR",UDim2.fromOffset(112,36),UDim2.new(1,-124,.5,-18),function()
+    if gameplayAction then gameplayAction:FireServer("BuyGems",tostring(amount))
+    else toast("Sistema de compras indisponível no momento.",false) end
    end)
    y+=86
   end
@@ -518,7 +521,10 @@ showTab=function(tab)
   page.Size=UDim2.new(1,-6,0,y+100)
  end
  scroll.CanvasPosition=Vector2.zero
- for _,b in pairs(navButtons) do b.BackgroundColor3=Color3.fromRGB(78,82,86); b.BackgroundTransparency=.15 end
+ for name,b in pairs(navButtons) do
+  b.BackgroundColor3=name==tab and Color3.fromRGB(119,91,55) or Color3.fromRGB(78,82,86)
+  b.BackgroundTransparency=.15
+ end
 end
 local tabs={"Personagem","Inventário","Missões","Objetivos","Anotações","Configurações","Loja"}
 for i,name in ipairs(tabs) do
@@ -577,9 +583,11 @@ local function layout()
  end
  panel.Visible=true
  if mobile then
-  panel.Position=UDim2.new(0,62,0,90); panel.AnchorPoint=Vector2.new(0,0); panel.Size=UDim2.new(1,-74,1,-102)
+  panel.Position=UDim2.new(0,76,0,math.max(82,h+10)); panel.AnchorPoint=Vector2.new(0,0)
+  panel.Size=UDim2.new(1,-90,1,-math.max(102,h+30))
  else
-  panel.Position=UDim2.new(0,84,0,94); panel.AnchorPoint=Vector2.new(0,0); panel.Size=UDim2.new(1,-104,1,-108)
+  panel.Position=UDim2.new(0,96,0,h+16); panel.AnchorPoint=Vector2.new(0,0)
+  panel.Size=UDim2.new(1,-116,1,-(h+36))
  end
 end
 if profileUpdated then profileUpdated.OnClientEvent:Connect(function(data,reason)
