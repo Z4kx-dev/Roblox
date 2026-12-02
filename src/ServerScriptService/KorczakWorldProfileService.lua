@@ -135,6 +135,7 @@ local function normalize(data,userId)
   activeSkills=(function() local r={} if typeof(data.activeSkills)=="table" then for i=1,4 do local v=data.activeSkills[i] if typeof(v)=="string" then r[i]=safeText(v,80) end end end if not r[1] then r[1]="impact_basic" end return r end)(),
   claimedMissions=(function() local r={} if typeof(data.claimedMissions)=="table" then for _,v in ipairs(data.claimedMissions) do if typeof(v)=="string" and #r<100 then table.insert(r,safeText(v,80)) end end end return r end)(),
   processedReceipts=(function() local r={} if typeof(data.processedReceipts)=="table" then for _,v in ipairs(data.processedReceipts) do if typeof(v)=="string" and #r<1000 then table.insert(r,safeText(v,100)) end end end return r end)(),
+  settings=(function() local d=typeof(data.settings)=="table" and data.settings or {}; return {Blur=d.Blur==true,HideHeader=d.HideHeader==true,ReducedEffects=d.ReducedEffects==true} end)(),
   worlds=(function()
    local ids={"OuterPirates","GrimoireKiller","KorczakWorld","KorczakSouls","SoulsHunter"}
    local result={}
@@ -181,7 +182,7 @@ local function snapshot(p)
   objectives=cloneRecords(p.objectives),missions=cloneRecords(p.missions),history=cloneRecords(p.history),
   gold=p.gold or 0,gems=p.gems or 0,achievements=table.clone(p.achievements or {}),
   unlockedSkills=table.clone(p.unlockedSkills or {"impact_basic"}),activeSkills=table.clone(p.activeSkills or {"impact_basic"}),
-  claimedMissions=table.clone(p.claimedMissions or {}),worlds=(function() local w=table.clone(p.worlds or {}) local k=table.clone(w.KorczakWorld or {}) k.inventory=cloneRecords(p.inventory); k.equipment=table.clone(p.equipment); k.missions=cloneRecords(p.missions); k.objectives=cloneRecords(p.objectives); k.notes=p.notes; k.history=cloneRecords(p.history); k.achievements=table.clone(p.achievements or {}); k.claimedMissions=table.clone(p.claimedMissions or {}); w.KorczakWorld=k; return w end)()}
+  claimedMissions=table.clone(p.claimedMissions or {}),settings=table.clone(p.settings or {}),worlds=(function() local w=table.clone(p.worlds or {}) local k=table.clone(w.KorczakWorld or {}) k.inventory=cloneRecords(p.inventory); k.equipment=table.clone(p.equipment); k.missions=cloneRecords(p.missions); k.objectives=cloneRecords(p.objectives); k.notes=p.notes; k.history=cloneRecords(p.history); k.achievements=table.clone(p.achievements or {}); k.claimedMissions=table.clone(p.claimedMissions or {}); w.KorczakWorld=k; return w end)()}
 end
 
 function Service:IsLoaded(player)
@@ -246,7 +247,7 @@ function Service:Save(player)
     previous.objectives=s.objectives; previous.missions=s.missions; previous.history=s.history
     previous.gold=s.gold; previous.gems=s.gems; previous.achievements=s.achievements
     previous.unlockedSkills=s.unlockedSkills; previous.activeSkills=s.activeSkills; previous.claimedMissions=s.claimedMissions
-    previous.worlds=s.worlds; previous.processedReceipts=s.processedReceipts
+    previous.worlds=s.worlds; previous.processedReceipts=s.processedReceipts; previous.settings=s.settings
     previous.createdAt=tonumber(previous.createdAt) or s.createdAt
     previous.updatedAt=os.time()
     previous.sessionLock.expiresAt=os.time()+Config.SessionLockSeconds
@@ -302,6 +303,14 @@ function Service:UpdateWorldNotes(player,worldId,notes)
  p.worlds=p.worlds or {}
  p.worlds[worldId]=p.worlds[worldId] or {inventory={},equipment={},missions={},objectives={},notes="",history={},achievements={},claimedMissions={}}
  p.worlds[worldId].notes=safeText(string.gsub(notes,"\r",""),Config.MaxNotesLength)
+ return true
+end
+function Service:UpdateSetting(player,key,value)
+ local p=self.Profiles[player]
+ local valid={Blur=true,HideHeader=true,ReducedEffects=true}
+ if not p or not valid[key] or typeof(value)~="boolean" then return false end
+ p.settings=p.settings or {Blur=false,HideHeader=false,ReducedEffects=false}
+ p.settings[key]=value
  return true
 end
 
